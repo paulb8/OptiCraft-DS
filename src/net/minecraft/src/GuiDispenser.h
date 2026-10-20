@@ -1,0 +1,27 @@
+#pragma once
+
+#include "GuiContainer.h"
+
+class InventoryPlayer;
+class TileEntityDispenser;
+
+// net.minecraft.src.GuiDispenser
+class GuiDispenser : public GuiContainer
+{
+public:
+	GuiDispenser(InventoryPlayer *player, TileEntityDispenser *dispenser);
+
+protected:
+	void drawGuiContainerForegroundLayer() override;
+	void drawGuiContainerBackgroundLayer(float_t partialTick) override;
+#ifdef DSI_PLATFORM
+	void dsiBottomScreenExtras(DsiContainerExtras &extras) override;
+#endif
+	void onGuiClosed() override;
+
+private:
+	// Translated once at screen-open time instead of every frame this screen
+	// is open -- see GuiFurnace.h's identical fix for the full reasoning.
+	std::string cachedTitle;
+	std::string cachedInventoryLabel;
+};

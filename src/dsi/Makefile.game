@@ -1,0 +1,366 @@
+# SPDX-License-Identifier: CC0-1.0
+#
+# BlocksDS Makefile for the REAL game (OptiCraftDsi.nds), as opposed to
+# Makefile's DsiBringup.nds hardware smoke test. Separate on purpose: this
+# target pulls in the entire shared src/client + src/net/minecraft/src +
+# src/java + src/util + src/platform tree (the same set cmake/
+# SourceSelection.cmake's mcbeta_collect_common_sources() gives PC/PS2/Wii),
+# which is orders of magnitude bigger and far less proven than the bring-up
+# smoke test. If this target's source list or flags turn out to need
+# iterating, DsiBringup.nds -- already confirmed working on real hardware --
+# must not be put at risk; hence its own Makefile, untouched here.
+#
+#   cd src/dsi && make -f Makefile.game
+#
+# Produces OptiCraftDsi.nds.
+
+export BLOCKSDS			?= /opt/blocksds/core
+export BLOCKSDSEXT		?= /opt/blocksds/external
+
+export WONDERFUL_TOOLCHAIN	?= /opt/wonderful
+ARM_NONE_EABI_PATH	?= $(WONDERFUL_TOOLCHAIN)/toolchain/gcc-arm-none-eabi/bin/
+
+NAME		:= OptiCraftDsi
+
+# DSi/TWiLight Menu++ home-menu banner. icon.bmp is a hand-built 32x32, 4bpp
+# (16-colour indexed) BMP -- the format ndstool's -b flag expects (see
+# Makefile's own longer-standing note on this same requirement, sourced from
+# BlocksDS docs/internal/build_process.md section 5); Pillow/most image tools
+# only ever write 8bpp BMPs, so this one was packed by hand rather than
+# exported normally. Quantized down from a user-supplied source PNG -- swap
+# for different artwork whenever wanted, same filename, same format.
+GAME_TITLE	:= OptiCraft:
+GAME_SUBTITLE	:= Nintendo DS Edition
+# MINECRAFT_DS=1: the banner and the tutorial's greeting say "Minecraft:"
+# instead. Changing it needs a clean build, like MULTIPLAYER.
+MINECRAFT_DS	?= 0
+ifeq ($(MINECRAFT_DS),1)
+GAME_TITLE	:= Minecraft:
+endif
+# Left blank on purpose: OptiJuegos made the original (non-DSi) project this
+# fork builds on, not this port specifically -- crediting them here as this
+# ROM's author would be misattributing someone else's separate work.
+GAME_AUTHOR	:=
+GAME_ICON	:= icon.bmp
+
+# The shared engine tree (same set as cmake/SourceSelection.cmake's
+# mcbeta_collect_common_sources(), minus src/external which is added below
+# separately since it sits next to, not under, these), plus this platform's
+# own system/ (early init) and lwjgl/ (Display_dsi.cpp) trees. NOT "tools" or
+# "probe": those hold DsiBringup.cpp's and ThreadProbe.cpp's own main(),
+# which would collide with main_dsi.cpp's below.
+# "compat" is here for dsi_atomic_fallback.c (see that file), not for the
+# shadow headers -- mutex/thread/condition_variable have no extension, so
+# find -name "*.c"/"*.cpp" below never matches them; they still only feed
+# INCLUDEDIRS as before.
+SOURCEDIRS	:= ../client ../java ../net ../util ../platform ../external system lwjgl java minecraft render compat
+# "compat" first: for #include <...>, -I directories are searched in the
+# order given, before the compiler's own built-in system headers either way,
+# but listing it first here keeps that precedence obvious at a glance.
+#
+# ../../external/zlib and ../../external/stb are git submodules at the repo
+# root (see ../../.gitmodules), the same ones the PC CMake target links
+# against (zlibstatic) and includes (stb) -- RegionFile.cpp/
+# CompressedStreamTools.cpp/etc need <zlib.h> for chunk/NBT compression (the
+# same "chunk streaming to SD" feature this whole port started from), and
+# src/external/stb_image.cpp needs stb_image.h. Neither has a DSi-specific
+# replacement: it is the same zlib deflate/inflate code every platform uses.
+INCLUDEDIRS	:= compat .. ../../external/zlib ../../external/stb build/$(NAME)/zconf
+
+DEFINES		:= -DDSI_PLATFORM=1
+ifeq ($(MINECRAFT_DS),1)
+DEFINES		+= -DDSI_MINECRAFT_NAME=1
+endif
+
+# The ARM7 program is arm7/main.c: BlocksDS's default core (with DSWiFi in it
+# for the multiplayer ROM) with a different ending, see that file. It also
+# answers libnds's own sound calls, which is all the sound effects need
+# (platform/audio/SoundManager_DSI.cpp).
+#
+# MULTIPLAYER=1 builds the ROM that can join a server. The network code and
+# DSWiFi's TCP/IP stack are about 130 KB of program, which on a DS or DS Lite
+# comes straight out of a 1.28 MB heap, so the ordinary ROM is built without
+# them (NO_NETWORK: the Multiplayer screen says so) and keeps that memory for
+# the world. Changing this needs a clean build (tools/ds/build.sh does it).
+MULTIPLAYER	?= 0
+ARM7ELF		:= build/$(NAME)-arm7.elf
+ARM7FLAGS	:= -std=gnu23 -Wall -Wextra -mthumb -mcpu=arm7tdmi -O2 \
+		   -ffunction-sections -fdata-sections \
+		   -specs=$(BLOCKSDS)/sys/crts/ds_arm7.specs \
+		   -DPICOLIBC_LONG_LONG_PRINTF_SCANF \
+		   -I$(BLOCKSDS)/libs/libnds/include -L$(BLOCKSDS)/libs/libnds/lib
+ifeq ($(MULTIPLAYER),1)
+ARM7FLAGS	+= -DUSE_DSWIFI=1 -I$(BLOCKSDS)/libs/dswifi/include -L$(BLOCKSDS)/libs/dswifi/lib
+ARM7LIBS	:= -lnds7 -ldswifi7 -lc
+else
+ARM7LIBS	:= -lnds7 -lc
+endif
+
+# NOT -latomic: tried that first (the ARM946E-S/ARMv5TE has no LDREXD/STREXD,
+# so GCC emits __atomic_load_8/__atomic_exchange_4 calls for some std::atomic
+# ops -- see compat/dsi_atomic_fallback.c's own comment for the confirmed
+# call sites), but the real BlocksDS/Wonderful linker rejects it outright:
+# "ld: cannot find -latomic: Invalid argument" -- this toolchain's arm9
+# multilib does not ship one. compat/dsi_atomic_fallback.c provides the two
+# confirmed-needed symbols directly instead (compiled in via SOURCEDIRS
+# picking up "compat", see below).
+ifeq ($(MULTIPLAYER),1)
+LIBS		:= -ldswifi9 -lnds9
+LIBDIRS		:= $(BLOCKSDS)/libs/dswifi $(BLOCKSDS)/libs/libnds
+else
+LIBS		:= -lnds9
+LIBDIRS		:= $(BLOCKSDS)/libs/libnds
+endif
+
+BUILDDIR	:= build/$(NAME)
+ELF		:= build/$(NAME).elf
+DUMP		:= build/$(NAME).dump
+MAP		:= build/$(NAME).map
+ROM		:= $(NAME).nds
+
+# zlib's own CMakeLists.txt generates zconf.h from zconf.h.cmakein via CMake's
+# configure_file() into the (CMake) build directory, never the source tree --
+# there is no configure script to run for a plain Makefile build instead.
+# zconf.h.cmakein has exactly two #cmakedefine lines (grep confirms no other
+# @VAR@/#cmakedefine platform probing): Z_PREFIX (off -- the "standard"
+# unprefixed zlib, which is what every #include <zlib.h> call site here
+# expects) and Z_HAVE_UNISTD_H (on -- BlocksDS/newlib provides <unistd.h>,
+# already relied on by PosixFileSystem.cpp). `#cmakedefine FOO` becomes
+# `#define FOO` when set or a comment when not, same as CMake's own
+# configure_file() would produce for these two values. Generated into our
+# own build/ dir, same as CMake would, rather than the submodule's checked-
+# out source tree.
+# Not $(MKDIR): that variable (like $(CC)/$(CXX)) isn't assigned until
+# further down this file, and $(shell ...) runs immediately at this point
+# while the makefile is still being read, so it would have expanded to
+# nothing here -- silently turning this into a no-op that left later
+# compiles unable to find the generated zconf.h at all (confirmed against
+# the real BlocksDS toolchain in CI: "zconf.h: No such file or directory").
+$(shell mkdir -p $(BUILDDIR)/zconf && sed \
+	-e 's/#cmakedefine Z_PREFIX/\/* #undef Z_PREFIX *\//' \
+	-e 's/#cmakedefine Z_HAVE_UNISTD_H/#define Z_HAVE_UNISTD_H/' \
+	../../external/zlib/zconf.h.cmakein > $(BUILDDIR)/zconf/zconf.h)
+
+PREFIX		:= $(ARM_NONE_EABI_PATH)arm-none-eabi-
+CC		:= $(PREFIX)gcc
+CXX		:= $(PREFIX)g++
+LD		:= $(PREFIX)gcc
+OBJDUMP		:= $(PREFIX)objdump
+MKDIR		:= mkdir
+RM		:= rm -rf
+
+ifeq ($(VERBOSE),1)
+V		:=
+else
+V		:= @
+endif
+
+SOURCES_S	:= $(shell find -L $(SOURCEDIRS) -name "*.s")
+SOURCES_C	:= $(shell find -L $(SOURCEDIRS) -name "*.c")
+
+# zlib itself (see the zconf.h comment above) -- the same source list as
+# external/zlib/CMakeLists.txt's ZLIB_SRCS, minus the Windows resource files.
+SOURCES_C	+= ../../external/zlib/adler32.c \
+		   ../../external/zlib/compress.c \
+		   ../../external/zlib/crc32.c \
+		   ../../external/zlib/deflate.c \
+		   ../../external/zlib/gzclose.c \
+		   ../../external/zlib/gzlib.c \
+		   ../../external/zlib/gzread.c \
+		   ../../external/zlib/gzwrite.c \
+		   ../../external/zlib/inflate.c \
+		   ../../external/zlib/infback.c \
+		   ../../external/zlib/inftrees.c \
+		   ../../external/zlib/inffast.c \
+		   ../../external/zlib/trees.c \
+		   ../../external/zlib/uncompr.c \
+		   ../../external/zlib/zutil.c
+
+# The full common tree pulls in every platform's own backend file for each
+# family (RenderAPI_PC.cpp, RenderAPI_GX_WII.cpp, ...) since they all live
+# under src/platform alongside the DSi ones -- cmake/SourceSelection.cmake
+# excludes the other platforms' by regex per family for the same reason
+# (mcbeta_select_backend); this replicates that exclusion in make/grep terms.
+# The remote-stats exclusion mirrors mcbeta_exclude_remote_stats_sources():
+# console-local stats never instantiate the desktop synchronizer, so its
+# thread/JSON/MD5 implementation is excluded rather than compiled unreachable.
+_ALL_CPP	:= $(shell find -L $(SOURCEDIRS) -name "*.cpp")
+SOURCES_CPP	:= $(shell echo "$(_ALL_CPP)" | tr ' ' '\n' \
+		     | grep -Ev '/(RenderAPI|RenderTerrainAPI)_(PC|GL|GX_WII|GS_PS2)\.cpp$$' \
+		     | grep -Ev '/(SoundManager)_(PC|WII|PS2)\.cpp$$' \
+		     | grep -Ev '/(StorageBackend|InputBackend|LegacyControlPromptBackend|Resources|Diagnostics|GameSettingsBackend|PlatformUserSettings|Profiler|ClientProfilerBackend|ClientPlatformPolicy|ScreenshotBackend|RenderLightingProfile|TextureResidencyPolicy)_(PC|WII|PS2)\.cpp$$' \
+		     | grep -Ev '/(StatsSyncher|ThreadStatSyncherReceive|ThreadStatSyncherSend|MD5String|J_[A-Za-z0-9_]*)\.cpp$$')
+
+# main_dsi.cpp sits directly in src/dsi/ ("." relative to this Makefile,
+# i.e. not under any of SOURCEDIRS above, which deliberately excludes "."
+# so it does not also sweep up tools/ and probe/ next to it).
+SOURCES_CPP	+= main_dsi.cpp
+
+# MC_LOG_LEVEL=1: on real hardware there is no debugger and no serial console
+# -- platform/Log.h's McLog already writes to sd:/OptiCraft/debug.log
+# (DsiEarlyStorage.cpp calls openSessionFile(), MC_LOG_SYNC_WRITES=1 for
+# PLATFORM_DSI commits every line immediately so a hang leaves the log naming
+# the last thing that ran, not an empty buffer), but MC_LOG_LEVEL defaults to
+# 0 (silent, see Log.h) when nothing defines it -- meaning every MC_LOG_INFO/
+# DEBUG call up to now was compiled out and debug.log was empty even though
+# it existed. Level 1 (info/warning/error + boot milestones + the
+# Display_dsi.cpp heartbeat), not 2: level 2 turns on every MC_LOG_DEBUG
+# frame-diagnostic call across the whole shared engine, and with
+# MC_LOG_SYNC_WRITES committing each line to the SD card immediately, that
+# volume could by itself slow the game down enough to look like a hang --
+# exactly the ambiguity this exists to remove. Revisit once level 1's output
+# says which area needs level-2 detail.
+DEFINES		+= -D__NDS__ -D__BLOCKSDS__ -DARM9 -DMC_LOG_LEVEL=1
+ifneq ($(MULTIPLAYER),1)
+DEFINES		+= -DNO_NETWORK
+endif
+
+# Extra -D flags from the command line (make EXTRA_DEFINES="-DFOO=1"), e.g.
+# -DMC_LOG_COMMIT_EVERY=1 for emulator debugging, where a stale log tail costs
+# more than the commit time does. Changing it needs a clean rebuild.
+DEFINES		+= $(EXTRA_DEFINES)
+
+# make ALLOC_TRACE=<bytes>: log every allocation of at least that size with
+# its caller (system/DsiAllocTrace.cpp). Debug builds only.
+ifneq ($(ALLOC_TRACE),)
+DEFINES		+= -DDSI_ALLOC_TRACE=$(ALLOC_TRACE)
+TRACEFLAGS	:= -Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=realloc -Wl,--wrap=memalign -Wl,--wrap=free \
+		   -Wl,--wrap=_Znwj -Wl,--wrap=_Znaj \
+		   -Wl,--wrap=_ZnwjRKSt9nothrow_t -Wl,--wrap=_ZnajRKSt9nothrow_t
+endif
+
+ARCH		:= -mthumb -mcpu=arm946e-s+nofp
+
+# See Makefile's own comment on this -- same reasoning, same file.
+SPECS		:= $(BLOCKSDS)/sys/crts/dsi_arm9.specs
+
+WARNFLAGS	:= -Wall
+
+ifeq ($(SOURCES_CPP),)
+	LIBS	+= -lc
+else
+	LIBS	+= -lstdc++ -lc
+endif
+
+INCLUDEFLAGS	:= $(foreach path,$(INCLUDEDIRS),-I$(path)) \
+		   $(foreach path,$(LIBDIRS),-I$(path)/include)
+
+LIBDIRSFLAGS	:= $(foreach path,$(LIBDIRS),-L$(path)/lib)
+
+ASFLAGS		+= -x assembler-with-cpp $(INCLUDEFLAGS) $(DEFINES) \
+		   $(ARCH) -ffunction-sections -fdata-sections \
+		   -specs=$(SPECS)
+
+# LTO was tried here and reverted. The very first real-hardware build that
+# included it (debug.log build=Oct 2 2026 19:23:25) produced a silent
+# crash/hang partway through ordinary gameplay -- heap (7778/13346KB) and
+# VRAM (466/512KB) both unremarkable right up to the last logged frame, no
+# warning or error anywhere before it, log just stops. A second run of the
+# identical build shut down cleanly ("Stopping!"), so whatever this is is
+# intermittent, not a hard per-frame cost -- consistent with LTO's more
+# aggressive whole-program inlining/codegen exposing something that this
+# tree's lower-level code (bit tricks, memcpy-based type punning, the
+# quantization/palette paths) happened to get away with when every file was
+# optimized in isolation. That build was also the first to carry the
+# cursor-decomposition shift/mask change and the empty-section mesh skip,
+# but both are small, easily-reasoned, and far less likely culprits than a
+# compiler flag that changes codegen for the entire 1100+ file tree at
+# once. LTO is the single newest, least-tested, highest-blast-radius change
+# in that build, so it is the first thing to rule out -- per this project's
+# own standing rule of always reverting the riskiest change first rather
+# than guessing. Re-adding it should wait for a dedicated test build (LTO
+# alone, nothing else new) with its own real-hardware confirmation before
+# it goes back in next to anything else.
+LTOFLAGS	:=
+
+# Optimisation level for the whole tree. -Os, not -O2: on a 4 MB DS the
+# program image and the heap share the same RAM, so every KB of code is a KB
+# the game cannot allocate. Override with make OPT=-O2 to compare.
+OPT		?= -Os
+
+CFLAGS		+= $(WARNFLAGS) $(INCLUDEFLAGS) $(DEFINES) \
+		   $(ARCH) $(OPT) -ffunction-sections -fdata-sections $(LTOFLAGS) \
+		   -specs=$(SPECS)
+
+# No -fno-exceptions/-fno-rtti: unlike libnds's own build, the shared engine
+# code (Minecraft.cpp and friends) uses real try/catch and dynamic_cast
+# throughout, the same as it does on PS2 and Wii (neither of which disables
+# them either -- see cmake/ps2.cmake, cmake/wii.cmake). See the DsiBringup
+# Makefile's own history for why this was tried and reverted.
+CXXFLAGS	+= $(WARNFLAGS) $(INCLUDEFLAGS) $(DEFINES) \
+		   $(ARCH) $(OPT) -ffunction-sections -fdata-sections $(LTOFLAGS) \
+		   -std=gnu++17 \
+		   -specs=$(SPECS)
+
+# CFLAGS/CXXFLAGS above already compile with -ffunction-sections
+# -fdata-sections, splitting every function/global into its own linker
+# section -- but without --gc-sections telling the LINKER to actually
+# discard the sections nothing ends up referencing, that split bought
+# nothing: every section stayed in the final binary regardless. Since
+# DsiEarlyMemory.cpp's heap-ceiling accounting starts the heap right after
+# the compiled ARM9 binary in RAM, any dead code/data this strips shrinks
+# the binary and grows real available heap by the same amount -- this is
+# the missing other half of a flag pairing that's meaningless alone.
+LDFLAGS		+= $(ARCH) $(LIBDIRSFLAGS) -Wl,-Map,$(MAP) $(DEFINES) $(LTOFLAGS) \
+		   -Wl,--gc-sections \
+		   $(TRACEFLAGS) \
+		   -Wl,--start-group $(LIBS) -Wl,--end-group -specs=$(SPECS)
+
+OBJS_SOURCES	:= $(addsuffix .o,$(addprefix $(BUILDDIR)/,$(SOURCES_S))) \
+		   $(addsuffix .o,$(addprefix $(BUILDDIR)/,$(SOURCES_C))) \
+		   $(addsuffix .o,$(addprefix $(BUILDDIR)/,$(SOURCES_CPP)))
+
+OBJS		:= $(OBJS_SOURCES)
+
+DEPS		:= $(OBJS:.o=.d)
+
+.PHONY: all clean dump sources
+
+all: $(ROM)
+
+# Prints the resolved source list without building anything -- useful in CI
+# to sanity-check the find/grep source selection before spending build time.
+sources:
+	@echo "$(SOURCES_CPP)" | tr ' ' '\n'
+
+$(ARM7ELF): arm7/main.c
+	@echo "  CC7     $<"
+	@mkdir -p $(@D)
+	$(V)$(CC) $(ARM7FLAGS) -o $@ $< -Wl,--start-group $(ARM7LIBS) -Wl,--end-group
+
+$(ROM): $(ELF) $(ARM7ELF) $(GAME_ICON)
+	@echo "  NDSTOOL $@"
+	$(V)$(BLOCKSDS)/tools/ndstool/ndstool -c $@ \
+		-7 $(ARM7ELF) -9 $(ELF) \
+		-b $(GAME_ICON) "$(GAME_TITLE);$(GAME_SUBTITLE);$(GAME_AUTHOR)"
+
+$(ELF): $(OBJS)
+	@echo "  LD      $@"
+	$(V)$(LD) -o $@ $(OBJS) $(LDFLAGS)
+
+$(DUMP): $(ELF)
+	@echo "  OBJDUMP   $@"
+	$(V)$(OBJDUMP) -h -C -S $< > $@
+
+dump: $(DUMP)
+
+clean:
+	@echo "  CLEAN"
+	$(V)$(RM) $(ROM) $(DUMP) build compile_commands.json
+
+$(BUILDDIR)/%.s.o : %.s
+	@echo "  AS      $<"
+	@$(MKDIR) -p $(@D)
+	$(V)$(CC) $(ASFLAGS) -MMD -MP -c -o $@ $<
+
+$(BUILDDIR)/%.c.o : %.c
+	@echo "  CC      $<"
+	@$(MKDIR) -p $(@D)
+	$(V)$(CC) $(CFLAGS) -MMD -MP -c -o $@ $<
+
+$(BUILDDIR)/%.cpp.o : %.cpp
+	@echo "  CXX     $<"
+	@$(MKDIR) -p $(@D)
+	$(V)$(CXX) $(CXXFLAGS) -MMD -MP -c -o $@ $<
+
+-include $(DEPS)

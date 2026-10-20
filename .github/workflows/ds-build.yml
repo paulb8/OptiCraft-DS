@@ -1,0 +1,37 @@
+name: DS build
+
+# Builds both DS ROMs with the BlocksDS Docker image, the same way
+# tools/ds/build.sh does locally, and keeps them as a workflow artifact.
+#   OptiCraftDS.nds     single player
+#   OptiCraftDS-MP.nds  with multiplayer (Wi-Fi); less memory for the world
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: skylyrac/blocksds:slim-v1.24.0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Single player ROM
+        working-directory: src/dsi
+        run: make -f Makefile.game -j"$(nproc)" NAME=OptiCraftDS SPECS=$BLOCKSDS/sys/crts/ds_arm9.specs
+
+      # The two variants share object files, so the second one starts clean.
+      - name: Multiplayer ROM
+        working-directory: src/dsi
+        run: |
+          rm -rf build external
+          make -f Makefile.game -j"$(nproc)" NAME=OptiCraftDS-MP MULTIPLAYER=1 SPECS=$BLOCKSDS/sys/crts/ds_arm9.specs
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OptiCraftDS-roms
+          path: |
+            src/dsi/OptiCraftDS.nds
+            src/dsi/OptiCraftDS-MP.nds

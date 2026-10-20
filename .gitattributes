@@ -1,0 +1,8 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+# Scripts run inside the Linux build container: LF even on Windows.
+*.sh text eol=lf
+*.py text eol=lf
+Dockerfile text eol=lf
+Makefile* text eol=lf
+*.bat text eol=crlf

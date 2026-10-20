@@ -1,0 +1,463 @@
+#include "platform/ZlibTuning.h"
+#include "platform/WorkProfiler.h"
+#include "platform/Log.h"
+#include "McRegionChunkLoader.h"
+
+#include "RegionFileCache.h"
+#include "RegionFile.h"
+#include "CompressedStreamTools.h"
+#include "NBTTagCompound.h"
+#include "ChunkLoader.h"
+#include "Chunk.h"
+#include "World.h"
+#include "WorldInfo.h"
+#include "java/System.h"
+#include <sstream>
+#include <cstdio>
+#include <cstring>
+#include <memory>
+
+namespace
+{
+    const char *regionReadErrorName(RegionFile::ReadStatus status)
+    {
+        switch (status)
+        {
+        case RegionFile::ReadStatus::InvalidCoordinates: return "invalid coordinates";
+        case RegionFile::ReadStatus::InvalidSector: return "invalid sector";
+        case RegionFile::ReadStatus::InvalidLength: return "invalid payload length";
+        case RegionFile::ReadStatus::TruncatedData: return "truncated payload";
+        case RegionFile::ReadStatus::UnsupportedCompression: return "unsupported compression";
+        case RegionFile::ReadStatus::DecompressionFailed: return "decompression failed";
+        case RegionFile::ReadStatus::IoError: return "I/O error";
+        default: return "unknown error";
+        }
+    }
+
+    // Non-owning streams over the loader's persistent vectors.  NBT parsing and
+    // writing are synchronous, so their backing storage remains valid for the
+    // whole operation and does not need an allocation-bearing stringstream.
+    class VectorInputBuf : public std::streambuf
+    {
+    public:
+        explicit VectorInputBuf(std::vector<byte_t> &bytes)
+        {
+            char *begin = reinterpret_cast<char *>(bytes.data());
+            setg(begin, begin, begin + bytes.size());
+        }
+    };
+
+    class VectorInputStream : public std::istream
+    {
+    public:
+        explicit VectorInputStream(std::vector<byte_t> &bytes)
+            : std::istream(nullptr), buffer(bytes)
+        {
+            rdbuf(&buffer);
+        }
+    private:
+        VectorInputBuf buffer;
+    };
+
+    class VectorOutputBuf : public std::streambuf
+    {
+    public:
+        explicit VectorOutputBuf(std::vector<byte_t> &bytes) : bytes(bytes)
+        {
+            bytes.clear();
+        }
+
+    protected:
+        int_type overflow(int_type ch) override
+        {
+            if (traits_type::eq_int_type(ch, traits_type::eof()))
+                return traits_type::not_eof(ch);
+            bytes.push_back((byte_t)ch);
+            return ch;
+        }
+
+        std::streamsize xsputn(const char *src, std::streamsize count) override
+        {
+            if (count > 0)
+                bytes.insert(bytes.end(), reinterpret_cast<const byte_t *>(src),
+                             reinterpret_cast<const byte_t *>(src) + count);
+            return count;
+        }
+
+    private:
+        std::vector<byte_t> &bytes;
+    };
+
+    class VectorOutputStream : public std::ostream
+    {
+    public:
+        explicit VectorOutputStream(std::vector<byte_t> &bytes)
+            : std::ostream(nullptr), buffer(bytes)
+        {
+            rdbuf(&buffer);
+        }
+    private:
+        VectorOutputBuf buffer;
+    };
+}
+
+McRegionChunkLoader::McRegionChunkLoader(const std::string &dir) :
+    worldDir(dir)
+{
+}
+
+Chunk* McRegionChunkLoader::loadChunk(World *world, int_t x, int_t z,
+                                     ChunkLoadStatus *status)
+{
+    if (!readChunkData(x, z, readScratch, status))
+        return nullptr;
+    return loadChunkFromData(world, x, z, readScratch, status);
+}
+
+bool McRegionChunkLoader::readChunkData(int_t x, int_t z, std::vector<byte_t> &data,
+                                        ChunkLoadStatus *status)
+{
+    if (status != nullptr)
+        *status = ChunkLoadStatus::Missing;
+
+    std::shared_ptr<RegionFile> rf = RegionFileCache::acquireRegionFile(worldDir, x, z);
+    RegionFile::ReadStatus readStatus = RegionFile::ReadStatus::Missing;
+    if (!rf->getChunkData(x & 0x1f, z & 0x1f, data, &readStatus))
+    {
+        if (status != nullptr && readStatus != RegionFile::ReadStatus::Missing)
+            *status = ChunkLoadStatus::ReadError;
+        if (readStatus != RegionFile::ReadStatus::Missing)
+            MC_LOG_INFO("chunk", "Chunk %d,%d exists but its region data could not be read (%s); preserving it\n",
+                   x, z, regionReadErrorName(readStatus));
+        return false;
+    }
+
+    if (status != nullptr)
+        *status = ChunkLoadStatus::Loaded;
+    return true;
+}
+
+Chunk* McRegionChunkLoader::loadChunkFromData(World *world, int_t x, int_t z,
+                                               std::vector<byte_t> &data,
+                                               ChunkLoadStatus *status)
+{
+    std::unique_ptr<NBTTagCompound> root;
+    Chunk *chunk = decodeChunkBlocksFromData(world, x, z, data, root, status);
+    if (chunk != nullptr)
+        attachChunkEntities(world, chunk, root.get());
+    return chunk;
+}
+
+void McRegionChunkLoader::attachChunkEntities(World *world, Chunk *chunk, NBTTagCompound *root)
+{
+    if (chunk == nullptr || root == nullptr)
+        return;
+    NBTTagCompound *level = root->getCompoundTag("Level");
+    if (level != nullptr)
+        ChunkLoader::loadChunkEntitiesFromCompound(world, chunk, level);
+}
+
+Chunk* McRegionChunkLoader::decodeChunkBlocksFromData(World *world, int_t x, int_t z,
+                                                      std::vector<byte_t> &data,
+                                                      std::unique_ptr<NBTTagCompound> &rootOut,
+                                                      ChunkLoadStatus *status)
+{
+    rootOut.reset();
+    if (status != nullptr)
+        *status = ChunkLoadStatus::ReadError;
+
+    VectorInputStream is(data);
+
+    std::unique_ptr<NBTTagCompound> nbttagcompound;
+    try
+    {
+        PlatformLoadWorkScope nbtWork(PlatformLoadWork::Nbt);
+        nbttagcompound.reset(CompressedStreamTools::readCompound(is));
+    }
+    catch (...)
+    {
+        MC_LOG_ERROR("chunk", "Invalid NBT in chunk %d,%d; preserving region data\n", x, z);
+        return nullptr;
+    }
+    if (!nbttagcompound || !nbttagcompound->hasKey("Level"))
+    {
+        MC_LOG_WARN("chunk", "Chunk file at %d,%d is missing level data, skipping\n", x, z);
+        return nullptr;
+    }
+
+    NBTTagCompound *level = nbttagcompound->getCompoundTag("Level");
+    if (level == nullptr || !level->hasKey("Blocks"))
+    {
+        MC_LOG_ERROR("chunk", "Chunk file at %d,%d is missing block data, skipping\n", x, z);
+        return nullptr;
+    }
+
+    PlatformLoadWorkScope decodeWork(PlatformLoadWork::ChunkDecode);
+    Chunk *chunk = ChunkLoader::loadChunkBlocksFromCompound(world, level);
+
+    if (chunk != nullptr && !chunk->isAtLocation(x, z))
+    {
+        // Do not "repair" a wrong-location region chunk by changing only xPos/zPos.
+        // Its block array belongs to the other coordinates; relocating it creates
+        // a valid-looking duplicate chunk and the next save makes the corruption
+        // permanent. Treat this exactly like an unreadable region entry so the
+        // provider preserves the file instead of regenerating/overwriting it.
+        MC_LOG_ERROR("chunk", "Chunk file at %d,%d is in the wrong location; rejecting it. "
+               "(Expected %d, %d, got %d, %d) Region data preserved.\n",
+               x, z, x, z, chunk->xPosition, chunk->zPosition);
+        delete chunk;
+        return nullptr;
+    }
+
+    if (chunk != nullptr)
+    {
+        // Java McRegionChunkLoader calls Chunk.func_25124_i() here.  In this
+        // port that method is remapBlocks(); onChunkLoadData() is func_4143_d()
+        // and belongs to ChunkProviderLoadOrGenerate after the chunk is installed.
+#if !PLATFORM_PS2
+        chunk->remapBlocks();
+#endif
+        if (status != nullptr)
+            *status = ChunkLoadStatus::Loaded;
+        rootOut = std::move(nbttagcompound);
+    }
+    return chunk;
+}
+
+void McRegionChunkLoader::saveChunk(World *world, Chunk *chunk)
+{
+    world->checkSessionLock();
+
+    try
+    {
+        std::unique_ptr<NBTTagCompound> nbttagcompound(new NBTTagCompound());
+        NBTTagCompound *nbttagcompound1 = new NBTTagCompound();
+        nbttagcompound->setTag("Level", nbttagcompound1);
+        ChunkLoader::storeChunkInCompound(chunk, world, nbttagcompound1);
+
+        // Serialize straight into reusable loader-owned scratch.  This is the
+        // Wii equivalent of the PS2 port's fixed/bounded I/O staging: no
+        // ostringstream growth, no string copy, and no per-save heap churn.
+        VectorOutputStream os(writeScratch);
+        CompressedStreamTools::writeCompound(nbttagcompound.get(), os);
+
+        // Write to region file
+        std::shared_ptr<RegionFile> rf = RegionFileCache::acquireRegionFile(
+            worldDir, chunk->xPosition, chunk->zPosition);
+        rf->write(chunk->xPosition & 0x1f, chunk->zPosition & 0x1f,
+                  writeScratch.data(), (int_t)writeScratch.size());
+
+        WorldInfo *worldinfo = world->getWorldInfo();
+        worldinfo->setSizeOnDisk(worldinfo->getSizeOnDisk() +
+            (long_t)rf->getSizeDelta());
+    }
+    catch (...)
+    {
+        // silently catch, matching Java behavior
+    }
+}
+
+void McRegionChunkLoader::saveExtraChunkData(World *world, Chunk *chunk)
+{
+}
+
+void McRegionChunkLoader::addRandomArmor()
+{
+}
+
+void McRegionChunkLoader::saveExtraData()
+{
+    // Flush and close cached region files on full saves / world shutdown.
+    // RegionFile::write() intentionally avoids flushing every individual chunk
+    // to prevent gameplay stutter; this keeps the durable sync point here.
+    RegionFileCache::clearCache();
+}
+
+#if PLATFORM_DSI
+McRegionChunkLoader::~McRegionChunkLoader()
+{
+    // Defensive only: every normal path (continueSlicedSave() reaching
+    // Z_STREAM_END, cancelSlicedSave(), finishSlicedSaveNow()) already calls
+    // this. Only reached if the loader is torn down with a task mid-flight
+    // some other way.
+    endSlicedDeflateStream();
+}
+
+void McRegionChunkLoader::endSlicedDeflateStream()
+{
+    if (slicedSave.streamInitialized)
+    {
+        deflateEnd(&slicedSave.zs);
+        slicedSave.streamInitialized = false;
+    }
+}
+
+bool McRegionChunkLoader::beginSlicedSave(World *world, Chunk *chunk)
+{
+    if (slicedSave.active || world == nullptr || chunk == nullptr)
+        return false;
+
+    try
+    {
+        world->checkSessionLock();
+
+        std::unique_ptr<NBTTagCompound> nbttagcompound(new NBTTagCompound());
+        NBTTagCompound *nbttagcompound1 = new NBTTagCompound();
+        nbttagcompound->setTag("Level", nbttagcompound1);
+        ChunkLoader::storeChunkInCompound(chunk, world, nbttagcompound1);
+
+        // Raw (uncompressed) NBT, same as saveChunk()'s own writeScratch --
+        // this loader's own buffer is reused there, so a separate vector here
+        // instead of writeScratch avoids the two save paths fighting over the
+        // same scratch if they were ever both reachable at once.
+        VectorOutputStream os(slicedSave.rawNbt);
+        CompressedStreamTools::writeCompound(nbttagcompound.get(), os);
+        if (slicedSave.rawNbt.empty())
+            return false;
+
+        std::memset(&slicedSave.zs, 0, sizeof(slicedSave.zs));
+        // Same level choice as RegionFile::write()'s own compress2() call --
+        // see PLATFORM_FAST_REGION_COMPRESSION's comment there. MAX_WBITS
+        // (not 16+MAX_WBITS) matches compress2()'s zlib-wrapper format, which
+        // RegionFile::writeSector() already hardcodes as "version 2" on read.
+#if PLATFORM_FAST_REGION_COMPRESSION
+        const int compressionLevel = Z_BEST_SPEED;
+#else
+        const int compressionLevel = Z_DEFAULT_COMPRESSION;
+#endif
+        if (deflateInit2(&slicedSave.zs, compressionLevel, Z_DEFLATED, PLATFORM_DEFLATE_WINDOW_BITS,
+                          PLATFORM_DEFLATE_MEM_LEVEL, Z_DEFAULT_STRATEGY) != Z_OK)
+            return false;
+
+        slicedSave.streamInitialized = true;
+        slicedSave.zs.next_in = reinterpret_cast<Bytef *>(slicedSave.rawNbt.data());
+        slicedSave.zs.avail_in = static_cast<uInt>(slicedSave.rawNbt.size());
+        slicedSave.compressedOut.clear();
+        slicedSave.compressedOut.reserve(slicedSave.rawNbt.size() / 2 + 64);
+        slicedSave.finished = false;
+        slicedSave.chunk = chunk;
+        slicedSave.world = world;
+        slicedSave.active = true;
+        return true;
+    }
+    catch (...)
+    {
+        endSlicedDeflateStream();
+        slicedSave.active = false;
+        slicedSave.finished = false;
+        slicedSave.chunk = nullptr;
+        slicedSave.world = nullptr;
+        return false;
+    }
+}
+
+bool McRegionChunkLoader::pumpSlicedDeflate(long_t budgetUs)
+{
+    const long_t startNs = System::nanoTime();
+    constexpr std::size_t kOutputChunk = 4096;
+    for (;;)
+    {
+        const std::size_t writePos = slicedSave.compressedOut.size();
+        slicedSave.compressedOut.resize(writePos + kOutputChunk);
+        slicedSave.zs.next_out = reinterpret_cast<Bytef *>(slicedSave.compressedOut.data() + writePos);
+        slicedSave.zs.avail_out = static_cast<uInt>(kOutputChunk);
+
+        const int flushMode = (slicedSave.zs.avail_in == 0) ? Z_FINISH : Z_NO_FLUSH;
+        const int ret = deflate(&slicedSave.zs, flushMode);
+
+        const std::size_t produced = kOutputChunk - slicedSave.zs.avail_out;
+        slicedSave.compressedOut.resize(writePos + produced);
+
+        if (ret == Z_STREAM_END)
+            return true;
+        if (ret != Z_OK && ret != Z_BUF_ERROR)
+        {
+            // zlib error on well-formed input should not happen; abandon
+            // rather than risk writing a truncated/corrupt stream.
+            MC_LOG_ERROR("chunk", "McRegionChunkLoader sliced save: deflate error %d\n", ret);
+            slicedSave.compressedOut.clear();
+            return true;
+        }
+
+        if (budgetUs > 0 && (System::nanoTime() - startNs) / 1000 >= budgetUs)
+            return false;
+    }
+}
+
+bool McRegionChunkLoader::continueSlicedSave(long_t budgetUs)
+{
+    if (!slicedSave.active)
+        return false;
+    if (slicedSave.finished)
+        return true;
+
+    try
+    {
+        if (!pumpSlicedDeflate(budgetUs))
+            return false;
+
+        endSlicedDeflateStream();
+        if (!slicedSave.compressedOut.empty())
+        {
+            std::shared_ptr<RegionFile> rf = RegionFileCache::acquireRegionFile(
+                worldDir, slicedSave.chunk->xPosition, slicedSave.chunk->zPosition);
+            rf->writeAlreadyCompressed(slicedSave.chunk->xPosition & 0x1f,
+                                       slicedSave.chunk->zPosition & 0x1f,
+                                       slicedSave.compressedOut.data(),
+                                       slicedSave.compressedOut.size());
+            WorldInfo *worldinfo = slicedSave.world->getWorldInfo();
+            worldinfo->setSizeOnDisk(worldinfo->getSizeOnDisk() + (long_t)rf->getSizeDelta());
+        }
+    }
+    catch (...)
+    {
+        // silently catch, matching saveChunk()'s own behavior
+    }
+    slicedSave.finished = true;
+    return true;
+}
+
+bool McRegionChunkLoader::hasSlicedSaveTask() const
+{
+    return slicedSave.active;
+}
+
+Chunk *McRegionChunkLoader::slicedSaveChunk() const
+{
+    return slicedSave.active ? slicedSave.chunk : nullptr;
+}
+
+void McRegionChunkLoader::cancelSlicedSave()
+{
+    if (!slicedSave.active)
+        return;
+    endSlicedDeflateStream();
+    slicedSave.active = false;
+    slicedSave.finished = false;
+    slicedSave.chunk = nullptr;
+    slicedSave.world = nullptr;
+    slicedSave.rawNbt.clear();
+    slicedSave.compressedOut.clear();
+}
+
+void McRegionChunkLoader::finishSlicedSaveNow()
+{
+    if (!slicedSave.active || slicedSave.finished)
+        return;
+    continueSlicedSave(0); // budgetUs <= 0: unbounded, runs to completion
+}
+
+Chunk *McRegionChunkLoader::takeSlicedSaveChunk()
+{
+    if (!slicedSave.active || !slicedSave.finished)
+        return nullptr;
+    Chunk *chunk = slicedSave.chunk;
+    slicedSave.active = false;
+    slicedSave.finished = false;
+    slicedSave.chunk = nullptr;
+    slicedSave.world = nullptr;
+    slicedSave.rawNbt.clear();
+    slicedSave.compressedOut.clear();
+    return chunk;
+}
+#endif
