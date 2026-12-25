@@ -445,11 +445,11 @@ declares."
 #  define PLATFORM_MODEL_IMMEDIATE PLATFORM_DSI
 #endif
 
-// Persistent native meshes are a backend capability. Wii records immutable GX
-// geometry; PC keeps the original GL retained path and PS2 uses captured RAM
-// meshes/immediate submission instead.
+// Persistent GPU meshes are a backend capability. Wii records immutable GX
+// geometry and Pi uploads immutable GLES2 VBOs; PC keeps the original GL
+// retained path and PS2 uses captured RAM meshes/immediate submission instead.
 #ifndef PLATFORM_PERSISTENT_RENDER_MESH
-#  define PLATFORM_PERSISTENT_RENDER_MESH PLATFORM_WII
+#  define PLATFORM_PERSISTENT_RENDER_MESH (PLATFORM_WII || PLATFORM_PI)
 #endif
 
 // Model geometry is persistent on more backends than terrain is. PS2 terrain
