@@ -97,8 +97,8 @@ target_include_directories(OptiCraft PRIVATE
 )
 
 target_link_libraries(OptiCraft PRIVATE
-    SDL2::SDL2-static
     ${SDL2_NET_LIBRARY}
+    SDL2::SDL2-static
     zlibstatic
     ${PI_EGL_LIBRARY}
     ${PI_GLES2_LIBRARY}
