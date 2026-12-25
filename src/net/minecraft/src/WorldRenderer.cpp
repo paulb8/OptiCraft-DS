@@ -786,6 +786,7 @@ void WorldRenderer::setDontDraw()
 	ps2ResetBuildState();
 #endif
 #if PLATFORM_PI
+	piResetBuildState();
 	for (int_t p = 0; p < 2; ++p)
 	{
 		renderStaticMeshDestroy(piLiveMesh[p]);
