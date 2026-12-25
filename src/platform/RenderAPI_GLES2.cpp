@@ -373,7 +373,8 @@ bool captureMesh(const RenderInterleavedMesh& mesh, RenderCapturedMesh& out, boo
         mesh.count > std::numeric_limits<int>::max() - (append ? out.vertexCount : 0))
         return false;
 
-    if (!append) out.clear();
+    if (!append || out.empty())
+        out.clear();
     if (!out.empty() && (out.stride != mesh.stride || out.primitive != mesh.primitive ||
         out.positionShort != mesh.positionShort ||
         out.hasTexture != mesh.hasTexture || (mesh.hasTexture && out.texCoordOffset != mesh.texCoordOffset) ||
