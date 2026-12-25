@@ -19,7 +19,7 @@ void renderStaticMeshDestroy(RenderStaticMesh& mesh)
     mesh.captured.clear();
 }
 
-bool renderStaticMeshCompile(RenderStaticMesh& mesh, const RenderInterleavedMesh& source)
+bool renderStaticMeshCompile(RenderStaticMesh& mesh, const RenderInterleavedMesh& source, bool allowCpuFallback)
 {
 #if PLATFORM_PERSISTENT_RENDER_MESH
     if (mesh.persistentHandle > 0)
@@ -33,15 +33,17 @@ bool renderStaticMeshCompile(RenderStaticMesh& mesh, const RenderInterleavedMesh
             mesh.captured.clear();
             return true;
         }
-#if PLATFORM_PI
-        return false;
-#else
         mesh.persistentReady = false;
-#endif
+        if (!allowCpuFallback)
+            return false;
     }
 #endif
 
     mesh.persistentReady = false;
+#if PLATFORM_PI
+    if (!allowCpuFallback)
+        return false;
+#endif
     mesh.captured.clear();
     return renderCaptureInterleaved(source, mesh.captured, false);
 }
