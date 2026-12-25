@@ -1,13 +1,14 @@
 # OptiCraft Raspberry Pi Edition
 
-Minecraft 1.2.5, running on a Nintendo DS Lite: a port of
+An experimental Raspberry Pi 1 / ARMv6 Linux target for
 [OptiCraft Heritage](https://github.com/OptiJuegos/OptiCraftHeritageEdition),
-a clean-room C++ reimplementation of classic Minecraft, built on
-[an earlier DSi port](https://github.com/Danielpro9/Opticraftheritage-Dsi-port)
-of it.
+a clean-room C++ reimplementation of Minecraft 1.2.5. The Pi target uses SDL2,
+OpenGL ES 2.0 and a shader-based renderer rather than desktop fixed-function
+OpenGL.
 
-It runs in the DS Lite's 4 MB of RAM with no memory expansion pak. The same
-ROM also runs on a DSi or 3DS (in DSi mode it uses the extra memory).
+This repository also retains the existing Nintendo DS/DSi port. The DS-specific
+instructions and feature list below describe that port; they are not a claim
+that the Raspberry Pi target is already hardware-verified.
 
 **This is a fan project. It is not affiliated with, endorsed by, or sponsored
 by Mojang Studios, Microsoft or Nintendo. No Minecraft game files are included:
@@ -21,7 +22,7 @@ by the maintainer. The DSi port it started from was also largely written with
 AI assistance. Expect the code and its comments to read that way, and please
 report anything that looks wrong.
 
-## What works
+## Existing DS/DSi port
 
 - Survival and creative, world creation, saving (autosaves every two
   minutes and when the lid is closed), renaming and deleting worlds.
@@ -36,7 +37,7 @@ Known rough edges: very dense maps (big cities) can still run out of memory,
 generating new terrain causes short pauses while exploring, water shows thin
 lines at block edges, and the Achievements screen is cut off at the top.
 
-## Putting it on a console
+## Building the DS/DSi ROM
 
 You need a DS flashcart with DLDI, or a DSi/3DS with TWiLight Menu++ or
 another homebrew launcher, your own copy of Minecraft 1.2.5, and
@@ -120,13 +121,34 @@ They are written for Linux and expect your own DS BIOS and firmware dumps in
 melonDS's settings. The commit history is the project's notes: `git log` explains why most things
 are the way they are.
 
+## Raspberry Pi 1 build
+
+The Pi target is experimental. It is configured for the ARM1176JZF-S
+(ARMv6 hard-float) and uses SDL2 plus GLES2. A successful desktop-host CI
+compile checks the Pi-specific source selection, but does not replace testing
+on a real Pi 1 with its EGL/GLES driver.
+
+For a cross-build, provide an ARM hard-float compiler and a Raspberry Pi OS
+sysroot containing the SDL2_net development headers/library and the target's
+EGL/GLES2 libraries (and VideoCore `bcm_host` files when using the legacy
+Raspberry Pi driver):
+
+```sh
+cmake --preset pi1-release -DPI_SYSROOT=/path/to/raspberry-pi-sysroot
+cmake --build --preset pi1-release
+cmake --build build/pi1-release --target pi1-data
+```
+
+The toolchain is in `cmake/pi1_toolchain.cmake`; the target configuration is
+in `cmake/pi1.cmake`. Supply your own Minecraft 1.2.5 game assets in the
+project's `data/assets` and `data/resources` directories before staging them.
+No proprietary Minecraft engine source is included.
+
 ## Other platforms
 
-OptiCraft Heritage also targets PC, PlayStation 2 and Wii, and the shared code
-here keeps those paths. This tree is focused on the DS, though: the PS2 and
-Wii builds have not been tried from it, and the PC build is known not to
-configure as it stands. Use the [original project](https://github.com/OptiJuegos/OptiCraftHeritageEdition)
-for those.
+OptiCraft Heritage also retains PC, PlayStation 2, Wii and DS/DSi code paths.
+The Raspberry Pi 1 target is the focus of this branch; the other platform
+targets are not substitutes for a tested Pi build.
 
 ## Clean-room implementation
 
