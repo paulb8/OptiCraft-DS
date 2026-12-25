@@ -67,6 +67,7 @@ void WorldRenderer::piResetBuildState()
         piBuildHasBrightness[pass] = false;
         piBuildDrew[pass] = false;
         renderStaticMeshDestroy(piStagingMesh[pass]);
+        renderStaticMeshCreate(piStagingMesh[pass]);
     }
 }
 
