@@ -78,14 +78,15 @@ find_package(Threads REQUIRED)
 # TexturePackCustom uses the libzip API; minizip is a separate API and cannot
 # satisfy these symbols. Require libzip explicitly for Pi builds.
 find_path(PI_LIBZIP_INCLUDE_DIR zip.h REQUIRED)
-find_library(PI_LIBZIP_LIBRARY NAMES zip REQUIRED)
+find_library(PI_LIBZIP_LIBRARY NAMES zip
+    HINTS ${_PI_MULTIARCH_LIBRARY_HINTS} REQUIRED)
 find_path(PI_GLES2_INCLUDE_DIR GLES2/gl2.h HINTS /opt/vc/include)
 find_library(PI_EGL_LIBRARY NAMES brcmEGL EGL
-    HINTS /opt/vc/lib REQUIRED)
+    HINTS /opt/vc/lib ${_PI_MULTIARCH_LIBRARY_HINTS} REQUIRED)
 find_library(PI_GLES2_LIBRARY NAMES brcmGLESv2 GLESv2
-    HINTS /opt/vc/lib REQUIRED)
+    HINTS /opt/vc/lib ${_PI_MULTIARCH_LIBRARY_HINTS} REQUIRED)
 find_library(PI_BCM_HOST_LIBRARY NAMES bcm_host
-    HINTS /opt/vc/lib)
+    HINTS /opt/vc/lib ${_PI_MULTIARCH_LIBRARY_HINTS})
 
 mcbeta_collect_platform_sources(PI_SOURCES pc)
 mcbeta_exclude_sources(PI_SOURCES "[/\\]pc[/\\]win32[/\\]")
