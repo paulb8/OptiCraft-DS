@@ -232,6 +232,7 @@ WorldRenderer::~WorldRenderer()
 	renderTerrainCacheDestroy(ps2TerrainCache);
 #endif
 #if PLATFORM_PI
+	piResetBuildState();
 	for (int_t p = 0; p < 2; ++p)
 	{
 		renderStaticMeshDestroy(piLiveMesh[p]);
@@ -388,7 +389,7 @@ void WorldRenderer::updateInFrustrum(ICamera *icamera)
 	const int cls = icamera->classifyBoundingBox(rendererBoundingBox);
 	isInFrustum = (cls != 0);
 	isFullyInFrustum = (cls == 2);
-#elif PLATFORM_WII || PLATFORM_DSI
+#elif PLATFORM_WII || PLATFORM_DSI || PLATFORM_PI
 	// GX has no occlusion queries, so the stronger fully-inside classification
 	// is dead work here. A plain frustum test is the complete Wii contract --
 	// the DS 3D engine has no occlusion queries either (see RenderAPI_DSI.cpp),
@@ -662,6 +663,10 @@ void WorldRenderer::markDirty()
 #else
 	dsiResetBuildState();
 #endif
+#endif
+#if PLATFORM_PI
+	if (piBuildActive)
+		piBuildDirtyDuringBuild = true;
 #endif
 	needsUpdate = true;
 }
