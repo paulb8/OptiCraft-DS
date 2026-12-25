@@ -55,14 +55,10 @@ private:
     std::vector<ModelBox*> cubeList;
     std::vector<ModelRenderer*> childModels;
 #if PLATFORM_MODEL_IMMEDIATE
-    // DSi has no true persistent-mesh handle (RenderAPI_DSI.cpp implements
-    // neither renderCreatePersistentMesh() nor renderDrawPersistentMesh()),
-    // but RenderStaticMesh's captured-RAM-buffer fallback -- the same
-    // mechanism WorldRendererDsi.cpp uses for terrain and GuiIngame.cpp for
-    // the HUD -- works here too: box geometry (position/UV/normal) is fixed
-    // once built, and the only thing that varies per entity/frame is the
-    // matrix transform applied around drawGeometry(), which this mesh never
-    // captures. See compileDisplayList()/drawGeometry()'s own comments.
+    // DSi uses this as its primary cached model path because it has no true
+    // persistent-mesh backend. Pi uses it only when the shared GLES2 VBO budget
+    // rejects a model part. Box geometry is fixed after compilation; per-entity
+    // transforms, tint and lightmap state remain outside the captured mesh.
     RenderStaticMesh immediateMesh;
 #endif
 
