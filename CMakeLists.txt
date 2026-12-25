@@ -141,6 +141,11 @@ if(TARGET Ps2FramePacingPolicyTests)
     target_compile_definitions(Ps2FramePacingPolicyTests PRIVATE PS2_PLATFORM=1 MC_LOG_LEVEL=0)
 endif()
 
+opticraft_add_optional_test(GLES2MatrixStackTests
+    tests/GLES2MatrixStackTests.cpp
+    src/platform/GLES2MatrixStack.cpp
+)
+
 # Keep third-party projects small: OptiCraft only needs their static libraries.
 set(SDL_SHARED OFF CACHE BOOL "Build the SDL shared library" FORCE)
 set(SDL_STATIC ON CACHE BOOL "Build the SDL static library" FORCE)
