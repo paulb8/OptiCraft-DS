@@ -54,6 +54,7 @@ GLES2MatrixStack::Stack g_matrices;
 GLES2ShaderProgram g_shader;
 bool g_shaderAttempted = false;
 std::vector<PersistentMesh> g_meshes(1);
+constexpr std::size_t kPiPersistentTerrainGpuBudget = 16u * 1024u * 1024u;
 
 GLenum compareValue(RenderCompare value)
 {
@@ -596,12 +597,27 @@ bool renderCompilePersistentMesh(int handle, const RenderInterleavedMesh& source
     // A section mesh is capped at 512 KiB (the same upper bound used by the
     // Wii opaque face sorter). GLES2 uses 16-bit element indices on Pi 1.
     GLES2Mesh candidate;
-    if (!candidate.buildFromInterleaved(source, GLES2Mesh::kDefaultMaxBytes) ||
-        !candidate.upload(GLES2Mesh::kDefaultMaxBytes))
+    if (!candidate.buildFromInterleaved(source, GLES2Mesh::kDefaultMaxBytes))
+        return false;
+
+    // Bound total resident terrain VBO/IBO storage as well as each individual
+    // section. The small temporary overlap permits replacing a live section
+    // without first discarding its last known-good mesh.
+    const std::size_t candidateBytes = candidate.cpuBytes();
+    std::size_t residentBytes = 0;
+    for (std::size_t i = 1; i < g_meshes.size(); ++i)
+        residentBytes += g_meshes[i].mesh.gpuBytes();
+    PersistentMesh& mesh = g_meshes[static_cast<std::size_t>(handle)];
+    const std::size_t replacedBytes = mesh.mesh.gpuBytes();
+    if (residentBytes < replacedBytes ||
+        residentBytes - replacedBytes > kPiPersistentTerrainGpuBudget ||
+        candidateBytes > kPiPersistentTerrainGpuBudget -
+            (residentBytes - replacedBytes))
+        return false;
+    if (!candidate.upload(GLES2Mesh::kDefaultMaxBytes))
         return false;
     candidate.clearCpu();
 
-    PersistentMesh& mesh = g_meshes[static_cast<std::size_t>(handle)];
     mesh.mesh.destroyGpu();
     mesh.mesh = std::move(candidate);
     mesh.hasTexture = source.hasTexture;
