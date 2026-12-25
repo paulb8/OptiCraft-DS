@@ -40,4 +40,7 @@
 #  define PLATFORM_CHUNK_BUILD_STEP_US 2500
 #  undef PLATFORM_CHUNK_BUILD_TIME_CHECK_BLOCKS
 #  define PLATFORM_CHUNK_BUILD_TIME_CHECK_BLOCKS 16
+  // ARM1176's VFP handles single precision more cheaply than double for local mesh math.
+#  undef PLATFORM_FLOAT_VERTEX_MATH
+#  define PLATFORM_FLOAT_VERTEX_MATH 1
 #endif
