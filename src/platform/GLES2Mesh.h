@@ -20,6 +20,8 @@ public:
         std::int16_t brightness[2];
     };
 
+    static_assert(sizeof(Vertex) == 32, "GLES2 vertex layout must remain 32 bytes");
+
     static constexpr std::size_t kMaxVertices = 65535;
     static constexpr std::size_t kDefaultMaxBytes = 640u * 1024u;
 
