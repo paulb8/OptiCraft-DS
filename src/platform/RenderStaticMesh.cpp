@@ -33,9 +33,11 @@ bool renderStaticMeshCompile(RenderStaticMesh& mesh, const RenderInterleavedMesh
             mesh.captured.clear();
             return true;
         }
-        mesh.persistentReady = false;
+        // A failed replacement leaves the previously uploaded mesh intact.
+        // Keep it drawable when the caller explicitly forbids CPU fallback.
         if (!allowCpuFallback)
             return false;
+        mesh.persistentReady = false;
 #if PLATFORM_PI
         // A small non-terrain cache may use the bounded CPU fallback. Release
         // its failed GPU allocation first so it cannot strand the shared Pi
