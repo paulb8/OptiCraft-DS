@@ -5,7 +5,7 @@
 // section meshing over frames rather than building a whole column at once.
 #if PLATFORM_PI
 #  undef PLATFORM_DEFAULT_RENDER_DISTANCE
-#  define PLATFORM_DEFAULT_RENDER_DISTANCE 4
+#  define PLATFORM_DEFAULT_RENDER_DISTANCE 2
 #  undef PLATFORM_VISIBLE_CHUNK_RADIUS
 #  define PLATFORM_VISIBLE_CHUNK_RADIUS 4
 #  undef PLATFORM_VISIBLE_CHUNK_DIAMETER
