@@ -352,15 +352,21 @@ void WorldRenderer::renderExtraTerrainMeshes(int_t pass)
         piExtraTextureMeshes[pass].empty())
         return;
 
+    // Texture-group meshes are base-atlas alternatives. Bind them on unit 0
+    // explicitly: the lightmap path may have left unit 1 active after terrain.
+    constexpr int kTextureUnit0 = 0x84C0; // GL_TEXTURE0
+    renderSetActiveTextureUnit(kTextureUnit0);
     renderPushMatrix();
     renderTranslate(static_cast<float>(posXClip),
         static_cast<float>(posYClip), static_cast<float>(posZClip));
     for (const TessellatorTextureMesh &group : piExtraTextureMeshes[pass])
     {
+        renderSetActiveTextureUnit(kTextureUnit0);
         renderBindTexture(group.textureId);
         (void)renderDrawCaptured(group.mesh);
     }
     renderPopMatrix();
+    renderSetActiveTextureUnit(kTextureUnit0);
     renderBindTexture(ConnectedTextures::getTerrainTextureId());
 }
 
