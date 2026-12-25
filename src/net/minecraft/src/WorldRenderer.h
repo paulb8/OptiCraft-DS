@@ -372,6 +372,7 @@ private:
 	bool piBuildHasPass1 = false;
 	bool piBuildChunkLit = false;
 	bool piBuildDirtyDuringBuild = false;
+	bool piBuildTruncated = false;
 	bool piStepDidWork = false;
 	unsigned int piBuildSourceAvailability = 0u;
 	bool piBuildSourceAvailabilityValid = false;
