@@ -1,4 +1,4 @@
-# OptiCraft: Nintendo DS Edition
+# OptiCraft Raspberry Pi Edition
 
 Minecraft 1.2.5, running on a Nintendo DS Lite: a port of
 [OptiCraft Heritage](https://github.com/OptiJuegos/OptiCraftHeritageEdition),
