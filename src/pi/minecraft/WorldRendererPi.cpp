@@ -61,6 +61,7 @@ void WorldRenderer::piResetBuildState()
         piBuildVertexCount[pass] = 0;
         piBuildHasTexture[pass] = false;
         piBuildHasColor[pass] = false;
+        piBuildHasNormals[pass] = false;
         piBuildHasBrightness[pass] = false;
         piBuildDrew[pass] = false;
         renderStaticMeshDestroy(piStagingMesh[pass]);
@@ -252,6 +253,7 @@ bool WorldRenderer::piBuildRendererStep(int_t blockBudget)
             piBuildVertexCount[piBuildPass] += static_cast<int_t>(keepVertices);
             piBuildHasTexture[piBuildPass] |= stepMesh.hasTexture;
             piBuildHasColor[piBuildPass] |= stepMesh.hasColor;
+            piBuildHasNormals[piBuildPass] |= stepMesh.hasNormals;
             piBuildHasBrightness[piBuildPass] |= stepMesh.hasBrightness;
         }
         piBuildDrew[piBuildPass] |= stepDrew;
@@ -275,6 +277,8 @@ bool WorldRenderer::piBuildRendererStep(int_t blockBudget)
             mesh.texCoordOffset = 12;
             mesh.hasColor = piBuildHasColor[piBuildPass];
             mesh.colorOffset = 20;
+            mesh.hasNormals = piBuildHasNormals[piBuildPass];
+            mesh.normalOffset = 24;
             mesh.hasBrightness = piBuildHasBrightness[piBuildPass];
             mesh.brightnessOffset = 28;
             if (!renderStaticMeshCompile(piStagingMesh[piBuildPass], mesh))
