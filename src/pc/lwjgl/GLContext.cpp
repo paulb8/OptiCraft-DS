@@ -191,7 +191,9 @@ public:
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY);
 		#endif
-		SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
+		// A 16-bit depth buffer is broadly available on the Pi 1's GLES2
+		// EGL configs and keeps framebuffer memory down.
+		SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, PLATFORM_PI ? 16 : 24);
 		SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 
 #ifdef MC_DEBUG_GL
