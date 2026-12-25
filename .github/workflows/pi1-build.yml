@@ -88,6 +88,6 @@ jobs:
             tests/armv6_qemu_smoke.cpp -o /tmp/armv6-qemu-smoke
           file /tmp/armv6-qemu-smoke
       - name: Run ARMv6 executable in QEMU
-        run: qemu-arm -L /usr/arm-linux-gnueabihf /tmp/armv6-qemu-smoke
+        run: qemu-arm -cpu arm1176 -L /usr/arm-linux-gnueabihf /tmp/armv6-qemu-smoke
       - name: Compile full Raspberry Pi target
         run: cmake --build build/pi1 --parallel 2
