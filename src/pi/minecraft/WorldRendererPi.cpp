@@ -59,7 +59,6 @@ void WorldRenderer::piResetBuildState()
         piBuildHasBrightness[pass] = false;
         piBuildDrew[pass] = false;
         renderStaticMeshDestroy(piStagingMesh[pass]);
-        renderStaticMeshCreate(piStagingMesh[pass]);
     }
 }
 
@@ -130,6 +129,9 @@ bool WorldRenderer::piBuildRendererStep(int_t blockBudget)
     if (!piBuildActive)
     {
         piResetBuildState();
+        for (int_t pass = 0; pass < 2; ++pass)
+            if (piStagingMesh[pass].persistentHandle == 0)
+                renderStaticMeshCreate(piStagingMesh[pass]);
         piBuildActive = true;
         piBuildSourceAvailability = sourceAvailability;
         piBuildSourceAvailabilityValid = true;
