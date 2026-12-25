@@ -15,7 +15,7 @@ const PlatformGameDefaults& platformGameDefaults()
         // instead of entering the chunk mesh and the translucent terrain pass.
         // This remains a normal setting toggle; only the profile default changes.
         d.fancyGraphics = false;
-        // Smooth lighting off on both consoles: each AO face samples nine
+        // Smooth lighting off on memory-constrained targets: each AO face samples nine
         // light values and blends four corner brightnesses, which is most of
         // the per-face cost of RenderBlocks on a chunk build. The setting stays
         // available in the options.
