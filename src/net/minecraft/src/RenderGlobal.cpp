@@ -3010,6 +3010,7 @@ bool RenderGlobal::updateRenderers(EntityLiving *entityliving, bool flag)
 
 void RenderGlobal::drawBlockBreaking(EntityPlayer *entityplayer, MovingObjectPosition *movingobjectposition, int_t i, ItemStack *itemstack, float f)
 {
+	renderSetActiveTextureUnit(0x84C0); // GL_TEXTURE0
 	Tessellator *tessellator = &Tessellator::instance;
 	// Cached the same way the sun/moon/clouds textures above are -- this
 	// function runs every frame the player is actively breaking a block or
