@@ -36,7 +36,6 @@ mcbeta_exclude_sources(PI_SOURCES "[/\\]pc[/\\]win32[/\\]")
 mcbeta_exclude_sources(PI_SOURCES "[/\\]pc[/\\]minecraft[/\\]RenderList\\.cpp$")
 list(APPEND PI_SOURCES
     "${CMAKE_SOURCE_DIR}/src/pi/minecraft/RenderListPi.cpp"
-    "${CMAKE_SOURCE_DIR}/src/pi/minecraft/WorldRendererPi.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/GLES2Shader.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/GLES2Mesh.cpp"
     "${CMAKE_SOURCE_DIR}/external/zlib/contrib/minizip/ioapi.c"
