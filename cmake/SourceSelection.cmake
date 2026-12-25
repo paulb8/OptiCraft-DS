@@ -73,36 +73,36 @@ function(mcbeta_select_platform_backends list_var platform render_backend sound_
             "[/\\\\]platform[/\\\\]GLES2(Mesh|Shader)\\\\.cpp$")
     endif()
     mcbeta_select_backend(${list_var} platform RenderAPI ${render_backend}
-        "[/\\\\]platform[/\\\\]RenderAPI_(PC|GL|GLES2|GX_WII|GS_PS2)\\.cpp$")
+        "[/\\\\]platform[/\\\\]RenderAPI_(PC|GL|GLES2|GX_WII|GS_PS2|DSI)\\.cpp$")
     mcbeta_select_backend(${list_var} platform RenderTerrainAPI ${render_backend}
-        "[/\\\\]platform[/\\\\]RenderTerrainAPI_(PC|GL|GLES2|GX_WII|GS_PS2)\\.cpp$")
+        "[/\\\\]platform[/\\\\]RenderTerrainAPI_(PC|GL|GLES2|GX_WII|GS_PS2|DSI)\\.cpp$")
     mcbeta_select_backend(${list_var} platform/audio SoundManager ${sound_backend}
-        "[/\\\\]platform[/\\\\]audio[/\\\\]SoundManager_(PC|WII|PS2)\\.cpp$")
+        "[/\\\\]platform[/\\\\]audio[/\\\\]SoundManager_(PC|WII|PS2|DSI)\\.cpp$")
     mcbeta_select_backend(${list_var} platform/storage StorageBackend ${platform}
-        "[/\\\\]platform[/\\\\]storage[/\\\\]StorageBackend_(PC|WII|PS2)\\.cpp$")
+        "[/\\\\]platform[/\\\\]storage[/\\\\]StorageBackend_(PC|WII|PS2|DSI|PI)\\.cpp$")
     mcbeta_select_backend(${list_var} platform InputBackend ${platform}
-        "[/\\\\]platform[/\\\\]InputBackend_(PC|WII|PS2)\\.cpp$")
+        "[/\\\\]platform[/\\\\]InputBackend_(PC|WII|PS2|DSI|PI)\\.cpp$")
     mcbeta_select_backend(${list_var} platform LegacyControlPromptBackend ${platform}
-        "[/\\\\]platform[/\\\\]LegacyControlPromptBackend_(PC|WII|PS2)\\.cpp$")
+        "[/\\\\]platform[/\\\\]LegacyControlPromptBackend_(PC|WII|PS2|DSI|PI)\\.cpp$")
     mcbeta_select_backend(${list_var} platform Resources ${platform}
-        "[/\\\\]platform[/\\\\]Resources_(PC|WII|PS2)\\.cpp$")
+        "[/\\\\]platform[/\\\\]Resources_(PC|WII|PS2|DSI|PI)\\.cpp$")
     mcbeta_select_backend(${list_var} platform Diagnostics ${platform}
-        "[/\\\\]platform[/\\\\]Diagnostics_(PC|WII|PS2)\\.cpp$")
+        "[/\\\\]platform[/\\\\]Diagnostics_(PC|WII|PS2|DSI|PI)\\.cpp$")
     mcbeta_select_backend(${list_var} platform GameSettingsBackend ${platform}
-        "[/\\\\]platform[/\\\\]GameSettingsBackend_(PC|WII|PS2)\\.cpp$")
+        "[/\\\\]platform[/\\\\]GameSettingsBackend_(PC|WII|PS2|DSI|PI)\\.cpp$")
     mcbeta_select_backend(${list_var} platform PlatformUserSettings ${platform}
-        "[/\\\\]platform[/\\\\]PlatformUserSettings_(PC|WII|PS2)\\.cpp$")
+        "[/\\\\]platform[/\\\\]PlatformUserSettings_(PC|WII|PS2|DSI|PI)\\.cpp$")
     mcbeta_select_backend(${list_var} platform Profiler ${platform}
-        "[/\\\\]platform[/\\\\]Profiler_(PC|WII|PS2)\\.cpp$")
+        "[/\\\\]platform[/\\\\]Profiler_(PC|WII|PS2|DSI|PI)\\.cpp$")
     mcbeta_select_backend(${list_var} platform ClientProfilerBackend ${platform}
-        "[/\\\\]platform[/\\\\]ClientProfilerBackend_(PC|WII|PS2)\\.cpp$")
+        "[/\\\\]platform[/\\\\]ClientProfilerBackend_(PC|WII|PS2|DSI|PI)\\.cpp$")
     mcbeta_select_backend(${list_var} platform ClientPlatformPolicy ${platform}
-        "[/\\\\]platform[/\\\\]ClientPlatformPolicy_(PC|WII|PS2)\\.cpp$")
+        "[/\\\\]platform[/\\\\]ClientPlatformPolicy_(PC|WII|PS2|DSI|PI)\\.cpp$")
     mcbeta_select_backend(${list_var} platform ScreenshotBackend ${platform}
-        "[/\\\\]platform[/\\\\]ScreenshotBackend_(PC|WII|PS2)\\.cpp$")
+        "[/\\\\]platform[/\\\\]ScreenshotBackend_(PC|WII|PS2|DSI|PI)\\.cpp$")
     mcbeta_select_backend(${list_var} platform RenderLightingProfile ${platform}
-        "[/\\\\]platform[/\\\\]RenderLightingProfile_(PC|WII|PS2)\\.cpp$")
+        "[/\\\\]platform[/\\\\]RenderLightingProfile_(PC|WII|PS2|DSI|PI)\\.cpp$")
     mcbeta_select_backend(${list_var} platform TextureResidencyPolicy ${platform}
-        "[/\\\\]platform[/\\\\]TextureResidencyPolicy_(PC|WII|PS2)\\.cpp$")
+        "[/\\\\]platform[/\\\\]TextureResidencyPolicy_(PC|WII|PS2|DSI|PI)\\.cpp$")
     set(${list_var} "${${list_var}}" PARENT_SCOPE)
 endfunction()
