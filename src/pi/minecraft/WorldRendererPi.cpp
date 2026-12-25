@@ -324,6 +324,11 @@ bool WorldRenderer::piBuildRendererStep(int_t blockBudget)
     isChunkLit = piBuildChunkLit;
     isInitialized = true;
     needsUpdate = piBuildDirtyDuringBuild;
+#if MC_LOG_LEVEL > 0
+    if (piBuildTruncated)
+        MC_LOG_INFO("pi-terrain", "section %d,%d,%d hit its bounded mesh staging cap",
+            static_cast<int>(posX), static_cast<int>(posY), static_cast<int>(posZ));
+#endif
     ++chunksUpdated;
     piResetBuildState();
     piStepDidWork = true;
