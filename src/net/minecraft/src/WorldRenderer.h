@@ -379,7 +379,7 @@ private:
 	int_t piBuildPass = 0;
 	int_t piBuildCursor = 0;
 
-	void piResetBuildState();
+	void piResetBuildState(bool recreateStaging = true);
 	bool piBuildRendererStep(int_t blockBudget);
 public:
 private:
