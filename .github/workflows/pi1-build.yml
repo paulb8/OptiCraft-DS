@@ -53,7 +53,7 @@ jobs:
           FLAGS=(
             -std=c++17 -Wall -Wextra
             -DPI_PLATFORM=1 -DMC_LINUX
-            -march=armv6zk -mtune=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard
+            -marm -march=armv6zk -mtune=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard
             -Isrc -Isrc/pc -Isrc/pi
             -Iexternal/SDL2/include
             -Ibuild/pi1/external/SDL2/include
