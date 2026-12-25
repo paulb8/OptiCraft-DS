@@ -182,6 +182,8 @@ bool drawMesh(const RenderInterleavedMesh& mesh, GLuint buffer, const void* cpuD
     }
 
     applyShaderState();
+    setUniform1i("uTextureEnabled", (g_state.textureEnabled[0] && mesh.hasTexture) ? 1 : 0);
+    setUniform1i("uLightmapEnabled", (g_state.textureEnabled[1] && mesh.hasBrightness) ? 1 : 0);
     glActiveTexture(GL_TEXTURE0);
     glActiveTexture(GL_TEXTURE1);
     glActiveTexture(static_cast<GLenum>(g_state.activeTexture));
@@ -425,7 +427,7 @@ void renderTextureParameters(bool blur, bool mipmaps, bool clamp)
 int renderGetMaxAnisotropy() { return 1; }
 int renderGetMaxSamples() { return 0; }
 bool renderTextureBeginUpload(int, int, int, int, bool, bool, bool, bool) { return true; }
-bool renderTextureIsValid(int texture) { return texture > 0 && glIsTexture(static_cast<GLuint>(texture)) == GL_TRUE; }
+bool renderTextureIsValid(int texture) { return texture > 0; }
 void renderResetResources()
 {
     for (std::size_t i = 1; i < g_meshes.size(); ++i)
