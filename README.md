@@ -128,6 +128,21 @@ The Pi target is experimental. It is configured for the ARM1176JZF-S
 compile checks the Pi-specific source selection, but does not replace testing
 on a real Pi 1 with its EGL/GLES driver.
 
+For a native build on 32-bit Raspberry Pi OS, install CMake 3.21 or newer,
+a C/C++ build toolchain, SDL2_net development files, and EGL/GLES2 development
+libraries. On legacy Raspberry Pi OS, install the VideoCore development package
+that provides `bcm_host` as well:
+
+```sh
+sudo apt install build-essential cmake libsdl2-net-dev libegl1-mesa-dev libgles2-mesa-dev
+cmake --preset pi1-native-release
+cmake --build --preset pi1-native-release
+cmake --build build/pi1-native-release --target pi1-data
+```
+
+The native preset limits the build to one job to reduce memory pressure on the
+Pi 1. It applies the ARM1176JZF-S hard-float compiler flags automatically.
+
 For a cross-build, provide an ARM hard-float compiler and a Raspberry Pi OS
 sysroot containing the SDL2_net development headers/library and the target's
 EGL/GLES2 libraries (and VideoCore `bcm_host` files when using the legacy
