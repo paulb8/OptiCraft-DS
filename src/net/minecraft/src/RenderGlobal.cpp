@@ -1677,10 +1677,14 @@ int_t RenderGlobal::renderSortedRenderers(int_t i, int_t j, int_t k, double d)
 
 #if PLATFORM_PI
 	int_t renderedPi = 0;
+	int_t submittedPi = 0;
 	for (WorldRenderer *worldrenderer : renderBatchRenderers)
 	{
 		if (worldrenderer == nullptr)
 			continue;
+		if (submittedPi >= PLATFORM_MAX_RENDERED_SECTIONS_PER_PASS)
+			break;
+		++submittedPi;
 
 		// Reconstruct the full world-to-eye offset that the desktop RenderList
 		// normally supplies around its display-list batch. posXClip/Y/Z is only
