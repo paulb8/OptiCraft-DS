@@ -52,10 +52,10 @@ public:
 	void callOcclusionQueryList();
 	int_t getGLCallListForPass(int_t pass);
 #endif
-#if defined(WII_PLATFORM) || defined(PS2_PLATFORM) || defined(DSI_PLATFORM)
+#if defined(WII_PLATFORM) || defined(PS2_PLATFORM) || defined(DSI_PLATFORM) || PLATFORM_PI
 	void renderExtraTerrainMeshes(int_t pass);
 #endif
-#ifdef DSI_PLATFORM
+#if defined(DSI_PLATFORM) || PLATFORM_PI
 	// Draws this section's already-captured terrain mesh for one pass (the
 	// generic RenderStaticMesh path -- see platform/RenderStaticMesh.cpp --
 	// since the DS 3D engine has neither OpenGL display lists nor a native
@@ -68,7 +68,7 @@ public:
 	// frustum, was never built, or this pass has no geometry.
 	bool drawCapturedTerrain(int_t pass);
 #endif
-#if defined(WII_PLATFORM) || defined(PS2_PLATFORM) || defined(DSI_PLATFORM) || PLATFORM_PC_LEGACY
+#if defined(WII_PLATFORM) || defined(PS2_PLATFORM) || defined(DSI_PLATFORM) || PLATFORM_PI || PLATFORM_PC_LEGACY
 	bool isTerrainBuildInProgress() const;
 #ifdef PS2_PLATFORM
 	// Drops an in-flight build and returns its staging lease. The renderer
@@ -351,6 +351,13 @@ private:
 	// as started in that case; it retries on a later frame.
 	bool ps2BeginBuildState();
 	bool ps2BuildRendererStep(int_t blockBudget);
+#endif
+#if PLATFORM_PI
+	// Pi terrain is retained as immutable GLES2 vertex buffers, not desktop
+	// display lists. The live/staging pair keeps both render passes atomic.
+	RenderStaticMesh piLiveMesh[2];
+	RenderStaticMesh piStagingMesh[2];
+	std::vector<TessellatorTextureMesh> piExtraTextureMeshes[2];
 #endif
 #ifdef DSI_PLATFORM
 	// DSi terrain build state. Incremental like Wii's/PS2's (see
