@@ -136,7 +136,7 @@ void Stack::ortho(float l, float r, float b, float t, float n, float f)
 const float* Stack::current() const { return get(mode_).values[get(mode_).top]; }
 const float* Stack::modelView() const { return modelView_.values[modelView_.top]; }
 const float* Stack::projection() const { return projection_.values[projection_.top]; }
-const float* Stack::texture() const { return texture_[textureUnit_].values[textureUnit_].values[textureUnit_].top]; }
+const float* Stack::texture() const { return texture_[textureUnit_].values[texture_[textureUnit_].top]; }
 const float* Stack::texture(int unit) const { const MatrixStack& stack = texture_[unit == 1 ? 1 : 0]; return stack.values[stack.top]; }
 std::size_t Stack::depth(Mode mode) const { return get(mode).top + 1; }
 }
