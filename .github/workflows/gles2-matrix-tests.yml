@@ -1,0 +1,21 @@
+name: GLES2 matrix compatibility tests
+
+on:
+  push:
+    branches: [pi-gles2-graphics]
+  pull_request:
+  workflow_dispatch: {}
+
+jobs:
+  matrix-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build matrix compatibility tests
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror -Isrc \
+            src/platform/GLES2MatrixStack.cpp \
+            tests/GLES2MatrixStackTests.cpp \
+            -o /tmp/gles2-matrix-tests
+      - name: Run matrix compatibility tests
+        run: /tmp/gles2-matrix-tests
