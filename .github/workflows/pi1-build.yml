@@ -127,6 +127,11 @@ jobs:
           file bin/pi1/OptiCraft
           readelf -h bin/pi1/OptiCraft | grep -E 'Class:|Machine:'
           readelf -A bin/pi1/OptiCraft | grep -E 'Tag_CPU_arch:|Tag_ABI_VFP_args:'
+      - name: Verify Pi runtime asset staging paths
+        run: |
+          cmake --build build/pi1 --target pi1-data
+          test -d bin/pi1/assets
+          test -d bin/pi1/resources
       - name: Upload ARMv6 hard-float executable
         uses: actions/upload-artifact@v4
         with:
