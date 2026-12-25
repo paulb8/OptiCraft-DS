@@ -270,7 +270,7 @@ public:
 				capabilties.add(cap);
 		}
 
-#ifdef MC_DEBUG_GL
+#if defined(MC_DEBUG_GL) && PLATFORM_PC
 		glEnable(GL_DEBUG_OUTPUT);
 		glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
 		glDebugMessageCallback(GLDebugMessageCallback, nullptr);
