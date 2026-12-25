@@ -59,4 +59,5 @@ private:
     GLuint vertexBuffer_ = 0;
     GLuint indexBuffer_ = 0;
     GLsizei uploadedIndexCount_ = 0;
+    std::size_t uploadedBytes_ = 0;
 };
