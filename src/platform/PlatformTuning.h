@@ -15,5 +15,6 @@
 #include "platform/tuning/PlatformGameTuning.h"
 #include "platform/tuning/PlatformWiiTuning.h"
 #include "platform/tuning/PlatformDsiTuning.h"
+#include "platform/tuning/PlatformPiTuning.h"
 #include "platform/tuning/PlatformClientTuning.h"
 #include "platform/tuning/PlatformAsyncTuning.h"
