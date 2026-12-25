@@ -60,6 +60,8 @@ file(GLOB_RECURSE PI_HEADERS CONFIGURE_DEPENDS
 # facade is replaced by GLES2. The Pi WorldRenderer/RenderList are selected
 # explicitly above because desktop display lists do not exist in GLES2.
 mcbeta_select_platform_backends(PI_SOURCES PC GLES2 PC)
+mcbeta_select_backend(PI_SOURCES platform GameSettingsBackend PI
+    "[/\\\\]platform[/\\\\]GameSettingsBackend_(PC|WII|PS2|PI)\\.cpp$")
 
 add_executable(OptiCraft ${PI_SOURCES} ${PI_HEADERS})
 target_compile_features(OptiCraft PRIVATE cxx_std_17)
