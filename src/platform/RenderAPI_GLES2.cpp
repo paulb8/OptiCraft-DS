@@ -44,6 +44,7 @@ struct GLES2State
 struct PersistentMesh
 {
     GLES2Mesh mesh;
+    bool inUse = false;
     bool hasTexture = false;
     bool hasBrightness = false;
 };
@@ -567,7 +568,16 @@ bool renderDrawCaptured(const RenderCapturedMesh& mesh)
 #if PLATFORM_PERSISTENT_RENDER_MESH || PLATFORM_MODEL_PERSISTENT_MESH
 int renderCreatePersistentMesh()
 {
+    for (std::size_t i = 1; i < g_meshes.size(); ++i)
+    {
+        if (!g_meshes[i].inUse)
+        {
+            g_meshes[i].inUse = true;
+            return static_cast<int>(i);
+        }
+    }
     g_meshes.emplace_back();
+    g_meshes.back().inUse = true;
     return static_cast<int>(g_meshes.size() - 1);
 }
 void renderDestroyPersistentMesh(int handle)
@@ -580,7 +590,7 @@ void renderDestroyPersistentMesh(int handle)
 bool renderCompilePersistentMesh(int handle, const RenderInterleavedMesh& source)
 {
     if (handle <= 0 || static_cast<std::size_t>(handle) >= g_meshes.size() ||
-        source.data == nullptr || source.stride <= 0 || source.count <= 0)
+        !g_meshes[static_cast<std::size_t>(handle)].inUse || source.data == nullptr || source.stride <= 0 || source.count <= 0)
         return false;
 
     // A section mesh is capped at 512 KiB (the same upper bound used by the
@@ -600,7 +610,8 @@ bool renderCompilePersistentMesh(int handle, const RenderInterleavedMesh& source
 }
 bool renderDrawPersistentMesh(int handle)
 {
-    if (handle <= 0 || static_cast<std::size_t>(handle) >= g_meshes.size())
+    if (handle <= 0 || static_cast<std::size_t>(handle) >= g_meshes.size() ||
+        !g_meshes[static_cast<std::size_t>(handle)].inUse)
         return false;
     const PersistentMesh& stored = g_meshes[static_cast<std::size_t>(handle)];
     if (!stored.mesh.uploaded() || !ensureShader())
