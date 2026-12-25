@@ -442,7 +442,7 @@ declares."
 // exactly this "rebuild every frame" case, just unused until now since PS2/Wii
 // both had a real capability to opt into instead.
 #ifndef PLATFORM_MODEL_IMMEDIATE
-#  define PLATFORM_MODEL_IMMEDIATE PLATFORM_DSI
+#  define PLATFORM_MODEL_IMMEDIATE (PLATFORM_DSI || PLATFORM_PI)
 #endif
 
 // Persistent GPU meshes are a backend capability. Wii records immutable GX
