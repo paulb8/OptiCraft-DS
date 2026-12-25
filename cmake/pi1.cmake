@@ -59,6 +59,7 @@ else()
 endif()
 
 find_package(Threads REQUIRED)
+find_path(PI_GLES2_INCLUDE_DIR GLES2/gl2.h HINTS /opt/vc/include REQUIRED)
 find_library(PI_EGL_LIBRARY NAMES brcmEGL EGL
     HINTS /opt/vc/lib REQUIRED)
 find_library(PI_GLES2_LIBRARY NAMES brcmGLESv2 GLESv2
@@ -124,6 +125,7 @@ target_include_directories(OptiCraft PRIVATE
     "${CMAKE_SOURCE_DIR}/external/miniaudio"
     "${CMAKE_SOURCE_DIR}/external/zlib/contrib/minizip"
     "${SDL2_NET_INCLUDE_DIR}"
+    "${PI_GLES2_INCLUDE_DIR}"
 )
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9)
