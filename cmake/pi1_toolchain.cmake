@@ -16,7 +16,7 @@ set(CMAKE_C_COMPILER arm-linux-gnueabihf-gcc)
 set(CMAKE_CXX_COMPILER arm-linux-gnueabihf-g++)
 set(CMAKE_ASM_COMPILER arm-linux-gnueabihf-gcc)
 
-set(_PI1_CPU_FLAGS "-march=armv6zk -mtune=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard")
+set(_PI1_CPU_FLAGS "-marm -march=armv6zk -mtune=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard")
 set(CMAKE_C_FLAGS_INIT "${_PI1_CPU_FLAGS}")
 set(CMAKE_CXX_FLAGS_INIT "${_PI1_CPU_FLAGS}")
 set(CMAKE_ASM_FLAGS_INIT "${_PI1_CPU_FLAGS}")
