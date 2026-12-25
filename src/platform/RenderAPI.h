@@ -313,7 +313,7 @@ struct RenderStaticMesh
 
 void renderStaticMeshCreate(RenderStaticMesh& mesh);
 void renderStaticMeshDestroy(RenderStaticMesh& mesh);
-bool renderStaticMeshCompile(RenderStaticMesh& mesh, const RenderInterleavedMesh& source);
+bool renderStaticMeshCompile(RenderStaticMesh& mesh, const RenderInterleavedMesh& source, bool allowCpuFallback = true);
 bool renderStaticMeshDraw(const RenderStaticMesh& mesh);
 
 // Per-face-direction split of an opaque section's quads, in the order a backend
