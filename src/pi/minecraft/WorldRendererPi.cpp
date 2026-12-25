@@ -28,7 +28,7 @@
 
 namespace
 {
-constexpr std::size_t kPiTerrainRawPassBytes = 512u * 1024u;
+constexpr std::size_t kPiTerrainRawPassBytes = 320u * 1024u;
 constexpr std::size_t kPiExtraTexturePassBytes = 128u * 1024u;
 }
 
