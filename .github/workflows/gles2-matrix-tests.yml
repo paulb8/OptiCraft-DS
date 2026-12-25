@@ -11,6 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install GLES2 headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgles2-mesa-dev
+      - name: Compile GLES2 backend foundations
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror -Isrc -c src/platform/GLES2Shader.cpp -o /tmp/gles2-shader.o
+          c++ -std=c++17 -Wall -Wextra -Werror -Isrc -c src/platform/GLES2Mesh.cpp -o /tmp/gles2-mesh.o
       - name: Build matrix compatibility tests
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror -Isrc \
