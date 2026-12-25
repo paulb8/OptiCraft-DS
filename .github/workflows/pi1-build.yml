@@ -73,6 +73,9 @@ jobs:
             src/pc/lwjgl/GLContext.cpp \
             src/pc/lwjgl/Display.cpp \
             src/net/minecraft/src/FontRenderer.cpp \
+            src/net/minecraft/src/ModelRenderer.cpp \
+            src/net/minecraft/src/Tessellator.cpp \
+            src/net/minecraft/src/WorldRenderer.cpp \
             src/net/minecraft/src/RenderEndPortal.cpp \
             src/net/minecraft/src/RenderGlobal.cpp; do
             output="/tmp/armv6-$(basename "$source" .cpp).o"
