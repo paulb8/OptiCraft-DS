@@ -97,7 +97,10 @@ require_shader_contract(
         "count > kMaxVertices || count > maxBytes / sizeof(Vertex)",
     ),
 )
-if static_mesh_backend.index("if (!allowCpuFallback)") > static_mesh_backend.index("mesh.persistentReady = false;"):
+compile_function = static_mesh_backend.split("bool renderStaticMeshCompile", 1)[1].split(
+    "bool renderStaticMeshDraw", 1
+)[0]
+if compile_function.index("if (!allowCpuFallback)") > compile_function.index("mesh.persistentReady = false;"):
     raise SystemExit("Failed persistent-mesh replacement must preserve the last ready mesh")
 
 with tempfile.TemporaryDirectory(prefix="opticraft-gles2-") as temp_dir:
