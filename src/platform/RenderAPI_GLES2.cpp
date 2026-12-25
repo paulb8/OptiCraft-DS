@@ -597,6 +597,19 @@ void renderOrtho(double l, double r, double b, double t, double n, double f)
     g_matrices.ortho(static_cast<float>(l), static_cast<float>(r), static_cast<float>(b),
         static_cast<float>(t), static_cast<float>(n), static_cast<float>(f));
 }
+#if PLATFORM_FRAMEBUFFER_READBACK
+bool renderReadPixelsRgb(int x, int y, int width, int height, void* pixels)
+{
+    if (pixels == nullptr || width <= 0 || height <= 0)
+        return false;
+
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    while (glGetError() != GL_NO_ERROR) {}
+    glReadPixels(x, y, width, height, GL_RGB, GL_UNSIGNED_BYTE, pixels);
+    return glGetError() == GL_NO_ERROR;
+}
+#endif
+
 bool renderCopyFramebufferToBoundTexture(int x, int y, int width, int height)
 {
     if (width <= 0 || height <= 0) return false;
