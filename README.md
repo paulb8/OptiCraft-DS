@@ -129,12 +129,14 @@ compile checks the Pi-specific source selection, but does not replace testing
 on a real Pi 1 with its EGL/GLES driver.
 
 For a native build on 32-bit Raspberry Pi OS, install CMake 3.21 or newer,
-a C/C++ build toolchain, SDL2_net development files, and EGL/GLES2 development
-libraries. On legacy Raspberry Pi OS, install the VideoCore development package
-that provides `bcm_host` as well:
+a C/C++ build toolchain, SDL2_net development files, and an EGL/GLES2 provider.
+For Mesa-based systems install `libegl1-mesa-dev` and `libgles2-mesa-dev`;
+for the legacy VideoCore stack install the package that provides `bcm_host`
+(often `libraspberrypi-dev`):
 
 ```sh
 sudo apt install build-essential cmake libsdl2-net-dev libegl1-mesa-dev libgles2-mesa-dev
+# If using the legacy VideoCore driver, also install libraspberrypi-dev.
 cmake --preset pi1-native-release
 cmake --build --preset pi1-native-release
 cmake --build build/pi1-native-release --target pi1-data
