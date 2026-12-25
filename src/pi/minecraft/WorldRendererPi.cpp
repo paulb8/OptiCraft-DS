@@ -23,6 +23,12 @@
 #include <cstdint>
 #include <utility>
 
+namespace
+{
+constexpr std::size_t kPiTerrainRawPassBytes = 512u * 1024u;
+constexpr std::size_t kPiExtraTexturePassBytes = 128u * 1024u;
+}
+
 void WorldRenderer::updateRenderer()
 {
     if (needsUpdate)
@@ -198,12 +204,43 @@ bool WorldRenderer::piBuildRendererStep(int_t blockBudget)
         }
 
         tessellator->captureTextureGroups(piBuildExtraTextureMeshes[piBuildPass], true);
+
+        // Keep per-section CPU staging bounded for the Pi 1's 256 MB system.
+        // Only append whole primitive groups so a truncated pass remains valid.
+        std::size_t extraBytes = 0;
+        auto &extraGroups = piBuildExtraTextureMeshes[piBuildPass];
+        for (auto it = extraGroups.begin(); it != extraGroups.end();)
+        {
+            const std::size_t bytes = it->mesh.byteSize();
+            if (bytes > kPiExtraTexturePassBytes - extraBytes)
+                it = extraGroups.erase(it);
+            else
+            {
+                extraBytes += bytes;
+                ++it;
+            }
+        }
+
         RenderCapturedMesh stepMesh;
         if (tessellator->capture(stepMesh))
         {
+            const std::size_t currentBytes =
+                piBuildRawBuffer[piBuildPass].size() * sizeof(int_t);
+            const std::size_t availableBytes = currentBytes < kPiTerrainRawPassBytes
+                ? kPiTerrainRawPassBytes - currentBytes : 0u;
+            std::size_t keepVertices = std::min<std::size_t>(
+                static_cast<std::size_t>(stepMesh.vertexCount),
+                availableBytes / static_cast<std::size_t>(stepMesh.stride));
+            if (stepMesh.primitive == RenderPrimitive::Quads)
+                keepVertices -= keepVertices % 4u;
+            else if (stepMesh.primitive == RenderPrimitive::Triangles)
+                keepVertices -= keepVertices % 3u;
+
+            const std::size_t keepWords =
+                keepVertices * static_cast<std::size_t>(stepMesh.stride) / sizeof(int_t);
             piBuildRawBuffer[piBuildPass].insert(piBuildRawBuffer[piBuildPass].end(),
-                stepMesh.raw.begin(), stepMesh.raw.end());
-            piBuildVertexCount[piBuildPass] += stepMesh.vertexCount;
+                stepMesh.raw.begin(), stepMesh.raw.begin() + keepWords);
+            piBuildVertexCount[piBuildPass] += static_cast<int_t>(keepVertices);
             piBuildHasTexture[piBuildPass] |= stepMesh.hasTexture;
             piBuildHasColor[piBuildPass] |= stepMesh.hasColor;
             piBuildHasBrightness[piBuildPass] |= stepMesh.hasBrightness;
