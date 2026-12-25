@@ -1739,6 +1739,8 @@ void RenderGlobal::updateClouds()
 
 void RenderGlobal::renderSky(float f)
 {
+	// GLES2 tracks texture enablement per unit; keep sky state on the base unit.
+	renderSetActiveTextureUnit(0x84C0); // GL_TEXTURE0
 	if (worldObj->worldProvider->worldType == 1)
 	{
 		renderDisable(RenderCapability::Fog);
