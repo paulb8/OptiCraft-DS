@@ -4435,9 +4435,9 @@ bool World::updatingLighting()
         // interactive burst below ignores it the same way it ignores the
         // per-call ceiling.
         const uint64_t budgetUs = PLATFORM_LIGHTING_BUDGET_US > 0
-            ? (uint64_t)PlatformStreamingFrameBudget::clampUs((long_t)PLATFORM_LIGHTING_BUDGET_US)
+            ? (uint64_t)::PlatformStreamingFrameBudget::clampUs((long_t)PLATFORM_LIGHTING_BUDGET_US)
             : 0;
-        PlatformStreamingFrameBudgetScope frameBudgetScope;
+        ::PlatformStreamingFrameBudgetScope frameBudgetScope;
 
         // One render mark per touched section, issued when the accumulator
         // below is flushed. A chunk-streaming lighting flood can queue
