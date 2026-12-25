@@ -63,7 +63,7 @@ find_package(Threads REQUIRED)
 # satisfy these symbols. Require libzip explicitly for Pi builds.
 find_path(PI_LIBZIP_INCLUDE_DIR zip.h REQUIRED)
 find_library(PI_LIBZIP_LIBRARY NAMES zip REQUIRED)
-find_path(PI_GLES2_INCLUDE_DIR GLES2/gl2.h HINTS /opt/vc/include REQUIRED)
+find_path(PI_GLES2_INCLUDE_DIR GLES2/gl2.h HINTS /opt/vc/include)
 find_library(PI_EGL_LIBRARY NAMES brcmEGL EGL
     HINTS /opt/vc/lib REQUIRED)
 find_library(PI_GLES2_LIBRARY NAMES brcmGLESv2 GLESv2
@@ -136,6 +136,10 @@ target_include_directories(OptiCraft PRIVATE
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9)
     target_link_libraries(OptiCraft PRIVATE stdc++fs)
+endif()
+
+if(PI_GLES2_INCLUDE_DIR)
+    target_include_directories(OptiCraft PRIVATE "${PI_GLES2_INCLUDE_DIR}")
 endif()
 
 target_link_libraries(OptiCraft PRIVATE
