@@ -11,19 +11,25 @@ source = pathlib.Path("src/platform/GLES2Shader.cpp").read_text(encoding="utf-8"
 
 
 def extract_shader(name: str) -> str:
-    match = re.search(
-        rf"const char\* const {name}\s*=\s*(.*?);",
-        source,
-        flags=re.DOTALL,
-    )
-    if match is None:
+    lines = source.splitlines()
+    declaration = f"const char* const {name} ="
+    start = next((i for i, line in enumerate(lines) if line.strip() == declaration), None)
+    if start is None:
         raise SystemExit(f"Could not find embedded {name} shader")
 
-    literals = re.findall(r'"(?:\\.|[^"\\])*"', match.group(1))
+    literals = []
+    for line in lines[start + 1:]:
+        stripped = line.strip()
+        if not stripped.startswith('"'):
+            break
+        match = re.match(r'"(?:\\.|[^"\\])*"', stripped)
+        if match is None:
+            raise SystemExit(f"Malformed string literal in {name} shader")
+        literals.append(ast.literal_eval(match.group(0)))
+
     if not literals:
         raise SystemExit(f"No string literals found for {name} shader")
-    return "".join(ast.literal_eval(literal) for literal in literals)
-
+    return "".join(literals)
 
 vertex = extract_shader("Vertex")
 fragment = extract_shader("Fragment")
