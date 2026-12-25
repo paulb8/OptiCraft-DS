@@ -180,9 +180,9 @@ file(MAKE_DIRECTORY
 
 add_custom_target(pi1-data
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-        "${CMAKE_SOURCE_DIR}/data/assets" "${CMAKE_SOURCE_DIR}/bin/pi1/data/assets"
+        "${CMAKE_SOURCE_DIR}/data/assets" "${CMAKE_SOURCE_DIR}/bin/pi1/assets"
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-        "${CMAKE_SOURCE_DIR}/data/resources" "${CMAKE_SOURCE_DIR}/bin/pi1/data/resources"
+        "${CMAKE_SOURCE_DIR}/data/resources" "${CMAKE_SOURCE_DIR}/bin/pi1/resources"
     COMMENT "Staging game assets for Raspberry Pi 1"
     VERBATIM
 )
