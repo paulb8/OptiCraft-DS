@@ -10,6 +10,7 @@
 
 set(CMAKE_SYSTEM_NAME Linux)
 set(CMAKE_SYSTEM_PROCESSOR armv6l)
+set(PI_PLATFORM ON CACHE BOOL "Build Raspberry Pi platform" FORCE)
 
 set(CMAKE_C_COMPILER arm-linux-gnueabihf-gcc)
 set(CMAKE_CXX_COMPILER arm-linux-gnueabihf-g++)
@@ -26,6 +27,9 @@ set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 if(DEFINED PI_SYSROOT AND NOT PI_SYSROOT STREQUAL "")
     set(CMAKE_SYSROOT "${PI_SYSROOT}")
     set(CMAKE_FIND_ROOT_PATH "${PI_SYSROOT}")
+    set(ENV{PKG_CONFIG_SYSROOT_DIR} "${PI_SYSROOT}")
+    set(ENV{PKG_CONFIG_LIBDIR} "${PI_SYSROOT}/usr/lib/arm-linux-gnueabihf/pkgconfig:${PI_SYSROOT}/usr/lib/pkgconfig:${PI_SYSROOT}/usr/share/pkgconfig")
+    set(ENV{PKG_CONFIG_PATH} "")
 endif()
 
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
