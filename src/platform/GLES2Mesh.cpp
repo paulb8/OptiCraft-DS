@@ -4,6 +4,147 @@
 #include <limits>
 #include <utility>
 
+
+namespace
+{
+template <typename T>
+T readField(const unsigned char* vertex, int offset)
+{
+    T value{};
+    std::memcpy(&value, vertex + offset, sizeof(T));
+    return value;
+}
+
+bool fieldFits(int offset, std::size_t bytes, int stride)
+{
+    return offset >= 0 && stride > 0 &&
+        static_cast<std::size_t>(offset) <= static_cast<std::size_t>(stride) &&
+        bytes <= static_cast<std::size_t>(stride - offset);
+}
+}
+
+bool GLES2Mesh::buildFromCaptured(const RenderCapturedMesh& source, std::size_t maxBytes)
+{
+    if (source.empty() || source.rawReleased || source.vertexCount <= 0 || source.stride <= 0)
+        return false;
+    RenderInterleavedMesh view;
+    view.data = source.raw.data();
+    view.stride = source.stride;
+    view.count = source.vertexCount;
+    view.primitive = source.primitive;
+    view.positionShort = source.positionShort;
+    view.hasTexture = source.hasTexture;
+    view.texCoordOffset = source.texCoordOffset;
+    view.hasColor = source.hasColor;
+    view.colorOffset = source.colorOffset;
+    view.hasNormals = source.hasNormals;
+    view.normalOffset = source.normalOffset;
+    view.hasBrightness = source.hasBrightness;
+    view.brightnessOffset = source.brightnessOffset;
+    return buildFromInterleaved(view, maxBytes);
+}
+
+bool GLES2Mesh::buildFromInterleaved(const RenderInterleavedMesh& source, std::size_t maxBytes)
+{
+    if (uploaded() || source.data == nullptr || source.count <= 0 || source.stride <= 0 ||
+        source.first < 0 || maxBytes == 0)
+        return false;
+
+    const std::size_t positionBytes = source.positionShort ? sizeof(std::int16_t) * 3u : sizeof(float) * 3u;
+    if (!fieldFits(0, positionBytes, source.stride) ||
+        (source.hasTexture && !fieldFits(source.texCoordOffset, sizeof(float) * 2u, source.stride)) ||
+        (source.hasColor && !fieldFits(source.colorOffset, 4u, source.stride)) ||
+        (source.hasNormals && !fieldFits(source.normalOffset, 3u, source.stride)) ||
+        (source.hasBrightness && !fieldFits(source.brightnessOffset, sizeof(std::int16_t) * 2u, source.stride)))
+        return false;
+
+    const std::size_t count = static_cast<std::size_t>(source.count);
+    if (count > kMaxVertices || count > maxBytes / sizeof(Vertex))
+        return false;
+    const unsigned char* base = static_cast<const unsigned char*>(source.data) +
+        static_cast<std::size_t>(source.first) * static_cast<std::size_t>(source.stride);
+
+    GLES2Mesh candidate;
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        const unsigned char* raw = base + i * static_cast<std::size_t>(source.stride);
+        Vertex vertex{};
+        if (source.positionShort)
+        {
+            for (int axis = 0; axis < 3; ++axis)
+                vertex.position[axis] = static_cast<float>(readField<std::int16_t>(raw, axis * 2));
+        }
+        else
+        {
+            for (int axis = 0; axis < 3; ++axis)
+                vertex.position[axis] = readField<float>(raw, axis * static_cast<int>(sizeof(float)));
+        }
+
+        vertex.color[0] = vertex.color[1] = vertex.color[2] = vertex.color[3] = 255;
+        vertex.brightness[0] = vertex.brightness[1] = 255;
+        if (source.hasTexture)
+        {
+            vertex.texCoord[0] = readField<float>(raw, source.texCoordOffset);
+            vertex.texCoord[1] = readField<float>(raw, source.texCoordOffset + static_cast<int>(sizeof(float)));
+        }
+        if (source.hasColor)
+            std::memcpy(vertex.color, raw + source.colorOffset, sizeof(vertex.color));
+        if (source.hasNormals)
+        {
+            for (int axis = 0; axis < 3; ++axis)
+                vertex.normal[axis] = static_cast<float>(readField<std::int8_t>(raw, source.normalOffset + axis)) / 127.0f;
+        }
+        if (source.hasBrightness)
+        {
+            const std::int16_t u = readField<std::int16_t>(raw, source.brightnessOffset);
+            const std::int16_t v = readField<std::int16_t>(raw, source.brightnessOffset + 2);
+            vertex.brightness[0] = static_cast<std::uint8_t>(u < 0 ? 0 : (u > 32767 ? 255 : (u * 255) / 32767));
+            vertex.brightness[1] = static_cast<std::uint8_t>(v < 0 ? 0 : (v > 32767 ? 255 : (v * 255) / 32767));
+        }
+        if (!candidate.addVertex(vertex))
+            return false;
+    }
+
+    auto triangle = [&](std::size_t a, std::size_t b, std::size_t c) {
+        return a < count && b < count && c < count &&
+            candidate.addTriangle(static_cast<std::uint16_t>(a),
+                static_cast<std::uint16_t>(b), static_cast<std::uint16_t>(c));
+    };
+    switch (source.primitive)
+    {
+    case RenderPrimitive::Quads:
+        if ((count % 4u) != 0u) return false;
+        for (std::size_t i = 0; i < count; i += 4u)
+            if (!candidate.addQuad(static_cast<std::uint16_t>(i), static_cast<std::uint16_t>(i + 1u),
+                    static_cast<std::uint16_t>(i + 2u), static_cast<std::uint16_t>(i + 3u)))
+                return false;
+        break;
+    case RenderPrimitive::Triangles:
+        if ((count % 3u) != 0u) return false;
+        for (std::size_t i = 0; i < count; i += 3u)
+            if (!triangle(i, i + 1u, i + 2u)) return false;
+        break;
+    case RenderPrimitive::TriangleStrip:
+        if (count < 3u) return false;
+        for (std::size_t i = 0; i + 2u < count; ++i)
+            if (i & 1u) { if (!triangle(i + 1u, i, i + 2u)) return false; }
+            else if (!triangle(i, i + 1u, i + 2u)) return false;
+        break;
+    case RenderPrimitive::TriangleFan:
+        if (count < 3u) return false;
+        for (std::size_t i = 1; i + 1u < count; ++i)
+            if (!triangle(0, i, i + 1u)) return false;
+        break;
+    default:
+        return false;
+    }
+
+    if (candidate.cpuBytes() > maxBytes)
+        return false;
+    *this = std::move(candidate);
+    return true;
+}
+
 GLES2Mesh::~GLES2Mesh() { destroyGpu(); }
 
 GLES2Mesh::GLES2Mesh(GLES2Mesh&& other) noexcept { moveFrom(other); }
