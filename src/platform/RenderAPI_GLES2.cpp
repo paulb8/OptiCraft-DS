@@ -20,6 +20,7 @@ struct GLES2State
     bool alphaTest = false;
     bool fog = false;
     bool lighting = false;
+    bool light0Enabled = false;
     bool fogRadial = false;
     RenderCompare alphaFunction = RenderCompare::Greater;
     float alphaReference = 0.1f;
@@ -30,8 +31,10 @@ struct GLES2State
     float fogColor[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     float currentColor[4] = {1.0f, 1.0f, 1.0f, 1.0f};
     float currentNormal[3] = {0.0f, 0.0f, 1.0f};
-    float lightAmbient[4] = {0.2f, 0.2f, 0.2f, 1.0f};
-    float lightDiffuse[4] = {0.8f, 0.8f, 0.8f, 1.0f};
+    float modelAmbient[4] = {0.2f, 0.2f, 0.2f, 1.0f};
+    float lightAmbient[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+    float lightDiffuse[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+    float lightPosition[4] = {0.0f, 0.0f, 1.0f, 0.0f};
     int activeTexture = GL_TEXTURE0;
     int clientTexture = GL_TEXTURE0;
 };
@@ -139,9 +142,12 @@ void applyShaderState()
     setUniform1f("uFogStart", g_state.fogStart);
     setUniform1f("uFogEnd", g_state.fogEnd);
     setUniform4f("uFogColor", g_state.fogColor);
-    setUniform1i("uLighting", g_state.lighting ? 1 : 0);
-    setUniform4f("uLightAmbient", g_state.lightAmbient);
+    setUniform1i("uLighting", (g_state.lighting && g_state.light0Enabled) ? 1 : 0);
+    float ambient[4];
+    for (int i = 0; i < 4; ++i) ambient[i] = g_state.modelAmbient[i] * g_state.lightAmbient[i];
+    setUniform4f("uLightAmbient", ambient);
     setUniform4f("uLightDiffuse", g_state.lightDiffuse);
+    setUniform4f("uLightPosition", g_state.lightPosition);
 }
 
 bool drawMesh(const RenderInterleavedMesh& mesh, GLuint buffer, const void* cpuData)
@@ -298,10 +304,10 @@ void renderEnable(RenderCapability capability)
         case RenderCapability::AlphaTest: g_state.alphaTest = true; break;
         case RenderCapability::Fog: g_state.fog = true; break;
         case RenderCapability::Lighting: g_state.lighting = true; break;
+        case RenderCapability::Light0: g_state.light0Enabled = true; break;
         case RenderCapability::ColorMaterial:
         case RenderCapability::Normalize:
         case RenderCapability::RescaleNormal:
-        case RenderCapability::Light0:
         case RenderCapability::Light1: break;
         case RenderCapability::CullFace: glEnable(GL_CULL_FACE); break;
         case RenderCapability::Blend: glEnable(GL_BLEND); break;
@@ -318,6 +324,7 @@ void renderDisable(RenderCapability capability)
         case RenderCapability::AlphaTest: g_state.alphaTest = false; break;
         case RenderCapability::Fog: g_state.fog = false; break;
         case RenderCapability::Lighting: g_state.lighting = false; break;
+        case RenderCapability::Light0: g_state.light0Enabled = false; break;
         case RenderCapability::ColorMaterial:
         case RenderCapability::Normalize:
         case RenderCapability::RescaleNormal:
@@ -456,14 +463,22 @@ void renderFogColor(const float* values)
 void renderLightfv(int lightIndex, RenderLightParameter parameter, const float* values)
 {
     if (values == nullptr || lightIndex != 0) return;
-    if (parameter == RenderLightParameter::Ambient)
+    if (parameter == RenderLightParameter::Position)
+    {
+        const float* m = g_matrices.modelView();
+        g_state.lightPosition[0] = m[0]*values[0] + m[4]*values[1] + m[8]*values[2] + m[12]*values[3];
+        g_state.lightPosition[1] = m[1]*values[0] + m[5]*values[1] + m[9]*values[2] + m[13]*values[3];
+        g_state.lightPosition[2] = m[2]*values[0] + m[6]*values[1] + m[10]*values[2] + m[14]*values[3];
+        g_state.lightPosition[3] = m[3]*values[0] + m[7]*values[1] + m[11]*values[2] + m[15]*values[3];
+    }
+    else if (parameter == RenderLightParameter::Ambient)
         std::memcpy(g_state.lightAmbient, values, sizeof(g_state.lightAmbient));
     else if (parameter == RenderLightParameter::Diffuse)
         std::memcpy(g_state.lightDiffuse, values, sizeof(g_state.lightDiffuse));
 }
 void renderLightModelAmbient(const float* values)
 {
-    if (values != nullptr) std::memcpy(g_state.lightAmbient, values, sizeof(g_state.lightAmbient));
+    if (values != nullptr) std::memcpy(g_state.modelAmbient, values, sizeof(g_state.modelAmbient));
 }
 void renderColorMaterial(RenderFace, RenderColorMaterialMode) {}
 void renderShadeModel(RenderShadeModel) {}
