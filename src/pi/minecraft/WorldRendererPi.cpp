@@ -33,6 +33,11 @@ constexpr std::size_t kPiExtraTexturePassBytes = 128u * 1024u;
 
 void WorldRenderer::updateRenderer()
 {
+    if (piBuildRetryCooldown > 0)
+    {
+        --piBuildRetryCooldown;
+        return;
+    }
     if (needsUpdate)
         piBuildRendererStep(PLATFORM_CHUNK_BUILD_BLOCKS_PER_STEP);
 }
