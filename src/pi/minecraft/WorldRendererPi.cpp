@@ -275,6 +275,7 @@ bool WorldRenderer::piBuildRendererStep(int_t blockBudget)
             if (!renderStaticMeshCompile(piStagingMesh[piBuildPass], mesh))
             {
                 piResetBuildState();
+                piBuildRetryCooldown = 60;
                 needsUpdate = true;
                 return false;
             }
