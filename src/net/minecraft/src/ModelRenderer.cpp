@@ -162,18 +162,14 @@ void ModelRenderer::setRotationPoint(float x, float y, float z)
 void ModelRenderer::drawGeometry(float scale)
 {
 #if PLATFORM_MODEL_PERSISTENT_MESH
-    // Compiled geometry has the scale it was recorded with baked into its vertex
-    // positions, and a ModelRenderer part is shared by every instance of its
-    // entity class. A part invoked at another scale must therefore rebuild its
-    // vertices instead of replaying geometry built for a different one.
-    if (displayList == 0 || scale != compiledScale || !renderDrawPersistentMesh(displayList))
-        renderImmediate(scale);
+    if (displayList != 0 && scale == compiledScale && renderDrawPersistentMesh(displayList))
+        return;
+#if PLATFORM_MODEL_IMMEDIATE
+    if (scale == compiledScale && renderStaticMeshDraw(immediateMesh))
+        return;
+#endif
+    renderImmediate(scale);
 #elif PLATFORM_MODEL_IMMEDIATE
-    // Same scale/empty-geometry fallback reasoning as the PERSISTENT_MESH
-    // branch above (its own comment has the full explanation) -- a part
-    // invoked at a scale other than the one it was compiled at, or with no
-    // cached mesh at all (a pure pivot box with only child boxes), falls
-    // back to rebuilding its vertices immediately.
     if (scale != compiledScale || !renderStaticMeshDraw(immediateMesh))
         renderImmediate(scale);
 #else
@@ -281,6 +277,7 @@ void ModelRenderer::compileDisplayList(float scale)
 {
 #if PLATFORM_MODEL_PERSISTENT_MESH
     displayList = renderCreatePersistentMesh();
+    bool persistentBuilt = false;
     if (displayList != 0 && !cubeList.empty())
     {
         Tessellator* tessellator = &Tessellator::instance;
@@ -290,7 +287,8 @@ void ModelRenderer::compileDisplayList(float scale)
             if (box != nullptr)
                 box->emitInto(tessellator, scale);
         }
-        if (!tessellator->finishPersistentMesh(displayList))
+        persistentBuilt = tessellator->finishPersistentMesh(displayList);
+        if (!persistentBuilt)
         {
             tessellator->cancelDrawing();
             renderDestroyPersistentMesh(displayList);
@@ -302,6 +300,22 @@ void ModelRenderer::compileDisplayList(float scale)
         renderDestroyPersistentMesh(displayList);
         displayList = 0;
     }
+
+#if PLATFORM_MODEL_IMMEDIATE
+    if (!persistentBuilt && !cubeList.empty())
+    {
+        renderStaticMeshDestroy(immediateMesh);
+        Tessellator* tessellator = &Tessellator::instance;
+        tessellator->startDrawingQuads();
+        for (ModelBox* box : cubeList)
+        {
+            if (box != nullptr)
+                box->emitInto(tessellator, scale);
+        }
+        if (!tessellator->finishStaticMesh(immediateMesh))
+            tessellator->cancelDrawing();
+    }
+#endif
     compiledScale = scale;
     compiled = true;
 #elif PLATFORM_MODEL_IMMEDIATE
