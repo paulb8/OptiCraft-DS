@@ -59,6 +59,10 @@ else()
 endif()
 
 find_package(Threads REQUIRED)
+# TexturePackCustom uses the libzip API; minizip is a separate API and cannot
+# satisfy these symbols. Require libzip explicitly for Pi builds.
+find_path(PI_LIBZIP_INCLUDE_DIR zip.h REQUIRED)
+find_library(PI_LIBZIP_LIBRARY NAMES zip REQUIRED)
 find_path(PI_GLES2_INCLUDE_DIR GLES2/gl2.h HINTS /opt/vc/include REQUIRED)
 find_library(PI_EGL_LIBRARY NAMES brcmEGL EGL
     HINTS /opt/vc/lib REQUIRED)
@@ -107,6 +111,7 @@ target_compile_definitions(OptiCraft PRIVATE
     PI_PLATFORM=1
     MC_LINUX
     MC_LOG_LEVEL=${MC_LOG_LEVEL}
+    MCBETA_HAVE_LIBZIP=1
     $<$<NOT:$<BOOL:${PI_BOUNDED_WORLD}>>:PLATFORM_BOUNDED_WORLD=0>
 )
 
@@ -126,6 +131,7 @@ target_include_directories(OptiCraft PRIVATE
     "${CMAKE_SOURCE_DIR}/external/zlib/contrib/minizip"
     "${SDL2_NET_INCLUDE_DIR}"
     "${PI_GLES2_INCLUDE_DIR}"
+    "${PI_LIBZIP_INCLUDE_DIR}"
 )
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9)
@@ -134,6 +140,7 @@ endif()
 
 target_link_libraries(OptiCraft PRIVATE
     ${SDL2_NET_LIBRARY}
+    ${PI_LIBZIP_LIBRARY}
     SDL2::SDL2-static
     zlibstatic
     ${PI_EGL_LIBRARY}
