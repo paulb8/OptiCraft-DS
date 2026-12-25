@@ -280,7 +280,9 @@ public:
 	~GLContext()
 	{
 #if PLATFORM_PI
-		// Release GLES2 objects before destroying the EGL context.
+		// Re-select the owning context before releasing its GLES2 objects.
+		if (window != nullptr && gl_context != nullptr)
+			SDL_GL_MakeCurrent(window, gl_context);
 		renderResetResources();
 #endif
 #if defined(MC_WIN32)
