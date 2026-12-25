@@ -12,6 +12,26 @@ set_property(CACHE MC_LOG_LEVEL PROPERTY STRINGS 0 1 2 3)
 option(PI_BOUNDED_WORLD "Bound resident chunks for Raspberry Pi memory limits" ON)
 option(PI_NATIVE_BUILD "Build natively on a Raspberry Pi 1 instead of cross-compiling" OFF)
 
+if(PI_NATIVE_BUILD)
+    if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm|armv6|armv6l)$")
+        message(FATAL_ERROR "PI_NATIVE_BUILD requires a native 32-bit ARM Linux host (Raspberry Pi 1)")
+    endif()
+    # Apply the ARM1176/VFP flags to SDL2, zlib and the game, not only the
+    # final executable.
+    add_compile_options(
+        -march=armv6zk
+        -mtune=arm1176jzf-s
+        -mfpu=vfp
+        -mfloat-abi=hard
+    )
+    add_link_options(
+        -march=armv6zk
+        -mtune=arm1176jzf-s
+        -mfpu=vfp
+        -mfloat-abi=hard
+    )
+endif()
+
 set(SDL_SHARED OFF CACHE BOOL "Build SDL shared library" FORCE)
 set(SDL_STATIC ON CACHE BOOL "Build SDL static library" FORCE)
 set(SDL_TEST OFF CACHE BOOL "Build SDL tests" FORCE)
@@ -81,24 +101,6 @@ target_compile_definitions(OptiCraft PRIVATE
     MC_LOG_LEVEL=${MC_LOG_LEVEL}
     $<$<NOT:$<BOOL:${PI_BOUNDED_WORLD}>>:PLATFORM_BOUNDED_WORLD=0>
 )
-
-if(PI_NATIVE_BUILD)
-    if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm|armv6|armv6l)$")
-        message(FATAL_ERROR "PI_NATIVE_BUILD requires a native 32-bit ARM Linux host (Raspberry Pi 1)")
-    endif()
-    target_compile_options(OptiCraft PRIVATE
-        -march=armv6zk
-        -mtune=arm1176jzf-s
-        -mfpu=vfp
-        -mfloat-abi=hard
-    )
-    target_link_options(OptiCraft PRIVATE
-        -march=armv6zk
-        -mtune=arm1176jzf-s
-        -mfpu=vfp
-        -mfloat-abi=hard
-    )
-endif()
 
 target_compile_options(OptiCraft PRIVATE
     $<$<CONFIG:Release>:-O2>
