@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch: {}
 
+permissions:
+  contents: read
+  statuses: write
+
 jobs:
   pi1-linux-build:
     runs-on: ubuntu-24.04
@@ -21,6 +25,22 @@ jobs:
             libdrm-dev libgbm-dev libudev-dev libdbus-1-dev libibus-1.0-dev \
             libusb-1.0-0-dev
       - name: Configure Raspberry Pi GLES2 target
-        run: cmake -S . -B build/pi1 -G Ninja -DPLATFORM=PI -DCMAKE_BUILD_TYPE=Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          cmake -S . -B build/pi1 -G Ninja -DPLATFORM=PI -DCMAKE_BUILD_TYPE=Release 2>&1 | tee /tmp/pi1-cmake.log
+          result=${PIPESTATUS[0]}
+          if [ "$result" -ne 0 ]; then
+            error=$(grep -E "CMake Error|Could NOT find|not found|Error:" /tmp/pi1-cmake.log | tail -n 1 | cut -c1-120)
+            if [ -z "$error" ]; then error="Pi CMake configure failed; inspect the Actions log"; fi
+            jq -n --arg state "failure" --arg context "pi1-configure-error" --arg description "$error" \
+              --arg target "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+              '{state:$state,context:$context,description:$description,target_url:$target}' |
+              curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" \
+                -H "Accept: application/vnd.github+json" \
+                "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -d @-
+            exit "$result"
+          fi
       - name: Compile full Raspberry Pi target
         run: cmake --build build/pi1 --parallel 2
