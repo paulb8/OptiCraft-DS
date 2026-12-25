@@ -167,6 +167,7 @@ or replace a real-device graphics test:
 cmake --preset pi1-release -DPI_SYSROOT=/path/to/raspberry-pi-sysroot
 cmake --build --preset pi1-release
 cmake --build build/pi1-release --target pi1-data
+./bin/pi1/OptiCraft
 ```
 
 The toolchain is in `cmake/pi1_toolchain.cmake`; the target configuration is
