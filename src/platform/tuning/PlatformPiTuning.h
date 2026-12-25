@@ -43,4 +43,8 @@
   // ARM1176's VFP handles single precision more cheaply than double for local mesh math.
 #  undef PLATFORM_FLOAT_VERTEX_MATH
 #  define PLATFORM_FLOAT_VERTEX_MATH 1
+
+  // Keep a bounded CPU-captured model fallback when the shared VBO budget is full.
+#  undef PLATFORM_MODEL_IMMEDIATE
+#  define PLATFORM_MODEL_IMMEDIATE 1
 #endif
