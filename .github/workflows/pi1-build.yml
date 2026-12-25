@@ -19,7 +19,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake ninja-build build-essential pkg-config \
-            libegl1-mesa-dev libgles2-mesa-dev libasound2-dev libpulse-dev \
+            libegl1-mesa-dev libgles2-mesa-dev libsdl2-net-dev libasound2-dev libpulse-dev \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev \
             libxinerama-dev libxss-dev libwayland-dev libxkbcommon-dev \
             libdrm-dev libgbm-dev libudev-dev libdbus-1-dev libibus-1.0-dev \
