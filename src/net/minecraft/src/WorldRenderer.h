@@ -364,6 +364,7 @@ private:
 	int_t piBuildVertexCount[2] = {};
 	bool piBuildHasTexture[2] = {};
 	bool piBuildHasColor[2] = {};
+	bool piBuildHasNormals[2] = {};
 	bool piBuildHasBrightness[2] = {};
 	bool piBuildDrew[2] = {};
 	bool piBuildActive = false;
