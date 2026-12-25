@@ -1,0 +1,109 @@
+# Raspberry Pi 1 Linux / ARMv6 build.
+#
+# This branch deliberately bypasses the desktop glad/OpenGL stack. SDL creates
+# an OpenGL ES 2.0 context and the GLES2 backend supplies the fixed-function
+# compatibility surface used by the 1.2.5 game code.
+
+cmake_minimum_required(VERSION 3.21)
+include(${CMAKE_SOURCE_DIR}/cmake/SourceSelection.cmake)
+
+set(MC_LOG_LEVEL "0" CACHE STRING "Unified diagnostic verbosity: 0=off, 1=info, 2=debug, 3=trace")
+set_property(CACHE MC_LOG_LEVEL PROPERTY STRINGS 0 1 2 3)
+option(PI_BOUNDED_WORLD "Bound resident chunks for Raspberry Pi memory limits" ON)
+
+set(SDL_SHARED OFF CACHE BOOL "Build SDL shared library" FORCE)
+set(SDL_STATIC ON CACHE BOOL "Build SDL static library" FORCE)
+set(SDL_TEST OFF CACHE BOOL "Build SDL tests" FORCE)
+set(SDL_OPENGL OFF CACHE BOOL "Do not build desktop OpenGL support" FORCE)
+set(SDL_OPENGLES ON CACHE BOOL "Build OpenGL ES support" FORCE)
+set(SDL_RPI ON CACHE BOOL "Enable the legacy Raspberry Pi video driver when available" FORCE)
+set(ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "Build zlib examples" FORCE)
+
+add_subdirectory(${CMAKE_SOURCE_DIR}/external/SDL2 EXCLUDE_FROM_ALL)
+add_subdirectory(${CMAKE_SOURCE_DIR}/external/zlib EXCLUDE_FROM_ALL)
+
+set(BUILD_SHARED_LIBS OFF)
+set(SDL2NET_SAMPLES OFF CACHE BOOL "" FORCE)
+add_subdirectory(${CMAKE_SOURCE_DIR}/external/SDL_net EXCLUDE_FROM_ALL)
+
+find_package(Threads REQUIRED)
+find_library(PI_EGL_LIBRARY NAMES EGL brcmEGL REQUIRED)
+find_library(PI_GLES2_LIBRARY NAMES GLESv2 brcmGLESv2 REQUIRED)
+find_library(PI_BCM_HOST_LIBRARY NAMES bcm_host)
+
+mcbeta_collect_platform_sources(PI_SOURCES pc)
+mcbeta_exclude_sources(PI_SOURCES "[/\\]pc[/\\]win32[/\\]")
+mcbeta_exclude_sources(PI_SOURCES "[/\\]pc[/\\]minecraft[/\\]RenderList\\.cpp$")
+list(APPEND PI_SOURCES
+    "${CMAKE_SOURCE_DIR}/src/pi/minecraft/RenderListPi.cpp"
+    "${CMAKE_SOURCE_DIR}/src/pi/minecraft/WorldRendererPi.cpp"
+    "${CMAKE_SOURCE_DIR}/external/zlib/contrib/minizip/ioapi.c"
+    "${CMAKE_SOURCE_DIR}/external/zlib/contrib/minizip/unzip.c"
+)
+
+file(GLOB_RECURSE PI_HEADERS CONFIGURE_DEPENDS
+    "${CMAKE_SOURCE_DIR}/src/*.h"
+    "${CMAKE_SOURCE_DIR}/src/*.hpp"
+)
+
+# SDL input/audio, Linux storage and settings are reused; only the rendering
+# facade is replaced by GLES2. The Pi WorldRenderer/RenderList are selected
+# explicitly above because desktop display lists do not exist in GLES2.
+mcbeta_select_platform_backends(PI_SOURCES PC GLES2 PC)
+
+add_executable(OptiCraft ${PI_SOURCES} ${PI_HEADERS})
+target_compile_features(OptiCraft PRIVATE cxx_std_17)
+set_target_properties(OptiCraft PROPERTIES
+    CXX_STANDARD 17
+    CXX_STANDARD_REQUIRED YES
+    CXX_EXTENSIONS NO
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/pi1"
+)
+
+target_compile_definitions(OptiCraft PRIVATE
+    PI_PLATFORM=1
+    MC_LINUX
+    MC_LOG_LEVEL=${MC_LOG_LEVEL}
+    $<$<NOT:$<BOOL:${PI_BOUNDED_WORLD}>>:PLATFORM_BOUNDED_WORLD=0>
+)
+
+target_compile_options(OptiCraft PRIVATE
+    $<$<CONFIG:Release>:-O2>
+    -fno-omit-frame-pointer
+    -fno-math-errno
+    -fno-trapping-math
+)
+
+target_include_directories(OptiCraft PRIVATE
+    "${CMAKE_SOURCE_DIR}/src"
+    "${CMAKE_SOURCE_DIR}/src/pc"
+    "${CMAKE_SOURCE_DIR}/src/pi"
+    "${CMAKE_SOURCE_DIR}/external/stb"
+    "${CMAKE_SOURCE_DIR}/external/miniaudio"
+    "${CMAKE_SOURCE_DIR}/external/zlib/contrib/minizip"
+)
+
+target_link_libraries(OptiCraft PRIVATE
+    SDL2::SDL2-static
+    SDL2_net::SDL2_net-static
+    zlibstatic
+    ${PI_EGL_LIBRARY}
+    ${PI_GLES2_LIBRARY}
+    Threads::Threads
+    m
+    dl
+)
+if(PI_BCM_HOST_LIBRARY)
+    target_link_libraries(OptiCraft PRIVATE ${PI_BCM_HOST_LIBRARY})
+endif()
+
+add_custom_target(pi1-data
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_SOURCE_DIR}/data/assets" "${CMAKE_SOURCE_DIR}/bin/pi1/data/assets"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_SOURCE_DIR}/data/resources" "${CMAKE_SOURCE_DIR}/bin/pi1/data/resources"
+    COMMENT "Staging game assets for Raspberry Pi 1"
+    VERBATIM
+)
+
+message(STATUS "OptiCraft Raspberry Pi Edition: ARMv6 Linux + SDL2 + OpenGL ES 2")
