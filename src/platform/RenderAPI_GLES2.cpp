@@ -328,7 +328,8 @@ bool captureMesh(const RenderInterleavedMesh& mesh, RenderCapturedMesh& out, boo
     const std::size_t first = static_cast<std::size_t>(mesh.first);
     const std::size_t count = static_cast<std::size_t>(mesh.count);
     const std::size_t maxSize = std::numeric_limits<std::size_t>::max();
-    if (first > maxSize / stride || count > maxSize / stride - first)
+    if ((append && out.vertexCount < 0) ||
+        first > maxSize / stride || count > maxSize / stride - first)
         return false;
     const std::size_t bytes = count * stride;
     if (bytes > maxSize - 3u)
