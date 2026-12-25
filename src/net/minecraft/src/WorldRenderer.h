@@ -68,7 +68,7 @@ public:
 	// frustum, was never built, or this pass has no geometry.
 	bool drawCapturedTerrain(int_t pass);
 #endif
-#if defined(WII_PLATFORM) || defined(PS2_PLATFORM) || defined(DSI_PLATFORM) || PLATFORM_PC_LEGACY
+#if defined(WII_PLATFORM) || defined(PS2_PLATFORM) || defined(DSI_PLATFORM) || PLATFORM_PI || PLATFORM_PC_LEGACY
 	bool isTerrainBuildInProgress() const;
 #ifdef PS2_PLATFORM
 	// Drops an in-flight build and returns its staging lease. The renderer
