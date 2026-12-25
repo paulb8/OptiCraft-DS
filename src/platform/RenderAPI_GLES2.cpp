@@ -4,6 +4,7 @@
 
 #include "platform/GLES2MatrixStack.h"
 #include "platform/GLES2Shader.h"
+#include "platform/GLES2Mesh.h"
 #include "SDL.h"
 
 #include <algorithm>
@@ -41,19 +42,9 @@ struct GLES2State
 
 struct PersistentMesh
 {
-    GLuint buffer = 0;
-    int stride = 0;
-    int count = 0;
-    RenderPrimitive primitive = RenderPrimitive::Triangles;
-    bool positionShort = false;
+    GLES2Mesh mesh;
     bool hasTexture = false;
-    int texCoordOffset = 0;
-    bool hasColor = false;
-    int colorOffset = 0;
-    bool hasNormals = false;
-    int normalOffset = 0;
     bool hasBrightness = false;
-    int brightnessOffset = 0;
 };
 
 GLES2State g_state;
@@ -432,7 +423,7 @@ void renderResetResources()
 {
     for (std::size_t i = 1; i < g_meshes.size(); ++i)
     {
-        if (g_meshes[i].buffer != 0) glDeleteBuffers(1, &g_meshes[i].buffer);
+        g_meshes[i].mesh.destroyGpu();
         g_meshes[i] = PersistentMesh{};
     }
     g_shader.destroy();
@@ -582,70 +573,49 @@ void renderDestroyPersistentMesh(int handle)
 {
     if (handle <= 0 || static_cast<std::size_t>(handle) >= g_meshes.size()) return;
     PersistentMesh& mesh = g_meshes[static_cast<std::size_t>(handle)];
-    if (mesh.buffer != 0) glDeleteBuffers(1, &mesh.buffer);
+    mesh.mesh.destroyGpu();
     mesh = PersistentMesh{};
 }
 bool renderCompilePersistentMesh(int handle, const RenderInterleavedMesh& source)
 {
     if (handle <= 0 || static_cast<std::size_t>(handle) >= g_meshes.size() ||
-        source.data == nullptr || source.stride <= 0 || source.count <= 0) return false;
+        source.data == nullptr || source.stride <= 0 || source.count <= 0)
+        return false;
+
+    // A section mesh is capped at 512 KiB (the same upper bound used by the
+    // Wii opaque face sorter). GLES2 uses 16-bit element indices on Pi 1.
+    GLES2Mesh candidate;
+    if (!candidate.buildFromInterleaved(source, GLES2Mesh::kDefaultMaxBytes) ||
+        !candidate.upload(GLES2Mesh::kDefaultMaxBytes))
+        return false;
+    candidate.clearCpu();
+
     PersistentMesh& mesh = g_meshes[static_cast<std::size_t>(handle)];
-    std::vector<unsigned char> triangles;
-    const void* uploadData = source.data;
-    int uploadCount = source.count;
-    RenderPrimitive primitive = source.primitive;
-    if (source.primitive == RenderPrimitive::Quads)
-    {
-        if (source.count % 4 != 0) return false;
-        const unsigned char* src = static_cast<const unsigned char*>(source.data) +
-            static_cast<std::size_t>(source.first) * source.stride;
-        triangles.resize(static_cast<std::size_t>(source.count / 4) * 6u * source.stride);
-        for (int q = 0; q < source.count / 4; ++q)
-        {
-            const unsigned char* quad = src + static_cast<std::size_t>(q * 4) * source.stride;
-            unsigned char* dst = triangles.data() + static_cast<std::size_t>(q * 6) * source.stride;
-            const int order[6] = {0, 1, 2, 0, 2, 3};
-            for (int v = 0; v < 6; ++v)
-                std::memcpy(dst + static_cast<std::size_t>(v) * source.stride,
-                    quad + static_cast<std::size_t>(order[v]) * source.stride, source.stride);
-        }
-        uploadData = triangles.data();
-        uploadCount = (source.count / 4) * 6;
-        primitive = RenderPrimitive::Triangles;
-    }
-    else
-    {
-        uploadData = static_cast<const unsigned char*>(source.data) +
-            static_cast<std::size_t>(source.first) * source.stride;
-    }
-    if (mesh.buffer == 0) glGenBuffers(1, &mesh.buffer);
-    if (mesh.buffer == 0) return false;
-    glBindBuffer(GL_ARRAY_BUFFER, mesh.buffer);
-    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(
-        static_cast<std::size_t>(uploadCount) * source.stride), uploadData, GL_STATIC_DRAW);
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    if (glGetError() != GL_NO_ERROR) return false;
-    mesh.stride = source.stride; mesh.count = uploadCount; mesh.primitive = primitive;
-    mesh.positionShort = source.positionShort;
-    mesh.hasTexture = source.hasTexture; mesh.texCoordOffset = source.texCoordOffset;
-    mesh.hasColor = source.hasColor; mesh.colorOffset = source.colorOffset;
-    mesh.hasNormals = source.hasNormals; mesh.normalOffset = source.normalOffset;
-    mesh.hasBrightness = source.hasBrightness; mesh.brightnessOffset = source.brightnessOffset;
+    mesh.mesh.destroyGpu();
+    mesh.mesh = std::move(candidate);
+    mesh.hasTexture = source.hasTexture;
+    mesh.hasBrightness = source.hasBrightness;
     return true;
 }
 bool renderDrawPersistentMesh(int handle)
 {
-    if (handle <= 0 || static_cast<std::size_t>(handle) >= g_meshes.size()) return false;
+    if (handle <= 0 || static_cast<std::size_t>(handle) >= g_meshes.size())
+        return false;
     const PersistentMesh& stored = g_meshes[static_cast<std::size_t>(handle)];
-    if (stored.buffer == 0 || stored.count <= 0) return false;
-    RenderInterleavedMesh mesh;
-    mesh.stride = stored.stride; mesh.count = stored.count; mesh.primitive = stored.primitive;
-    mesh.positionShort = stored.positionShort;
-    mesh.hasTexture = stored.hasTexture; mesh.texCoordOffset = stored.texCoordOffset;
-    mesh.hasColor = stored.hasColor; mesh.colorOffset = stored.colorOffset;
-    mesh.hasNormals = stored.hasNormals; mesh.normalOffset = stored.normalOffset;
-    mesh.hasBrightness = stored.hasBrightness; mesh.brightnessOffset = stored.brightnessOffset;
-    return drawMesh(mesh, stored.buffer, nullptr);
+    if (!stored.mesh.uploaded() || !ensureShader())
+        return false;
+
+    applyShaderState();
+    setUniform1i("uTextureEnabled", (g_state.textureEnabled[0] && stored.hasTexture) ? 1 : 0);
+    setUniform1i("uLightmapEnabled", (g_state.textureEnabled[1] && stored.hasBrightness) ? 1 : 0);
+    setUniform1i("uUseBrightness", stored.hasBrightness ? 1 : 0);
+    glActiveTexture(GL_TEXTURE0);
+    glActiveTexture(GL_TEXTURE1);
+    glActiveTexture(static_cast<GLenum>(g_state.activeTexture));
+
+    return stored.mesh.draw(g_shader.attribute("aPosition"),
+        g_shader.attribute("aTexCoord"), g_shader.attribute("aColor"),
+        g_shader.attribute("aNormal"), g_shader.attribute("aBrightness"));
 }
 #endif
 
