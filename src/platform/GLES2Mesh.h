@@ -17,7 +17,7 @@ public:
         float texCoord[2];
         std::uint8_t color[4];
         float normal[3];
-        std::uint8_t brightness[2];
+        float brightness[2];
     };
 
     static constexpr std::size_t kMaxVertices = 65535;
