@@ -4,6 +4,7 @@
 
 #include "platform/GLES2MatrixStack.h"
 #include "platform/GLES2Shader.h"
+#include "SDL.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -154,17 +155,11 @@ bool drawMesh(const RenderInterleavedMesh& mesh, GLuint buffer, const void* cpuD
     std::vector<unsigned char> triangleData;
     GLenum primitive = static_cast<GLenum>(renderPrimitiveValue(mesh.primitive));
     int drawCount = mesh.count;
+    int firstVertex = mesh.first;
     if (quads)
     {
-        if (mesh.count % 4 != 0) return false;
-        if (buffer != 0)
-        {
-            glBindBuffer(GL_ARRAY_BUFFER, buffer);
-            std::vector<unsigned char> original(static_cast<std::size_t>(mesh.count) * mesh.stride);
-            glGetBufferSubData(GL_ARRAY_BUFFER, 0, static_cast<GLsizeiptr>(original.size()), original.data());
-            source = original.data();
-            buffer = 0;
-        }
+        if (mesh.count % 4 != 0 || buffer != 0) return false;
+        firstVertex = 0;
         triangleData.resize(static_cast<std::size_t>(mesh.count / 4) * 6u * mesh.stride);
         for (int quad = 0; quad < mesh.count / 4; ++quad)
         {
@@ -189,7 +184,7 @@ bool drawMesh(const RenderInterleavedMesh& mesh, GLuint buffer, const void* cpuD
     const auto pointerAt = [&](int offset) -> const void*
     {
         if (buffer != 0) return reinterpret_cast<const void*>(static_cast<std::uintptr_t>(offset));
-        return source + static_cast<std::size_t>(mesh.first) * mesh.stride + offset;
+        return source + static_cast<std::size_t>(firstVertex) * mesh.stride + offset;
     };
 
     const GLint position = g_shader.attribute("aPosition");
@@ -253,7 +248,7 @@ bool drawMesh(const RenderInterleavedMesh& mesh, GLuint buffer, const void* cpuD
         setUniform1i("uUseBrightness", 0);
     }
 
-    glDrawArrays(primitive, buffer != 0 ? mesh.first : 0, drawCount);
+    glDrawArrays(primitive, buffer != 0 ? firstVertex : 0, drawCount);
 
     glDisableVertexAttribArray(static_cast<GLuint>(position));
     if (texCoord >= 0) glDisableVertexAttribArray(static_cast<GLuint>(texCoord));
