@@ -51,6 +51,8 @@ require_shader_contract(
     vertex,
     (
         "uniform bool uColorMaterial;",
+        "uniform mat3 uNormalMatrix;",
+        "normalize(uNormalMatrix * (aNormal + vec3(0.00001)))",
         "uniform int uColorMaterialMode;",
         "vec4 materialAmbient = uColorMaterial ? base : vec4(1.0);",
         "uColorMaterialMode == 0",
