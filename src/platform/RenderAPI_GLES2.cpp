@@ -201,7 +201,26 @@ void applyShaderState()
 
 bool drawMesh(const RenderInterleavedMesh& mesh, GLuint buffer, const void* cpuData)
 {
-    if (mesh.stride <= 0 || mesh.count <= 0 || (buffer == 0 && cpuData == nullptr))
+    if (mesh.stride <= 0 || mesh.first < 0 || mesh.count <= 0 ||
+        (buffer == 0 && cpuData == nullptr))
+        return false;
+
+    const std::size_t stride = static_cast<std::size_t>(mesh.stride);
+    const std::size_t first = static_cast<std::size_t>(mesh.first);
+    const std::size_t count = static_cast<std::size_t>(mesh.count);
+    const std::size_t maxSize = std::numeric_limits<std::size_t>::max();
+    const std::size_t positionBytes = mesh.positionShort
+        ? sizeof(std::int16_t) * 3u : sizeof(float) * 3u;
+    const auto fieldFits = [&](int offset, std::size_t bytes) {
+        return offset >= 0 && static_cast<std::size_t>(offset) <= stride &&
+            bytes <= stride - static_cast<std::size_t>(offset);
+    };
+    if (first > maxSize / stride || count > maxSize / stride - first ||
+        !fieldFits(0, positionBytes) ||
+        (mesh.hasTexture && !fieldFits(mesh.texCoordOffset, sizeof(float) * 2u)) ||
+        (mesh.hasColor && !fieldFits(mesh.colorOffset, 4u)) ||
+        (mesh.hasNormals && !fieldFits(mesh.normalOffset, 3u)) ||
+        (mesh.hasBrightness && !fieldFits(mesh.brightnessOffset, sizeof(std::int16_t) * 2u)))
         return false;
     if (!ensureShader()) return false;
 
@@ -213,12 +232,22 @@ bool drawMesh(const RenderInterleavedMesh& mesh, GLuint buffer, const void* cpuD
     int firstVertex = mesh.first;
     if (quads)
     {
-        if (mesh.count % 4 != 0 || buffer != 0) return false;
+        if (mesh.count % 4 != 0 || buffer != 0 ||
+            mesh.count > std::numeric_limits<int>::max() / 6)
+            return false;
+        const std::size_t quadCount = count / 4u;
+        if (quadCount > maxSize / 6u / stride)
+            return false;
+        const std::size_t expandedBytes = quadCount * 6u * stride;
+        // Transient quad expansion must not consume an unbounded amount of
+        // the Pi 1's shared system memory.
+        if (expandedBytes > 8u * 1024u * 1024u)
+            return false;
         firstVertex = 0;
-        triangleData.resize(static_cast<std::size_t>(mesh.count / 4) * 6u * mesh.stride);
-        for (int quad = 0; quad < mesh.count / 4; ++quad)
+        triangleData.resize(expandedBytes);
+        for (std::size_t quad = 0; quad < quadCount; ++quad)
         {
-            const unsigned char* q = source + static_cast<std::size_t>(mesh.first + quad * 4) * mesh.stride;
+            const unsigned char* q = source + (first + quad * 4u) * stride;
             unsigned char* d = triangleData.data() + static_cast<std::size_t>(quad * 6) * mesh.stride;
             const int order[6] = {0, 1, 2, 0, 2, 3};
             for (int v = 0; v < 6; ++v)
