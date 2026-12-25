@@ -135,7 +135,7 @@ for the legacy VideoCore stack install the package that provides `bcm_host`
 (often `libraspberrypi-dev`):
 
 ```sh
-sudo apt install build-essential cmake libsdl2-net-dev libasound2-dev
+sudo apt install build-essential cmake libsdl2-net-dev libzip-dev libasound2-dev
 # Choose one EGL/GLES2 provider:
 sudo apt install libegl1-mesa-dev libgles2-mesa-dev libdrm-dev libgbm-dev   # Mesa
 # Or, for the legacy VideoCore driver:
@@ -150,9 +150,12 @@ The native preset limits the build to one job to reduce memory pressure on the
 Pi 1. It applies the ARM1176JZF-S hard-float compiler flags automatically.
 
 For a cross-build, provide an ARM hard-float compiler and a Raspberry Pi OS
-sysroot containing the SDL2_net development headers/library and the target's
-EGL/GLES2 libraries (and VideoCore `bcm_host` files when using the legacy
-Raspberry Pi driver):
+sysroot containing SDL2_net, libzip, and the target's EGL/GLES2 libraries
+(and VideoCore `bcm_host` files when using the legacy Raspberry Pi driver).
+The CI workflow also performs an ARMv6 hard-float cross-build against Ubuntu
+armhf Mesa EGL/GLES libraries. That checks the executable architecture and
+link dependencies, but does not emulate the Pi 1's Broadcom VideoCore driver
+or replace a real-device graphics test:
 
 ```sh
 cmake --preset pi1-release -DPI_SYSROOT=/path/to/raspberry-pi-sysroot
