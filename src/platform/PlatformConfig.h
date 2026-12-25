@@ -352,7 +352,9 @@
 #  define PLATFORM_FLOAT_FEATURE_GENERATION (PLATFORM_CONSOLE_LOW || PLATFORM_PC_LEGACY)
 #endif
 
-// Bound the resident world to a fixed memory budget.
+// Bound the resident world to a fixed memory budget. Raspberry Pi 1 is
+// included because its 256 MB system memory cannot sustain the desktop's
+// unbounded chunk residency policy.
 //
 // This used to be part of PLATFORM_CONSOLE_LOW, and bundling the two cost the
 // Wii port a working configuration: it has ~60 MB of heap against the PS2's 32,
@@ -371,7 +373,7 @@
 // certainly cannot afford unbounded memory, and the implication keeps every
 // existing PS2 configuration -- including -DWII_CONSOLE_LOW=ON -- valid.
 #ifndef PLATFORM_BOUNDED_WORLD
-#  if PLATFORM_PS2 || PLATFORM_WII || PLATFORM_DSI || PLATFORM_CONSOLE_LOW
+#  if PLATFORM_PS2 || PLATFORM_WII || PLATFORM_DSI || PLATFORM_PI || PLATFORM_CONSOLE_LOW
 #    define PLATFORM_BOUNDED_WORLD 1
 #  else
 #    define PLATFORM_BOUNDED_WORLD 0
