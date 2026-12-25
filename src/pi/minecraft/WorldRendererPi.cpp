@@ -65,7 +65,6 @@ void WorldRenderer::piResetBuildState(bool recreateStaging)
         piBuildHasColor[pass] = false;
         piBuildHasNormals[pass] = false;
         piBuildHasBrightness[pass] = false;
-        piBuildDrew[pass] = false;
         renderStaticMeshDestroy(piStagingMesh[pass]);
         if (recreateStaging)
             renderStaticMeshCreate(piStagingMesh[pass]);
@@ -172,7 +171,6 @@ bool WorldRenderer::piBuildRendererStep(int_t blockBudget)
         tessellator->setTranslationD(-static_cast<double>(posX),
             -static_cast<double>(posY), -static_cast<double>(posZ));
 
-        bool stepDrew = false;
         while (piBuildCursor < totalBlocks && processed < blockBudget)
         {
             if (processed > 0 && (processed & 15) == 0 &&
@@ -214,7 +212,7 @@ bool WorldRenderer::piBuildRendererStep(int_t blockBudget)
             if (blockPass != piBuildPass)
                 continue;
 
-            stepDrew |= renderBlocks.renderBlockByRenderType(block, x, y, z);
+            (void)renderBlocks.renderBlockByRenderType(block, x, y, z);
         }
 
         tessellator->captureTextureGroups(piBuildExtraTextureMeshes[piBuildPass], true);
@@ -265,7 +263,6 @@ bool WorldRenderer::piBuildRendererStep(int_t blockBudget)
             piBuildHasNormals[piBuildPass] |= stepMesh.hasNormals;
             piBuildHasBrightness[piBuildPass] |= stepMesh.hasBrightness;
         }
-        piBuildDrew[piBuildPass] |= stepDrew;
         piBuildChunkLit |= Chunk::isLit;
         tessellator->setTranslationD(0.0, 0.0, 0.0);
         piStepDidWork |= processed > 0;
