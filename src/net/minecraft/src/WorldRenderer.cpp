@@ -233,7 +233,7 @@ WorldRenderer::~WorldRenderer()
 #endif
 #if PLATFORM_PI
 	piBuildRetryCooldown = 0;
-	piResetBuildState();
+	piResetBuildState(false);
 	for (int_t p = 0; p < 2; ++p)
 	{
 		renderStaticMeshDestroy(piLiveMesh[p]);
@@ -788,7 +788,8 @@ void WorldRenderer::setDontDraw()
 	ps2ResetBuildState();
 #endif
 #if PLATFORM_PI
-	piResetBuildState();
+	piBuildRetryCooldown = 0;
+	piResetBuildState(false);
 	for (int_t p = 0; p < 2; ++p)
 	{
 		renderStaticMeshDestroy(piLiveMesh[p]);
