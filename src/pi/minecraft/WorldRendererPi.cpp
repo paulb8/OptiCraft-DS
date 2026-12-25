@@ -297,7 +297,7 @@ bool WorldRenderer::piBuildRendererStep(int_t blockBudget)
             mesh.normalOffset = 24;
             mesh.hasBrightness = piBuildHasBrightness[piBuildPass];
             mesh.brightnessOffset = 28;
-            if (!renderStaticMeshCompile(piStagingMesh[piBuildPass], mesh))
+            if (!renderStaticMeshCompile(piStagingMesh[piBuildPass], mesh, false))
             {
                 piResetBuildState();
                 piBuildRetryCooldown = 60;
