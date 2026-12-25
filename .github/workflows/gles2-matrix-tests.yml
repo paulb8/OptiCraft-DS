@@ -18,7 +18,9 @@ jobs:
       - name: Install GLES2 headers
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgles2-mesa-dev libsdl2-dev
+          sudo apt-get install -y libgles2-mesa-dev libsdl2-dev glslang-tools
+      - name: Validate GLES2 shader compilation and linkage
+        run: python3 tests/validate_gles2_shaders.py
       - name: Compile GLES2 backend foundations
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror -Isrc -c src/platform/GLES2Shader.cpp -o /tmp/gles2-shader.o
