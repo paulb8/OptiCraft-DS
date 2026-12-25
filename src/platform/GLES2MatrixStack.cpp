@@ -9,7 +9,8 @@ Stack::Stack()
 {
     identity(modelView_.values[0]);
     identity(projection_.values[0]);
-    identity(texture_.values[0]);
+    identity(texture_[0].values[0]);
+    identity(texture_[1].values[0]);
 }
 
 void Stack::identity(float m[16])
@@ -35,18 +36,19 @@ void Stack::multiply(float out[16], const float a[16], const float b[16])
 Stack::MatrixStack& Stack::active()
 {
     if (mode_ == Mode::Projection) return projection_;
-    if (mode_ == Mode::Texture) return texture_;
+    if (mode_ == Mode::Texture) return texture_[textureUnit_];
     return modelView_;
 }
 
 const Stack::MatrixStack& Stack::get(Mode mode) const
 {
     if (mode == Mode::Projection) return projection_;
-    if (mode == Mode::Texture) return texture_;
+    if (mode == Mode::Texture) return texture_[textureUnit_];
     return modelView_;
 }
 
 void Stack::setMode(Mode mode) { mode_ = mode; }
+void Stack::setTextureUnit(int unit) { textureUnit_ = unit == 1 ? 1 : 0; }
 Mode Stack::mode() const { return mode_; }
 void Stack::loadIdentity() { identity(active().values[active().top]); }
 
@@ -134,6 +136,7 @@ void Stack::ortho(float l, float r, float b, float t, float n, float f)
 const float* Stack::current() const { return get(mode_).values[get(mode_).top]; }
 const float* Stack::modelView() const { return modelView_.values[modelView_.top]; }
 const float* Stack::projection() const { return projection_.values[projection_.top]; }
-const float* Stack::texture() const { return texture_.values[texture_.top]; }
+const float* Stack::texture() const { return texture_[textureUnit_].values[textureUnit_].values[textureUnit_].top]; }
+const float* Stack::texture(int unit) const { const MatrixStack& stack = texture_[unit == 1 ? 1 : 0]; return stack.values[stack.top]; }
 std::size_t Stack::depth(Mode mode) const { return get(mode).top + 1; }
 }
