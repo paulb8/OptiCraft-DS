@@ -1564,7 +1564,7 @@ int_t RenderGlobal::renderSortedRenderers(int_t i, int_t j, int_t k, double d)
 			continue;
 #endif
 
-#if PLATFORM_PS2 || defined(WII_PLATFORM) || defined(DSI_PLATFORM)
+#if PLATFORM_PS2 || defined(WII_PLATFORM) || defined(DSI_PLATFORM) || PLATFORM_PI
 		// Native console terrain uses the renderer itself as the draw contract.
 		// Visibility/pass checks above are sufficient; Wii resolves a GX handle
 		// later when RenderList submits the batch. DSi has no display-list/GL-
@@ -1675,7 +1675,20 @@ int_t RenderGlobal::renderSortedRenderers(int_t i, int_t j, int_t k, double d)
 	return renderedNow;
 #endif
 
-#if !PLATFORM_PS2
+#if PLATFORM_PI
+	int_t renderedPi = 0;
+	for (WorldRenderer *worldrenderer : renderBatchRenderers)
+	{
+		if (worldrenderer == nullptr)
+			continue;
+		if (worldrenderer->drawCapturedTerrain(k))
+			++renderedPi;
+		worldrenderer->renderExtraTerrainMeshes(k);
+	}
+	return renderedPi;
+#endif
+
+#if !PLATFORM_PS2 && !PLATFORM_PI
 	int_t k1 = 0;
 	for (int_t l1 = 0; l1 < 4; l1++)
 		allRenderLists[l1]->reset();
