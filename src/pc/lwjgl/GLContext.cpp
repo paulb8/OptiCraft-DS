@@ -7,7 +7,10 @@
 
 #include "external/SDLException.h"
 #include "platform/RenderAPI.h"
+#if PLATFORM_PC
 #include "pc/render/PcRenderBackend.h"
+#include <glad/glad.h>
+#endif
 #if defined(MC_WIN32)
 #include "pc/render/d3d9/PcD3D9Context.h"
 #endif
@@ -172,11 +175,19 @@ public:
 		}
 #endif
 
+		#if PLATFORM_PC
 		pcRenderBackendSetActive(PcRenderBackendType::OpenGL);
+		#endif
 
+		#if PLATFORM_PI
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+		#else
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 1);
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY);
+		#endif
 		SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
 		SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 
@@ -224,8 +235,10 @@ public:
 		if (window == nullptr || gl_context == nullptr)
 			throw SDLException();
 
+		#if PLATFORM_PC
 		if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(SDL_GL_GetProcAddress)))
 			throw std::runtime_error("Failed to load glad");
+		#endif
 
 		SDL_GL_SetSwapInterval(0);
 
@@ -310,8 +323,10 @@ int getRequestedSamples()
 void instantiate()
 {
 	detail::getContext();
+	#if PLATFORM_PC
 	if (pcRenderBackendIsDirect3D9())
 		return;
+	#endif
 	if (SDL_GL_MakeCurrent(detail::getContext().getWindow(), detail::getContext().getGLContext()))
 		throw SDLException();
 }
