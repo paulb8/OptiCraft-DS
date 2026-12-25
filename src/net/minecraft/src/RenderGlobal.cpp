@@ -1681,9 +1681,19 @@ int_t RenderGlobal::renderSortedRenderers(int_t i, int_t j, int_t k, double d)
 	{
 		if (worldrenderer == nullptr)
 			continue;
+
+		// Reconstruct the full world-to-eye offset that the desktop RenderList
+		// normally supplies around its display-list batch. posXClip/Y/Z is only
+		// the section-local wrapped coordinate; posXMinus/Y/Z carries the
+		// corresponding 1024-block origin bucket.
+		renderPushMatrix();
+		renderTranslate(static_cast<float>(static_cast<double>(worldrenderer->posXMinus) - d1),
+			static_cast<float>(static_cast<double>(worldrenderer->posYMinus) - d2),
+			static_cast<float>(static_cast<double>(worldrenderer->posZMinus) - d3));
 		if (worldrenderer->drawCapturedTerrain(k))
 			++renderedPi;
 		worldrenderer->renderExtraTerrainMeshes(k);
+		renderPopMatrix();
 	}
 	return renderedPi;
 #endif
