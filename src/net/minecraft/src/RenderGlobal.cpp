@@ -440,7 +440,7 @@ void RenderGlobal::renderStars()
 		}
 	}
 
-#if defined(PS2_PLATFORM) || defined(WII_PLATFORM) || defined(DSI_PLATFORM)
+#if defined(PS2_PLATFORM) || defined(WII_PLATFORM) || defined(DSI_PLATFORM) || PLATFORM_PI
 	tessellator->finishStaticMesh(starMesh);
 #else
 	tessellator->draw();
@@ -2011,7 +2011,7 @@ void RenderGlobal::renderSky(float f)
 	{
 		renderPushMatrix();
 		renderTranslate(0.0f, -((float)(horizonOffset - 16.0)), 0.0f);
-#if defined(PS2_PLATFORM) || defined(WII_PLATFORM) || defined(DSI_PLATFORM)
+#if defined(PS2_PLATFORM) || defined(WII_PLATFORM) || defined(DSI_PLATFORM) || PLATFORM_PI
 		renderStaticMeshDraw(skyMesh2);
 #else
 		renderCallDisplayList(glSkyList2);
