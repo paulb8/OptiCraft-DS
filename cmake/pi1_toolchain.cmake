@@ -28,7 +28,7 @@ if(DEFINED PI_SYSROOT AND NOT PI_SYSROOT STREQUAL "")
     set(CMAKE_SYSROOT "${PI_SYSROOT}")
     set(CMAKE_FIND_ROOT_PATH "${PI_SYSROOT}")
     set(ENV{PKG_CONFIG_SYSROOT_DIR} "${PI_SYSROOT}")
-    set(ENV{PKG_CONFIG_LIBDIR} "${PI_SYSROOT}/usr/lib/arm-linux-gnueabihf/pkgconfig:${PI_SYSROOT}/usr/lib/pkgconfig:${PI_SYSROOT}/usr/share/pkgconfig")
+    set(ENV{PKG_CONFIG_LIBDIR} "${PI_SYSROOT}/opt/vc/lib/pkgconfig:${PI_SYSROOT}/usr/lib/arm-linux-gnueabihf/pkgconfig:${PI_SYSROOT}/usr/lib/pkgconfig:${PI_SYSROOT}/usr/share/pkgconfig")
     set(ENV{PKG_CONFIG_PATH} "")
 endif()
 
