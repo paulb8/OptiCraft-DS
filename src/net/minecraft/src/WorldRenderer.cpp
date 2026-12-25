@@ -187,6 +187,13 @@ WorldRenderer::WorldRenderer(World *world, std::vector<TileEntity *> *tileEntiti
 	ps2StepDidWork = false;
 	renderTerrainCacheReset(ps2TerrainCache);
 #endif
+#if PLATFORM_PI
+	for (int_t p = 0; p < 2; ++p)
+	{
+		renderStaticMeshCreate(piLiveMesh[p]);
+		renderStaticMeshCreate(piStagingMesh[p]);
+	}
+#endif
 #ifdef DSI_PLATFORM
 	// dsiLiveMesh/dsiStagingMesh are RenderStaticMesh, a plain struct with
 	// in-class member initializers (persistentHandle=0, persistentReady=false,
@@ -223,6 +230,13 @@ WorldRenderer::~WorldRenderer()
 	cleanup();
 #ifdef PS2_PLATFORM
 	renderTerrainCacheDestroy(ps2TerrainCache);
+#endif
+#if PLATFORM_PI
+	for (int_t p = 0; p < 2; ++p)
+	{
+		renderStaticMeshDestroy(piLiveMesh[p]);
+		renderStaticMeshDestroy(piStagingMesh[p]);
+	}
 #endif
 #ifdef DSI_PLATFORM
 	dsiResetBuildState(); // gives back its build slot and the shared scratch
@@ -398,7 +412,7 @@ void WorldRenderer::updateInFrustrum(ICamera *icamera)
 
 
 
-#if !defined(PS2_PLATFORM) && !defined(WII_PLATFORM) && !defined(DSI_PLATFORM) && !PLATFORM_PC_LEGACY
+#if !defined(PS2_PLATFORM) && !defined(WII_PLATFORM) && !defined(DSI_PLATFORM) && !PLATFORM_PI && !PLATFORM_PC_LEGACY
 void WorldRenderer::updateRenderer()
 {
 	if (!needsUpdate)
@@ -765,6 +779,14 @@ void WorldRenderer::setDontDraw()
 		platformProfileMeshReset(PlatformMeshResetReason::Recycle);
 #endif
 	ps2ResetBuildState();
+#endif
+#if PLATFORM_PI
+	for (int_t p = 0; p < 2; ++p)
+	{
+		renderStaticMeshDestroy(piLiveMesh[p]);
+		renderStaticMeshDestroy(piStagingMesh[p]);
+		piExtraTextureMeshes[p].clear();
+	}
 #endif
 #ifdef DSI_PLATFORM
 	// This renderer is about to be recycled to a different world position (or
