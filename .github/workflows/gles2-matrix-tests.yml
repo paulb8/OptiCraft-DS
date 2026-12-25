@@ -46,6 +46,12 @@ jobs:
             -lGLESv2 -o /tmp/gles2-mesh-tests
       - name: Run GLES2 mesh conversion tests
         run: /tmp/gles2-mesh-tests
+      - name: Build and run Pi terrain staging lease tests
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror -DPI_PLATFORM=1 -Isrc \
+            src/platform/RenderTerrainStaging.cpp tests/PiTerrainStagingTests.cpp \
+            -o /tmp/pi-terrain-staging-tests
+          /tmp/pi-terrain-staging-tests
       - name: Build matrix compatibility tests
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror -Isrc \
