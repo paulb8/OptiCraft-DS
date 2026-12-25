@@ -2063,6 +2063,8 @@ void RenderGlobal::renderClouds(float f)
 	if (Config::isCloudsOff()) // OptiFine: Clouds OFF
 		return;
 
+	// Clouds use the base sampler; keep the lightmap unit from receiving them.
+	renderSetActiveTextureUnit(0x84C0); // GL_TEXTURE0
 	if (Config::isCloudsFancy()) // OptiFine: Clouds Fast/Fancy/Default
 	{
 		renderCloudsFancy(f);
