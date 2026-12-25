@@ -361,6 +361,7 @@ private:
 	std::vector<int_t> piBuildRawBuffer[2];
 	std::vector<TessellatorTextureMesh> piBuildExtraTextureMeshes[2];
 	std::vector<TileEntity *> piBuildTileEntityRenderers;
+	int piBuildStagingSlot = -1;
 	int_t piBuildVertexCount[2] = {};
 	bool piBuildHasTexture[2] = {};
 	bool piBuildHasColor[2] = {};
