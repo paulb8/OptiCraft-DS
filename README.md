@@ -124,9 +124,9 @@ are the way they are.
 ## Raspberry Pi 1 build
 
 The Pi target is experimental. It is configured for the ARM1176JZF-S
-(ARMv6 hard-float) and uses SDL2 plus GLES2. A successful desktop-host CI
-compile checks the Pi-specific source selection, but does not replace testing
-on a real Pi 1 with its EGL/GLES driver.
+(ARMv6 hard-float) and uses SDL2 plus GLES2. CI cross-builds the complete
+ARMv6 executable and checks its ABI/link dependencies, but this does not
+replace testing on a real Pi 1 with its Broadcom EGL/GLES driver.
 
 For a native build on 32-bit hard-float (armhf) Raspberry Pi OS, install CMake 3.21 or newer,
 a C/C++ build toolchain, SDL2_net development files, and an EGL/GLES2 provider.
