@@ -16,10 +16,13 @@
 #endif
 
 #include "SDL.h"
+#if PLATFORM_PI
+#include "SDL_opengles2.h"
+#endif
 
 // #define MC_DEBUG_GL
 
-#ifdef MC_DEBUG_GL
+#if defined(MC_DEBUG_GL) && PLATFORM_PC
 static void GLDebugMessageCallback(GLenum source, GLenum type, GLuint id,
                             GLenum severity, GLsizei length,
                             const GLchar *msg, const void *data)
