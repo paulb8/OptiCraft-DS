@@ -34,6 +34,22 @@ int main()
     assert(near(stack.projection()[5], 1.0f));
     assert(near(stack.projection()[10], -0.1f));
 
+    stack.setMode(Mode::ModelView);
+    stack.loadIdentity();
+    stack.rotate(90.0f, 0.0f, 0.0f, 1.0f);
+    assert(near(stack.modelView()[0], 0.0f));
+    assert(near(stack.modelView()[1], 1.0f));
+    assert(near(stack.modelView()[4], -1.0f));
+    assert(near(stack.modelView()[5], 0.0f));
+
+    stack.setMode(Mode::Projection);
+    stack.loadIdentity();
+    stack.frustum(-1, 1, -1, 1, 1, 10);
+    assert(near(stack.projection()[0], 1.0f));
+    assert(near(stack.projection()[5], 1.0f));
+    assert(near(stack.projection()[11], -1.0f));
+    assert(near(stack.projection()[14], -20.0f / 9.0f));
+
     stack.setMode(Mode::Texture);
     assert(!stack.push());
     assert(!stack.pop());
