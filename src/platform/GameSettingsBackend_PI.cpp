@@ -17,13 +17,17 @@ int_t platformGameSettingsDefaultConnectedTextures() { return 2; }
 
 int_t platformGameSettingsCycleRenderDistance(int_t current, int_t delta)
 {
-    int_t next = (current + delta) & 3;
-    return next;
+    current = platformGameSettingsClampRenderDistance(current);
+    if (delta > 0)
+        return current == 3 ? 2 : 3;
+    if (delta < 0)
+        return current == 2 ? 3 : 2;
+    return current;
 }
 
 int_t platformGameSettingsClampRenderDistance(int_t value)
 {
-    return value < 0 ? 0 : (value > 3 ? 3 : value);
+    return value < 2 ? 2 : (value > 3 ? 3 : value);
 }
 
 int_t platformGameSettingsClampFineRenderDistance(int_t value)
