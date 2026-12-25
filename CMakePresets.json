@@ -140,6 +140,31 @@
       "cacheVariables": {
         "WII_BRINGUP": "ON"
       }
+    },
+    {
+      "name": "pi1-release",
+      "displayName": "Raspberry Pi 1 Release (ARMv6 hard-float)",
+      "description": "Cross-compile OptiCraft Raspberry Pi Edition for ARM1176JZF-S with OpenGL ES 2. Set PI_SYSROOT to a matching Raspberry Pi OS root filesystem.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/pi1-release",
+      "toolchainFile": "${sourceDir}/cmake/pi1_toolchain.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "PLATFORM": "PI",
+        "MC_LOG_LEVEL": "0",
+        "PI_BOUNDED_WORLD": "ON"
+      }
+    },
+    {
+      "name": "pi1-debug",
+      "displayName": "Raspberry Pi 1 Debug (ARMv6 hard-float)",
+      "description": "Debug ARMv6 hard-float build for Raspberry Pi 1.",
+      "inherits": "pi1-release",
+      "binaryDir": "${sourceDir}/build/pi1-debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "MC_LOG_LEVEL": "2"
+      }
     }
   ],
   "buildPresets": [
@@ -201,6 +226,18 @@
       "name": "wii-bringup",
       "displayName": "Build Wii Bring-up",
       "configurePreset": "wii-bringup",
+      "jobs": 0
+    },
+    {
+      "name": "pi1-release",
+      "displayName": "Build Raspberry Pi 1 Release",
+      "configurePreset": "pi1-release",
+      "jobs": 0
+    },
+    {
+      "name": "pi1-debug",
+      "displayName": "Build Raspberry Pi 1 Debug",
+      "configurePreset": "pi1-debug",
       "jobs": 0
     }
   ]
