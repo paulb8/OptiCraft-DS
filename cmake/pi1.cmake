@@ -10,6 +10,7 @@ include(${CMAKE_SOURCE_DIR}/cmake/SourceSelection.cmake)
 set(MC_LOG_LEVEL "0" CACHE STRING "Unified diagnostic verbosity: 0=off, 1=info, 2=debug, 3=trace")
 set_property(CACHE MC_LOG_LEVEL PROPERTY STRINGS 0 1 2 3)
 option(PI_BOUNDED_WORLD "Bound resident chunks for Raspberry Pi memory limits" ON)
+option(PI_NATIVE_BUILD "Build natively on a Raspberry Pi 1 instead of cross-compiling" OFF)
 
 set(SDL_SHARED OFF CACHE BOOL "Build SDL shared library" FORCE)
 set(SDL_STATIC ON CACHE BOOL "Build SDL static library" FORCE)
@@ -80,6 +81,24 @@ target_compile_definitions(OptiCraft PRIVATE
     MC_LOG_LEVEL=${MC_LOG_LEVEL}
     $<$<NOT:$<BOOL:${PI_BOUNDED_WORLD}>>:PLATFORM_BOUNDED_WORLD=0>
 )
+
+if(PI_NATIVE_BUILD)
+    if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm|armv6|armv6l)$")
+        message(FATAL_ERROR "PI_NATIVE_BUILD requires a native 32-bit ARM Linux host (Raspberry Pi 1)")
+    endif()
+    target_compile_options(OptiCraft PRIVATE
+        -march=armv6zk
+        -mtune=arm1176jzf-s
+        -mfpu=vfp
+        -mfloat-abi=hard
+    )
+    target_link_options(OptiCraft PRIVATE
+        -march=armv6zk
+        -mtune=arm1176jzf-s
+        -mfpu=vfp
+        -mfloat-abi=hard
+    )
+endif()
 
 target_compile_options(OptiCraft PRIVATE
     $<$<CONFIG:Release>:-O2>
