@@ -2,6 +2,7 @@
 // the shared RenderStaticMesh capture/publish path and bounded incremental
 // tessellator batches. Only the main thread touches the GL-backed mesh objects.
 #include "platform/PlatformConfig.h"
+#include "platform/Log.h"
 
 #if PLATFORM_PI
 
