@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 
 source = pathlib.Path("src/platform/GLES2Shader.cpp").read_text(encoding="utf-8")
+renderer = pathlib.Path("src/platform/RenderAPI_GLES2.cpp").read_text(encoding="utf-8")
 
 
 def extract_shader(name: str) -> str:
@@ -70,6 +71,17 @@ require_shader_contract(
 )
 if "flat " in vertex or "layout(" in vertex or "gl_FragData" in fragment:
     raise SystemExit("Shader uses syntax unavailable in GLSL ES 1.00")
+
+require_shader_contract(
+    "GLES2 renderer",
+    renderer,
+    (
+        'setUniform1i("uColorMaterialMode", static_cast<int>(g_state.colorMaterialMode));',
+        "case RenderCapability::ColorMaterial: g_state.colorMaterial = true;",
+        "case RenderCapability::ColorMaterial: g_state.colorMaterial = false;",
+        "g_state.colorMaterialMode = mode;",
+    ),
+)
 
 with tempfile.TemporaryDirectory(prefix="opticraft-gles2-") as temp_dir:
     temp = pathlib.Path(temp_dir)
