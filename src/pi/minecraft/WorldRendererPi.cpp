@@ -223,7 +223,10 @@ bool WorldRenderer::piBuildRendererStep(int_t blockBudget)
         {
             const std::size_t bytes = it->mesh.byteSize();
             if (bytes > kPiExtraTexturePassBytes - extraBytes)
+            {
+                piBuildTruncated = true;
                 it = extraGroups.erase(it);
+            }
             else
             {
                 extraBytes += bytes;
@@ -245,6 +248,8 @@ bool WorldRenderer::piBuildRendererStep(int_t blockBudget)
                 keepVertices -= keepVertices % 4u;
             else if (stepMesh.primitive == RenderPrimitive::Triangles)
                 keepVertices -= keepVertices % 3u;
+            if (keepVertices < static_cast<std::size_t>(stepMesh.vertexCount))
+                piBuildTruncated = true;
 
             const std::size_t keepWords =
                 keepVertices * static_cast<std::size_t>(stepMesh.stride) / sizeof(int_t);
