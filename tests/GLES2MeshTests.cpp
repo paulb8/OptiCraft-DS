@@ -81,7 +81,7 @@ int main()
     source.data = vertices;
     source.first = INT32_MAX;
     source.count = 1;
-    source.stride = sizeof(TestVertex);
+    source.stride = INT32_MAX;
     GLES2Mesh overflowingView;
     assert(!overflowingView.buildFromInterleaved(source));
 #endif
