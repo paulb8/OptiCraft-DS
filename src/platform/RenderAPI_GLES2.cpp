@@ -193,7 +193,11 @@ void applyShaderState()
     setUniform1i("uColorMaterial", g_state.colorMaterial ? 1 : 0);
     setUniform1i("uColorMaterialMode", static_cast<int>(g_state.colorMaterialMode));
     float ambient[4];
-    for (int i = 0; i < 4; ++i) ambient[i] = std::min(1.0f, g_state.modelAmbient[i] + g_state.lightAmbient[i]);
+    // Fixed-function lighting accumulates global and per-light ambient terms
+    // before the material multiply; clamping here would darken colored
+    // materials whenever the combined ambient contribution exceeds one.
+    for (int i = 0; i < 4; ++i)
+        ambient[i] = g_state.modelAmbient[i] + g_state.lightAmbient[i];
     setUniform4f("uLightAmbient", ambient);
     setUniform4f("uLightDiffuse", g_state.lightDiffuse);
     setUniform4f("uLightPosition", g_state.lightPosition);
@@ -458,7 +462,9 @@ void renderDepthFunc(RenderCompare function) { glDepthFunc(compareValue(function
 void renderAlphaFunc(RenderCompare function, float reference)
 {
     g_state.alphaFunction = function;
-    g_state.alphaReference = reference;
+    // OpenGL clamps the alpha-test reference to [0, 1]. Match that behavior
+    // in the shader path rather than comparing against an out-of-range value.
+    g_state.alphaReference = std::max(0.0f, std::min(1.0f, reference));
 }
 void renderCullFace(RenderFace face)
 {
