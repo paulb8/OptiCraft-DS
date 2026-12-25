@@ -1,0 +1,26 @@
+name: Raspberry Pi 1 build check
+
+on:
+  push:
+    branches: [pi-gles2-graphics]
+  pull_request:
+  workflow_dispatch: {}
+
+jobs:
+  pi1-linux-build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux, SDL and GLES build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build build-essential pkg-config \
+            libegl1-mesa-dev libgles2-mesa-dev libasound2-dev libpulse-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev \
+            libxinerama-dev libxss-dev libwayland-dev libxkbcommon-dev \
+            libdrm-dev libgbm-dev libudev-dev libdbus-1-dev libibus-1.0-dev \
+            libusb-1.0-0-dev
+      - name: Configure Raspberry Pi GLES2 target
+        run: cmake -S . -B build/pi1 -G Ninja -DPLATFORM=PI -DCMAKE_BUILD_TYPE=Release
+      - name: Compile full Raspberry Pi target
+        run: cmake --build build/pi1 --parallel 2
