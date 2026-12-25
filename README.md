@@ -135,9 +135,9 @@ for the legacy VideoCore stack install the package that provides `bcm_host`
 (often `libraspberrypi-dev`):
 
 ```sh
-sudo apt install build-essential cmake libsdl2-net-dev
+sudo apt install build-essential cmake libsdl2-net-dev libasound2-dev
 # Choose one EGL/GLES2 provider:
-sudo apt install libegl1-mesa-dev libgles2-mesa-dev   # Mesa
+sudo apt install libegl1-mesa-dev libgles2-mesa-dev libdrm-dev libgbm-dev   # Mesa
 # Or, for the legacy VideoCore driver:
 sudo apt install libraspberrypi-dev
 
