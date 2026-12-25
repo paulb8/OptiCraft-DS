@@ -14,11 +14,25 @@ jobs:
       - name: Install GLES2 headers
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgles2-mesa-dev
+          sudo apt-get install -y libgles2-mesa-dev libsdl2-dev
       - name: Compile GLES2 backend foundations
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror -Isrc -c src/platform/GLES2Shader.cpp -o /tmp/gles2-shader.o
           c++ -std=c++17 -Wall -Wextra -Werror -Isrc -c src/platform/GLES2Mesh.cpp -o /tmp/gles2-mesh.o
+      - name: Compile Pi renderer integration
+        run: |
+          c++ -std=c++17 -Wall -Wextra -DPI_PLATFORM=1 -DMC_LINUX \
+            -Isrc -Isrc/pc -Isrc/pi -Iexternal/stb -Iexternal/miniaudio \
+            -Iexternal/zlib/contrib/minizip -I/usr/include/SDL2 \
+            -c src/platform/RenderAPI_GLES2.cpp -o /tmp/pi-render-api.o
+          c++ -std=c++17 -Wall -Wextra -DPI_PLATFORM=1 -DMC_LINUX \
+            -Isrc -Isrc/pc -Isrc/pi -Iexternal/stb -Iexternal/miniaudio \
+            -Iexternal/zlib/contrib/minizip -I/usr/include/SDL2 \
+            -c src/pi/minecraft/WorldRendererPi.cpp -o /tmp/pi-world-renderer.o
+          c++ -std=c++17 -Wall -Wextra -DPI_PLATFORM=1 -DMC_LINUX \
+            -Isrc -Isrc/pc -Isrc/pi -Iexternal/stb -Iexternal/miniaudio \
+            -Iexternal/zlib/contrib/minizip -I/usr/include/SDL2 \
+            -c src/pi/minecraft/RenderListPi.cpp -o /tmp/pi-render-list.o
       - name: Build GLES2 mesh conversion tests
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror -Isrc \
