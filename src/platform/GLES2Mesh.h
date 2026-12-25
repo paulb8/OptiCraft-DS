@@ -1,6 +1,6 @@
 #pragma once
 
-#include <SDL_opengles2.h>
+#include <GLES2/gl2.h>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
