@@ -69,6 +69,7 @@ bool GLES2Mesh::buildFromInterleaved(const RenderInterleavedMesh& source, std::s
     {
         const unsigned char* raw = base + i * static_cast<std::size_t>(source.stride);
         Vertex vertex{};
+        vertex.normal[2] = 1.0f;
         if (source.positionShort)
         {
             for (int axis = 0; axis < 3; ++axis)
