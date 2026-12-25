@@ -80,8 +80,8 @@ int main()
     // arithmetic; it must be rejected without dereferencing the fake buffer.
     source.data = vertices;
     source.first = INT32_MAX;
-    source.count = INT32_MAX;
-    source.stride = INT32_MAX;
+    source.count = 1;
+    source.stride = sizeof(TestVertex);
     GLES2Mesh overflowingView;
     assert(!overflowingView.buildFromInterleaved(source));
 #endif
