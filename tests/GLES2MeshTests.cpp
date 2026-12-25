@@ -74,5 +74,16 @@ int main()
     source.primitive = RenderPrimitive::Quads;
     GLES2Mesh tooSmall;
     assert(!tooSmall.buildFromInterleaved(source, 1));
+
+#if SIZE_MAX <= UINT32_MAX
+    // This view would wrap the byte offset on 32-bit targets before pointer
+    // arithmetic; it must be rejected without dereferencing the fake buffer.
+    source.data = vertices;
+    source.first = INT32_MAX;
+    source.count = INT32_MAX;
+    source.stride = INT32_MAX;
+    GLES2Mesh overflowingView;
+    assert(!overflowingView.buildFromInterleaved(source));
+#endif
     return 0;
 }
