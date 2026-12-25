@@ -115,10 +115,60 @@ void setUniformMatrix(const char* name, const float* value)
     if (location >= 0) glUniformMatrix4fv(location, 1, GL_FALSE, value);
 }
 
+void setUniformMatrix3(const char* name, const float* value)
+{
+    const GLint location = g_shader.uniform(name);
+    if (location >= 0) glUniformMatrix3fv(location, 1, GL_FALSE, value);
+}
+
+// Fixed-function OpenGL transforms normals with the inverse-transpose of the
+// model-view 3x3. Using model-view directly gives incorrect lighting whenever
+// a model is scaled non-uniformly.
+void makeNormalMatrix(float out[9])
+{
+    const float* m = g_matrices.modelView();
+    const float a00 = m[0], a01 = m[4], a02 = m[8];
+    const float a10 = m[1], a11 = m[5], a12 = m[9];
+    const float a20 = m[2], a21 = m[6], a22 = m[10];
+
+    const float c00 = a11*a22 - a12*a21;
+    const float c01 = a12*a20 - a10*a22;
+    const float c02 = a10*a21 - a11*a20;
+    const float c10 = a02*a21 - a01*a22;
+    const float c11 = a00*a22 - a02*a20;
+    const float c12 = a01*a20 - a00*a21;
+    const float c20 = a01*a12 - a02*a11;
+    const float c21 = a02*a10 - a00*a12;
+    const float c22 = a00*a11 - a01*a10;
+    const float determinant = a00*c00 + a01*c01 + a02*c02;
+
+    if (determinant > -1.0e-8f && determinant < 1.0e-8f)
+    {
+        out[0] = out[4] = out[8] = 1.0f;
+        out[1] = out[2] = out[3] = out[5] = out[6] = out[7] = 0.0f;
+        return;
+    }
+
+    const float inverseDeterminant = 1.0f / determinant;
+    // Cofactor matrix, stored column-major for glUniformMatrix3fv.
+    out[0] = c00 * inverseDeterminant;
+    out[1] = c10 * inverseDeterminant;
+    out[2] = c20 * inverseDeterminant;
+    out[3] = c01 * inverseDeterminant;
+    out[4] = c11 * inverseDeterminant;
+    out[5] = c21 * inverseDeterminant;
+    out[6] = c02 * inverseDeterminant;
+    out[7] = c12 * inverseDeterminant;
+    out[8] = c22 * inverseDeterminant;
+}
+
 void applyShaderState()
 {
     g_shader.use();
     setUniformMatrix("uModelView", g_matrices.modelView());
+    float normalTransform[9];
+    makeNormalMatrix(normalTransform);
+    setUniformMatrix3("uNormalMatrix", normalTransform);
     setUniformMatrix("uProjection", g_matrices.projection());
     setUniformMatrix("uTextureMatrix0", g_matrices.texture(0));
     setUniformMatrix("uTextureMatrix1", g_matrices.texture(1));
