@@ -23,7 +23,17 @@ add_subdirectory(${CMAKE_SOURCE_DIR}/external/SDL2 EXCLUDE_FROM_ALL)
 add_subdirectory(${CMAKE_SOURCE_DIR}/external/zlib EXCLUDE_FROM_ALL)
 
 find_path(SDL2_NET_INCLUDE_DIR SDL_net.h PATH_SUFFIXES SDL2 REQUIRED)
-find_library(SDL2_NET_LIBRARY NAMES SDL2_net REQUIRED)
+# Prefer the static SDL_net archive so it resolves against the same bundled
+# static SDL2 instance as the game, rather than loading a second shared SDL2.
+set(_PI_SAVED_LIBRARY_SUFFIXES "${CMAKE_FIND_LIBRARY_SUFFIXES}")
+set(CMAKE_FIND_LIBRARY_SUFFIXES .a)
+find_library(SDL2_NET_STATIC_LIBRARY NAMES SDL2_net)
+set(CMAKE_FIND_LIBRARY_SUFFIXES "${_PI_SAVED_LIBRARY_SUFFIXES}")
+if(SDL2_NET_STATIC_LIBRARY)
+    set(SDL2_NET_LIBRARY "${SDL2_NET_STATIC_LIBRARY}")
+else()
+    find_library(SDL2_NET_LIBRARY NAMES SDL2_net REQUIRED)
+endif()
 
 find_package(Threads REQUIRED)
 find_library(PI_EGL_LIBRARY NAMES EGL brcmEGL REQUIRED)
