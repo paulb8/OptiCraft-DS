@@ -20,7 +20,7 @@ public:
     };
 
     static constexpr std::size_t kMaxVertices = 65535;
-    static constexpr std::size_t kDefaultMaxBytes = 2u * 1024u * 1024u;
+    static constexpr std::size_t kDefaultMaxBytes = 512u * 1024u;
 
     GLES2Mesh() = default;
     ~GLES2Mesh();
