@@ -21,17 +21,28 @@ void renderStaticMeshDestroy(RenderStaticMesh& mesh)
 
 bool renderStaticMeshCompile(RenderStaticMesh& mesh, const RenderInterleavedMesh& source)
 {
-    mesh.persistentReady = false;
-    mesh.captured.clear();
-
 #if PLATFORM_PERSISTENT_RENDER_MESH
-    if (mesh.persistentHandle > 0 && renderCompilePersistentMesh(mesh.persistentHandle, source))
+    if (mesh.persistentHandle > 0)
     {
-        mesh.persistentReady = true;
-        return true;
+        // Keep the last published GPU mesh alive if a replacement cannot fit
+        // the Pi's aggregate VBO budget. CPU-copy fallback would quietly turn
+        // a bounded GPU cache into an unbounded per-section RAM cache.
+        if (renderCompilePersistentMesh(mesh.persistentHandle, source))
+        {
+            mesh.persistentReady = true;
+            mesh.captured.clear();
+            return true;
+        }
+#if PLATFORM_PI
+        return false;
+#else
+        mesh.persistentReady = false;
+#endif
     }
 #endif
 
+    mesh.persistentReady = false;
+    mesh.captured.clear();
     return renderCaptureInterleaved(source, mesh.captured, false);
 }
 
