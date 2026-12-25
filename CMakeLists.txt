@@ -47,6 +47,13 @@ if(NINTENDO_WII OR (DEFINED PLATFORM AND PLATFORM STREQUAL "WII"))
     return()
 endif()
 
+# Raspberry Pi 1 / ARMv6 Linux build. Uses SDL2 + OpenGL ES 2 and bypasses
+# the desktop glad/OpenGL configuration.
+if(PI_PLATFORM OR (DEFINED PLATFORM AND PLATFORM STREQUAL "PI"))
+    include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/pi1.cmake)
+    return()
+endif()
+
 enable_testing()
 
 function(opticraft_add_optional_test target test_source)
