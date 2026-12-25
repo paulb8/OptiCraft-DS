@@ -68,11 +68,9 @@ function(mcbeta_select_platform_backends list_var platform render_backend sound_
     # GLES2 implementation units are selected only by the Pi target. The common
     # source glob sees every platform facade, so keep GLES2 GL calls out of
     # desktop/console links until a GLES2 backend is explicitly selected.
-    mcbeta_exclude_sources(${list_var}
-        "[/\\\\]platform[/\\\\]GLES2Mesh\\\\.cpp$")
     if(NOT "${render_backend}" STREQUAL "GLES2")
         mcbeta_exclude_sources(${list_var}
-            "[/\\\\]platform[/\\\\]GLES2Shader\\\\.cpp$")
+            "[/\\\\]platform[/\\\\]GLES2(Mesh|Shader)\\\\.cpp$")
     endif()
     mcbeta_select_backend(${list_var} platform RenderAPI ${render_backend}
         "[/\\\\]platform[/\\\\]RenderAPI_(PC|GL|GLES2|GX_WII|GS_PS2)\\.cpp$")
