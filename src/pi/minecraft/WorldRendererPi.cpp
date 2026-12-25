@@ -52,6 +52,7 @@ void WorldRenderer::piResetBuildState()
     piBuildHasPass1 = false;
     piBuildChunkLit = false;
     piBuildDirtyDuringBuild = false;
+    piBuildTruncated = false;
     piStepDidWork = false;
     piBuildTileEntityRenderers.clear();
     for (int_t pass = 0; pass < 2; ++pass)
