@@ -78,8 +78,6 @@ mcbeta_exclude_sources(PI_SOURCES "[/\\]pc[/\\]minecraft[/\\]RenderList\\.cpp$")
 list(APPEND PI_SOURCES
     "${CMAKE_SOURCE_DIR}/src/pi/minecraft/RenderListPi.cpp"
     "${CMAKE_SOURCE_DIR}/src/pi/minecraft/WorldRendererPi.cpp"
-    "${CMAKE_SOURCE_DIR}/external/zlib/contrib/minizip/ioapi.c"
-    "${CMAKE_SOURCE_DIR}/external/zlib/contrib/minizip/unzip.c"
 )
 
 file(GLOB_RECURSE PI_HEADERS CONFIGURE_DEPENDS
@@ -128,7 +126,6 @@ target_include_directories(OptiCraft PRIVATE
     "${CMAKE_SOURCE_DIR}/src/pi"
     "${CMAKE_SOURCE_DIR}/external/stb"
     "${CMAKE_SOURCE_DIR}/external/miniaudio"
-    "${CMAKE_SOURCE_DIR}/external/zlib/contrib/minizip"
     "${SDL2_NET_INCLUDE_DIR}"
     "${PI_GLES2_INCLUDE_DIR}"
     "${PI_LIBZIP_INCLUDE_DIR}"
