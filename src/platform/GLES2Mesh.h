@@ -16,12 +16,12 @@ public:
         float position[3];
         float texCoord[2];
         std::uint8_t color[4];
-        float normal[3];
-        float brightness[2];
+        std::int8_t normal[3];
+        std::int16_t brightness[2];
     };
 
     static constexpr std::size_t kMaxVertices = 65535;
-    static constexpr std::size_t kDefaultMaxBytes = 512u * 1024u;
+    static constexpr std::size_t kDefaultMaxBytes = 640u * 1024u;
 
     GLES2Mesh() = default;
     ~GLES2Mesh();
