@@ -22,19 +22,23 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Linux, SDL and GLES build dependencies
         run: |
+          sudo dpkg --add-architecture armhf
           sudo apt-get update
           sudo apt-get install -y cmake ninja-build build-essential pkg-config \
-            libegl1-mesa-dev libgles2-mesa-dev libsdl2-net-dev libzip-dev libasound2-dev libpulse-dev \
-            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev \
-            libxinerama-dev libxss-dev libwayland-dev libxkbcommon-dev \
-            libdrm-dev libgbm-dev libudev-dev libdbus-1-dev libibus-1.0-dev \
-            libusb-1.0-0-dev g++-arm-linux-gnueabihf qemu-user
+            libegl1-mesa-dev:armhf libgles2-mesa-dev:armhf libsdl2-net-dev:armhf libzip-dev:armhf \
+            libasound2-dev:armhf libpulse-dev:armhf libx11-dev:armhf libxext-dev:armhf \
+            libxrandr-dev:armhf libxcursor-dev:armhf libxi-dev:armhf libxinerama-dev:armhf \
+            libxss-dev:armhf libwayland-dev:armhf libxkbcommon-dev:armhf libdrm-dev:armhf \
+            libgbm-dev:armhf libudev-dev:armhf libdbus-1-dev:armhf libibus-1.0-dev:armhf \
+            libusb-1.0-0-dev:armhf g++-arm-linux-gnueabihf qemu-user
       - name: Configure Raspberry Pi GLES2 target
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set +e
-          cmake -S . -B build/pi1 -G Ninja -DPLATFORM=PI -DCMAKE_BUILD_TYPE=Release 2>&1 | tee /tmp/pi1-cmake.log
+          cmake -S . -B build/pi1 -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE=cmake/pi1_toolchain.cmake \
+            -DPI_SYSROOT=/ -DPLATFORM=PI -DCMAKE_BUILD_TYPE=Release 2>&1 | tee /tmp/pi1-cmake.log
           result=${PIPESTATUS[0]}
           if [ "$result" -ne 0 ]; then
             error=$(grep -E "CMake Error|Could NOT find|not found|Error:" /tmp/pi1-cmake.log | tail -n 1 | cut -c1-120)
@@ -91,5 +95,9 @@ jobs:
           file /tmp/armv6-qemu-smoke
       - name: Run ARMv6 executable in QEMU
         run: qemu-arm -L /usr/arm-linux-gnueabihf /tmp/armv6-qemu-smoke
-      - name: Compile full Raspberry Pi target
-        run: cmake --build build/pi1 --parallel 2
+      - name: Compile full Raspberry Pi target (ARMv6 hard-float)
+        run: |
+          cmake --build build/pi1 --parallel 2
+          file bin/pi1/OptiCraft
+          readelf -h bin/pi1/OptiCraft | grep -E 'Class:|Machine:'
+          readelf -A bin/pi1/OptiCraft | grep -E 'Tag_CPU_arch:|Tag_ABI_VFP_args:'
