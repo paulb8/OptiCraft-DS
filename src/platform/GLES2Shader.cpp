@@ -1,6 +1,7 @@
 #include "platform/GLES2Shader.h"
 
 #include <cstdio>
+#include <cstddef>
 #include <cstring>
 
 namespace
@@ -142,6 +143,7 @@ const char* const Vertex =
     "uniform bool uUseColor;\n"
     "uniform bool uUseBrightness;\n"
     "uniform bool uLighting;\n"
+    "uniform bool uFogRadial;\n"
     "uniform vec4 uLightAmbient;\n"
     "uniform vec4 uLightDiffuse;\n"
     "varying vec2 vTexCoord;\n"
@@ -155,7 +157,7 @@ const char* const Vertex =
     "  vTexCoord = uv.xy;\n"
     "  vBrightness = (uTextureMatrix1 * vec4(aBrightness, 0.0, 1.0)).xy;\n"
     "  vec4 base = uUseColor ? aColor : vec4(1.0);\n"
-    "  float diffuse = max(dot(normalize(mat3(uModelView) * aNormal), vec3(0.0, 0.0, 1.0)), 0.0);\n"
+    "  float diffuse = max(dot(normalize(mat3(uModelView) * (aNormal + vec3(0.00001))), vec3(0.0, 0.0, 1.0)), 0.0);\n"
     "  vColor = uLighting ? base * (uLightAmbient + uLightDiffuse * diffuse) : base;\n"
     "  vFogDistance = uFogRadial ? length(eye.xyz) : abs(eye.z);\n"
     "  if (!uUseBrightness) vBrightness = vec2(1.0);\n"
