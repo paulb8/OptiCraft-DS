@@ -127,3 +127,10 @@ jobs:
           file bin/pi1/OptiCraft
           readelf -h bin/pi1/OptiCraft | grep -E 'Class:|Machine:'
           readelf -A bin/pi1/OptiCraft | grep -E 'Tag_CPU_arch:|Tag_ABI_VFP_args:'
+      - name: Upload ARMv6 hard-float executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: opticraft-pi1-armv6
+          path: bin/pi1/OptiCraft
+          if-no-files-found: error
+          retention-days: 14
