@@ -144,7 +144,7 @@ void applyShaderState()
     setUniform4f("uFogColor", g_state.fogColor);
     setUniform1i("uLighting", (g_state.lighting && g_state.light0Enabled) ? 1 : 0);
     float ambient[4];
-    for (int i = 0; i < 4; ++i) ambient[i] = g_state.modelAmbient[i] * g_state.lightAmbient[i];
+    for (int i = 0; i < 4; ++i) ambient[i] = std::min(1.0f, g_state.modelAmbient[i] + g_state.lightAmbient[i]);
     setUniform4f("uLightAmbient", ambient);
     setUniform4f("uLightDiffuse", g_state.lightDiffuse);
     setUniform4f("uLightPosition", g_state.lightPosition);
@@ -328,7 +328,6 @@ void renderDisable(RenderCapability capability)
         case RenderCapability::ColorMaterial:
         case RenderCapability::Normalize:
         case RenderCapability::RescaleNormal:
-        case RenderCapability::Light0:
         case RenderCapability::Light1: break;
         case RenderCapability::CullFace: glDisable(GL_CULL_FACE); break;
         case RenderCapability::Blend: glDisable(GL_BLEND); break;
