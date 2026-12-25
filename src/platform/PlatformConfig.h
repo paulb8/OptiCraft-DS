@@ -79,7 +79,7 @@
 // "PLATFORM_PS2 || PLATFORM_DSI" block in PlatformGameTuning.h, so no new
 // tuning file is needed here.
 #ifndef PLATFORM_THROTTLE_ENTITY_AI
-#  define PLATFORM_THROTTLE_ENTITY_AI (PLATFORM_PS2 || PLATFORM_WII || PLATFORM_PC_LEGACY || PLATFORM_DSI)
+#  define PLATFORM_THROTTLE_ENTITY_AI (PLATFORM_PS2 || PLATFORM_WII || PLATFORM_PC_LEGACY || PLATFORM_DSI || PLATFORM_PI)
 #endif
 
 // How many ticks EntitySenses::clearSensingCache() keeps its canSee() results
