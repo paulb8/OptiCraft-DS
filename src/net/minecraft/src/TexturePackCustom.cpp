@@ -71,7 +71,12 @@ TexturePackCustom::TexturePackCustom(const std::string &file) :
     texturePackFileName = file;
 }
 
-TexturePackCustom::~TexturePackCustom() = default;
+TexturePackCustom::~TexturePackCustom()
+{
+    // The pack may still be selected when Minecraft tears down. Do not leave
+    // a libzip archive open past the owning TexturePackCustom instance.
+    closeTexturePackFile();
+}
 
 std::string TexturePackCustom::truncateString(const std::string &s)
 {
