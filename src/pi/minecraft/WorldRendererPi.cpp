@@ -10,6 +10,7 @@
 #include "net/minecraft/src/WorldRenderer.h"
 #include "java/Arithmetic.h"
 #include "platform/RenderAPI.h"
+#include "platform/RenderTerrainStaging.h"
 #include "platform/PlatformTuning.h"
 #include "platform/PlatformCompat.h"
 #include "net/minecraft/src/World.h"
@@ -45,6 +46,11 @@ void WorldRenderer::updateRenderer()
 
 void WorldRenderer::piResetBuildState(bool recreateStaging)
 {
+    if (piBuildStagingSlot != RENDER_TERRAIN_STAGING_INVALID_SLOT)
+    {
+        renderTerrainStagingRelease(piBuildStagingSlot);
+        piBuildStagingSlot = RENDER_TERRAIN_STAGING_INVALID_SLOT;
+    }
     piBuildActive = false;
     piBuildSourceAvailability = 0u;
     piBuildSourceAvailabilityValid = false;
@@ -138,6 +144,9 @@ bool WorldRenderer::piBuildRendererStep(int_t blockBudget)
     if (!piBuildActive)
     {
         piResetBuildState();
+        piBuildStagingSlot = renderTerrainStagingAcquire();
+        if (piBuildStagingSlot == RENDER_TERRAIN_STAGING_INVALID_SLOT)
+            return false;
         for (int_t pass = 0; pass < 2; ++pass)
             if (piStagingMesh[pass].persistentHandle == 0)
                 renderStaticMeshCreate(piStagingMesh[pass]);
