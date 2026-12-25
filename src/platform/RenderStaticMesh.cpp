@@ -36,11 +36,13 @@ bool renderStaticMeshCompile(RenderStaticMesh& mesh, const RenderInterleavedMesh
         mesh.persistentReady = false;
         if (!allowCpuFallback)
             return false;
+#if PLATFORM_PI
         // A small non-terrain cache may use the bounded CPU fallback. Release
         // its failed GPU allocation first so it cannot strand the shared Pi
         // VBO budget while the captured copy is active.
         renderDestroyPersistentMesh(mesh.persistentHandle);
         mesh.persistentHandle = renderCreatePersistentMesh();
+#endif
     }
 #endif
 
