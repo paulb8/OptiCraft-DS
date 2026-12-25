@@ -34,6 +34,43 @@ def extract_shader(name: str) -> str:
 vertex = extract_shader("Vertex")
 fragment = extract_shader("Fragment")
 
+
+def require_shader_contract(description: str, shader: str, fragments: tuple[str, ...]) -> None:
+    missing = [fragment for fragment in fragments if fragment not in shader]
+    if missing:
+        raise SystemExit(
+            f"{description} shader contract failed; missing: " + ", ".join(repr(x) for x in missing)
+        )
+
+
+# Catch regressions that a successful GLSL compile cannot detect: the renderer
+# and shader must agree on the legacy color-material mode values and uniforms.
+require_shader_contract(
+    "Vertex",
+    vertex,
+    (
+        "uniform bool uColorMaterial;",
+        "uniform int uColorMaterialMode;",
+        "vec4 materialAmbient = uColorMaterial ? base : vec4(1.0);",
+        "uColorMaterialMode == 0",
+        "uColorMaterial ? base : vec4(1.0)",
+        "materialAmbient * uLightAmbient + materialDiffuse * uLightDiffuse * diffuse",
+    ),
+)
+require_shader_contract(
+    "Fragment",
+    fragment,
+    (
+        "uniform bool uAlphaTest;",
+        "uniform bool uFogEnabled;",
+        "uniform sampler2D uLightmap;",
+        "if (reject) discard;",
+        "color = mix(uFogColor, color, clamp(fog, 0.0, 1.0));",
+    ),
+)
+if "flat " in vertex or "layout(" in vertex or "gl_FragData" in fragment:
+    raise SystemExit("Shader uses syntax unavailable in GLSL ES 1.00")
+
 with tempfile.TemporaryDirectory(prefix="opticraft-gles2-") as temp_dir:
     temp = pathlib.Path(temp_dir)
     vertex_path = temp / "terrain.vert"
