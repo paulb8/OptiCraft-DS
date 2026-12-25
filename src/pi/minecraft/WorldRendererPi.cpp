@@ -376,6 +376,9 @@ bool WorldRenderer::drawCapturedTerrain(int_t pass)
         !isInitialized || _skipRenderPass[pass])
         return false;
 
+    constexpr int kTextureUnit0 = 0x84C0; // GL_TEXTURE0
+    renderSetActiveTextureUnit(kTextureUnit0);
+    renderBindTexture(ConnectedTextures::getTerrainTextureId());
     renderPushMatrix();
     renderTranslate(static_cast<float>(posXClip),
         static_cast<float>(posYClip), static_cast<float>(posZClip));
