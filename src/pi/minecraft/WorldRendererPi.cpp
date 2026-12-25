@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <vector>
 
+#include "java/Arithmetic.h"
 #include "net/minecraft/src/Block.h"
 #include "net/minecraft/src/Chunk.h"
 #include "net/minecraft/src/ChunkCache.h"
@@ -80,11 +81,15 @@ void WorldRenderer::updateRenderer()
     RenderBlocks renderblocks(&chunkcache);
     Tessellator* tessellator = &Tessellator::instance;
 
-    for (int_t pass = 0; pass < 2; )
+    for (int_t pass = 0; pass < 2; ++pass)
     {
         renderStaticMeshDestroy(piStagingMesh[pass]);
         renderStaticMeshCreate(piStagingMesh[pass]);
+        _skipRenderPass[pass] = true;
+    }
 
+    for (int_t pass = 0; pass < 2; )
+    {
         bool hasOtherPass = false;
         bool drewAnything = false;
         tessellator->startDrawingQuads();
