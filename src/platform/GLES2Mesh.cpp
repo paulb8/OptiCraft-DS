@@ -32,7 +32,8 @@ void GLES2Mesh::moveFrom(GLES2Mesh& other) noexcept
 
 bool GLES2Mesh::addVertex(const Vertex& vertex)
 {
-    if (uploaded() || vertices_.size() >= kMaxVertices)
+    if (uploaded() || vertices_.size() >= kMaxVertices ||
+        cpuBytes() > kDefaultMaxBytes - sizeof(Vertex))
         return false;
     vertices_.push_back(vertex);
     return true;
@@ -42,7 +43,8 @@ bool GLES2Mesh::addTriangle(std::uint16_t a, std::uint16_t b, std::uint16_t c)
 {
     if (uploaded() || a >= vertices_.size() || b >= vertices_.size() || c >= vertices_.size())
         return false;
-    if (indices_.size() > static_cast<std::size_t>(std::numeric_limits<GLsizei>::max()) - 3u)
+    if (indices_.size() > static_cast<std::size_t>(std::numeric_limits<GLsizei>::max()) - 3u ||
+        cpuBytes() > kDefaultMaxBytes - 3u * sizeof(std::uint16_t))
         return false;
     indices_.push_back(a);
     indices_.push_back(b);
@@ -52,7 +54,8 @@ bool GLES2Mesh::addTriangle(std::uint16_t a, std::uint16_t b, std::uint16_t c)
 
 bool GLES2Mesh::addQuad(std::uint16_t a, std::uint16_t b, std::uint16_t c, std::uint16_t d)
 {
-    if (indices_.size() > static_cast<std::size_t>(std::numeric_limits<GLsizei>::max()) - 6u)
+    if (indices_.size() > static_cast<std::size_t>(std::numeric_limits<GLsizei>::max()) - 6u ||
+        cpuBytes() > kDefaultMaxBytes - 6u * sizeof(std::uint16_t))
         return false;
     if (a >= vertices_.size() || b >= vertices_.size() || c >= vertices_.size() || d >= vertices_.size())
         return false;
@@ -90,6 +93,8 @@ bool GLES2Mesh::upload(std::size_t maxBytes)
     if (vBytes > maxBytes || iBytes > maxBytes - vBytes)
         return false;
 
+    // Ignore stale errors from unrelated renderer operations.
+    while (glGetError() != GL_NO_ERROR) {}
     GLuint buffers[2] = {0, 0};
     glGenBuffers(2, buffers);
     if (buffers[0] == 0 || buffers[1] == 0)
@@ -124,6 +129,7 @@ bool GLES2Mesh::draw(GLint position, GLint texCoord, GLint color, GLint normal, 
     if (!uploaded() || position < 0)
         return false;
 
+    while (glGetError() != GL_NO_ERROR) {}
     glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer_);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBuffer_);
     const GLsizei stride = static_cast<GLsizei>(sizeof(Vertex));
