@@ -1,5 +1,9 @@
 #pragma once
 
+#ifndef PLATFORM_MESH_STAGING_ALWAYS_RESERVE
+#  define PLATFORM_MESH_STAGING_ALWAYS_RESERVE 0
+#endif
+
 #include "pc/tuning/PcLegacyTuning.h"
 
 // -----------------------------------------------------------------------------
