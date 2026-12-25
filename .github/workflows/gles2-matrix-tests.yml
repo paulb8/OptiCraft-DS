@@ -19,6 +19,13 @@ jobs:
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror -Isrc -c src/platform/GLES2Shader.cpp -o /tmp/gles2-shader.o
           c++ -std=c++17 -Wall -Wextra -Werror -Isrc -c src/platform/GLES2Mesh.cpp -o /tmp/gles2-mesh.o
+      - name: Build GLES2 mesh conversion tests
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror -Isrc \
+            src/platform/GLES2Mesh.cpp tests/GLES2MeshTests.cpp \
+            -lGLESv2 -o /tmp/gles2-mesh-tests
+      - name: Run GLES2 mesh conversion tests
+        run: /tmp/gles2-mesh-tests
       - name: Build matrix compatibility tests
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror -Isrc \
