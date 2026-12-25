@@ -90,9 +90,9 @@ mcbeta_select_platform_backends(PI_SOURCES PC GLES2 PC)
 # Keep the Pi-specific render-distance and backend settings policy.
 mcbeta_exclude_sources(PI_SOURCES "[/\\\\]platform[/\\\\]GameSettingsBackend_PC\\\\.cpp$")
 mcbeta_select_backend(PI_SOURCES platform GameSettingsBackend PI
-    "[/\\\\]platform[/\\\\]GameSettingsBackend_(PC|WII|PS2|PI)\\.cpp$")
+    "[/\\\\]platform[/\\\\]GameSettingsBackend_(PC|WII|PS2|DSI|PI)\\.cpp$")
 mcbeta_select_backend(PI_SOURCES platform ClientPlatformPolicy PI
-    "[/\\\\]platform[/\\\\]ClientPlatformPolicy_(PC|WII|PS2|PI)\\.cpp$")
+    "[/\\\\]platform[/\\\\]ClientPlatformPolicy_(PC|WII|PS2|DSI|PI)\\.cpp$")
 
 add_executable(OptiCraft ${PI_SOURCES} ${PI_HEADERS})
 target_compile_features(OptiCraft PRIVATE cxx_std_17)
