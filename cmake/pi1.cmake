@@ -19,12 +19,14 @@ if(PI_NATIVE_BUILD)
     # Apply the ARM1176/VFP flags to SDL2, zlib and the game, not only the
     # final executable.
     add_compile_options(
+        -marm
         -march=armv6zk
         -mtune=arm1176jzf-s
         -mfpu=vfp
         -mfloat-abi=hard
     )
     add_link_options(
+        -marm
         -march=armv6zk
         -mtune=arm1176jzf-s
         -mfpu=vfp
