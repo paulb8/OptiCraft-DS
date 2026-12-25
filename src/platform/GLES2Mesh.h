@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+#include "platform/RenderAPI.h"
 
 // A bounded, context-owned GLES2 indexed mesh. Indices are 16-bit because
 // GLES2 does not guarantee GL_UNSIGNED_INT element indices on Pi-era GPUs.
@@ -29,6 +30,8 @@ public:
     GLES2Mesh(GLES2Mesh&& other) noexcept;
     GLES2Mesh& operator=(GLES2Mesh&& other) noexcept;
 
+    bool buildFromInterleaved(const RenderInterleavedMesh& source, std::size_t maxBytes = kDefaultMaxBytes);
+    bool buildFromCaptured(const RenderCapturedMesh& source, std::size_t maxBytes = kDefaultMaxBytes);
     bool addVertex(const Vertex& vertex);
     bool addTriangle(std::uint16_t a, std::uint16_t b, std::uint16_t c);
     bool addQuad(std::uint16_t a, std::uint16_t b, std::uint16_t c, std::uint16_t d);
