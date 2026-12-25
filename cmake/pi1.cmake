@@ -59,9 +59,12 @@ else()
 endif()
 
 find_package(Threads REQUIRED)
-find_library(PI_EGL_LIBRARY NAMES brcmEGL EGL REQUIRED)
-find_library(PI_GLES2_LIBRARY NAMES brcmGLESv2 GLESv2 REQUIRED)
-find_library(PI_BCM_HOST_LIBRARY NAMES bcm_host)
+find_library(PI_EGL_LIBRARY NAMES brcmEGL EGL
+    HINTS /opt/vc/lib REQUIRED)
+find_library(PI_GLES2_LIBRARY NAMES brcmGLESv2 GLESv2
+    HINTS /opt/vc/lib REQUIRED)
+find_library(PI_BCM_HOST_LIBRARY NAMES bcm_host
+    HINTS /opt/vc/lib)
 
 mcbeta_collect_platform_sources(PI_SOURCES pc)
 mcbeta_exclude_sources(PI_SOURCES "[/\\]pc[/\\]win32[/\\]")
