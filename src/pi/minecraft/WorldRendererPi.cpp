@@ -43,7 +43,7 @@ void WorldRenderer::updateRenderer()
         piBuildRendererStep(PLATFORM_CHUNK_BUILD_BLOCKS_PER_STEP);
 }
 
-void WorldRenderer::piResetBuildState()
+void WorldRenderer::piResetBuildState(bool recreateStaging)
 {
     piBuildActive = false;
     piBuildSourceAvailability = 0u;
@@ -67,7 +67,8 @@ void WorldRenderer::piResetBuildState()
         piBuildHasBrightness[pass] = false;
         piBuildDrew[pass] = false;
         renderStaticMeshDestroy(piStagingMesh[pass]);
-        renderStaticMeshCreate(piStagingMesh[pass]);
+        if (recreateStaging)
+            renderStaticMeshCreate(piStagingMesh[pass]);
     }
 }
 
