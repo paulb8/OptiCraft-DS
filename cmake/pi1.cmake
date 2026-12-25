@@ -52,6 +52,8 @@ find_path(SDL2_NET_INCLUDE_DIR SDL_net.h PATH_SUFFIXES SDL2 REQUIRED)
 # architecture-qualified lib directory. Supplying it explicitly also makes
 # CMake's rooted searches reliable when PI_SYSROOT is set.
 set(_PI_MULTIARCH_LIBRARY_HINTS
+    "/usr/lib/arm-linux-gnueabihf"
+    "/lib/arm-linux-gnueabihf"
     "/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}"
     "/lib/${CMAKE_LIBRARY_ARCHITECTURE}"
 )
