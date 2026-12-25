@@ -8,13 +8,17 @@
 #include "lwjgl/Keyboard.h"
 
 #include "external/SDLException.h"
+#if PLATFORM_PC
 #include "pc/render/PcRenderBackend.h"
+#endif
 #if defined(MC_WIN32)
 #include "pc/render/d3d9/PcD3D9Context.h"
 #endif
 
 #include "SDL.h"
+#if PLATFORM_PC
 #include <glad/glad.h>
+#endif
 
 namespace lwjgl
 {
