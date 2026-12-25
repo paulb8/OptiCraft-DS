@@ -321,7 +321,7 @@ bool WorldRenderer::piBuildRendererStep(int_t blockBudget)
     {
         std::swap(piLiveMesh[pass], piStagingMesh[pass]);
         piExtraTextureMeshes[pass].swap(piBuildExtraTextureMeshes[pass]);
-        _skipRenderPass[pass] = !(piBuildDrew[pass] ||
+        _skipRenderPass[pass] = !(piBuildVertexCount[pass] > 0 ||
             !piExtraTextureMeshes[pass].empty());
     }
     tileEntityRenderers = piBuildTileEntityRenderers;
