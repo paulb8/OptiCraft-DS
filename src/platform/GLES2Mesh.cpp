@@ -69,7 +69,7 @@ bool GLES2Mesh::buildFromInterleaved(const RenderInterleavedMesh& source, std::s
     {
         const unsigned char* raw = base + i * static_cast<std::size_t>(source.stride);
         Vertex vertex{};
-        vertex.normal[2] = 1.0f;
+        vertex.normal[2] = 127;
         if (source.positionShort)
         {
             for (int axis = 0; axis < 3; ++axis)
@@ -82,7 +82,7 @@ bool GLES2Mesh::buildFromInterleaved(const RenderInterleavedMesh& source, std::s
         }
 
         vertex.color[0] = vertex.color[1] = vertex.color[2] = vertex.color[3] = 255;
-        vertex.brightness[0] = vertex.brightness[1] = 1.0f;
+        vertex.brightness[0] = vertex.brightness[1] = 1;
         if (source.hasTexture)
         {
             vertex.texCoord[0] = readField<float>(raw, source.texCoordOffset);
@@ -93,14 +93,14 @@ bool GLES2Mesh::buildFromInterleaved(const RenderInterleavedMesh& source, std::s
         if (source.hasNormals)
         {
             for (int axis = 0; axis < 3; ++axis)
-                vertex.normal[axis] = static_cast<float>(readField<std::int8_t>(raw, source.normalOffset + axis)) / 127.0f;
+                vertex.normal[axis] = readField<std::int8_t>(raw, source.normalOffset + axis);
         }
         if (source.hasBrightness)
         {
             const std::int16_t u = readField<std::int16_t>(raw, source.brightnessOffset);
             const std::int16_t v = readField<std::int16_t>(raw, source.brightnessOffset + 2);
-            vertex.brightness[0] = static_cast<float>(u);
-            vertex.brightness[1] = static_cast<float>(v);
+            vertex.brightness[0] = u;
+            vertex.brightness[1] = v;
         }
         if (!candidate.addVertex(vertex))
             return false;
