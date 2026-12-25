@@ -358,6 +358,30 @@ private:
 	RenderStaticMesh piLiveMesh[2];
 	RenderStaticMesh piStagingMesh[2];
 	std::vector<TessellatorTextureMesh> piExtraTextureMeshes[2];
+	std::vector<int_t> piBuildRawBuffer[2];
+	std::vector<TessellatorTextureMesh> piBuildExtraTextureMeshes[2];
+	std::vector<TileEntity *> piBuildTileEntityRenderers;
+	int_t piBuildVertexCount[2] = {};
+	bool piBuildHasTexture[2] = {};
+	bool piBuildHasColor[2] = {};
+	bool piBuildHasBrightness[2] = {};
+	bool piBuildDrew[2] = {};
+	bool piBuildActive = false;
+	bool piBuildHasPass1 = false;
+	bool piBuildChunkLit = false;
+	bool piBuildDirtyDuringBuild = false;
+	bool piStepDidWork = false;
+	unsigned int piBuildSourceAvailability = 0u;
+	bool piBuildSourceAvailabilityValid = false;
+	int_t piBuildPass = 0;
+	int_t piBuildCursor = 0;
+
+	void piResetBuildState();
+	bool piBuildRendererStep(int_t blockBudget);
+public:
+	bool drawPiTerrain(int_t pass);
+	void renderPiExtraTerrainMeshes(int_t pass);
+private:
 #endif
 #ifdef DSI_PLATFORM
 	// DSi terrain build state. Incremental like Wii's/PS2's (see
