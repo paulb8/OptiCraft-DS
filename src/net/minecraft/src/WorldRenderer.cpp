@@ -232,6 +232,7 @@ WorldRenderer::~WorldRenderer()
 	renderTerrainCacheDestroy(ps2TerrainCache);
 #endif
 #if PLATFORM_PI
+	piBuildRetryCooldown = 0;
 	piResetBuildState();
 	for (int_t p = 0; p < 2; ++p)
 	{
@@ -665,6 +666,7 @@ void WorldRenderer::markDirty()
 #endif
 #endif
 #if PLATFORM_PI
+	piBuildRetryCooldown = 0;
 	if (piBuildActive)
 		piBuildDirtyDuringBuild = true;
 #endif
