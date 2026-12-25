@@ -165,6 +165,20 @@
         "CMAKE_BUILD_TYPE": "Debug",
         "MC_LOG_LEVEL": "2"
       }
+    },
+    {
+      "name": "pi1-native-release",
+      "displayName": "Raspberry Pi 1 Native Release",
+      "description": "Build directly on 32-bit Raspberry Pi OS using the ARM1176JZF-S hard-float flags.",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/pi1-native-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "PLATFORM": "PI",
+        "PI_NATIVE_BUILD": "ON",
+        "MC_LOG_LEVEL": "0",
+        "PI_BOUNDED_WORLD": "ON"
+      }
     }
   ],
   "buildPresets": [
@@ -239,6 +253,12 @@
       "displayName": "Build Raspberry Pi 1 Debug",
       "configurePreset": "pi1-debug",
       "jobs": 0
+    },
+    {
+      "name": "pi1-native-release",
+      "displayName": "Build Raspberry Pi 1 Native Release",
+      "configurePreset": "pi1-native-release",
+      "jobs": 1
     }
   ]
 }
