@@ -92,7 +92,7 @@ void TexturePackCustom::getTexturePackFolder(Minecraft *minecraft)
     zip_t *zipfile = zip_open(texturePackFile.c_str(), 0, &err);
     if (!zipfile)
     {
-        MC_LOG_ERROR("resources", "Failed to open texture pack: %s\\n", texturePackFile.c_str());
+        MC_LOG_ERROR("resources", "Failed to open texture pack: %s\n", texturePackFile.c_str());
         return;
     }
 
@@ -162,7 +162,7 @@ void TexturePackCustom::loadTexturePack()
     int err = 0;
     texturePackZipFile = zip_open(texturePackFile.c_str(), 0, &err);
     if (texturePackZipFile == nullptr)
-        MC_LOG_ERROR("resources", "Failed to load texture pack: %s\\n", texturePackFile.c_str());
+        MC_LOG_ERROR("resources", "Failed to load texture pack: %s\n", texturePackFile.c_str());
 #endif
 }
 
