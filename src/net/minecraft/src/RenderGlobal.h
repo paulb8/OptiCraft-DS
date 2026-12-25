@@ -192,7 +192,7 @@ private:
 	bool occlusionEnabled = false;
 #endif
 	int_t cloudOffsetX = 0;
-#if defined(PS2_PLATFORM) || defined(WII_PLATFORM) || defined(DSI_PLATFORM)
+#if defined(PS2_PLATFORM) || defined(WII_PLATFORM) || defined(DSI_PLATFORM) || PLATFORM_PI
 	RenderStaticMesh starMesh;
 	RenderStaticMesh skyMesh;
 	RenderStaticMesh skyMesh2;
