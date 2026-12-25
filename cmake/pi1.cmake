@@ -22,8 +22,9 @@ set(ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "Build zlib examples" FORCE)
 add_subdirectory(${CMAKE_SOURCE_DIR}/external/SDL2 EXCLUDE_FROM_ALL)
 add_subdirectory(${CMAKE_SOURCE_DIR}/external/zlib EXCLUDE_FROM_ALL)
 
-find_path(SDL2_NET_INCLUDE_DIR SDL_net.h REQUIRED)
-find_library(SDL2_NET_LIBRARY NAMES SDL2_net REQUIRED)
+set(BUILD_SHARED_LIBS OFF)
+set(SDL2NET_SAMPLES OFF CACHE BOOL "Build SDL_net samples" FORCE)
+add_subdirectory(${CMAKE_SOURCE_DIR}/external/SDL_net EXCLUDE_FROM_ALL)
 
 find_package(Threads REQUIRED)
 find_library(PI_EGL_LIBRARY NAMES EGL brcmEGL REQUIRED)
@@ -83,12 +84,11 @@ target_include_directories(OptiCraft PRIVATE
     "${CMAKE_SOURCE_DIR}/external/stb"
     "${CMAKE_SOURCE_DIR}/external/miniaudio"
     "${CMAKE_SOURCE_DIR}/external/zlib/contrib/minizip"
-    "${SDL2_NET_INCLUDE_DIR}"
 )
 
 target_link_libraries(OptiCraft PRIVATE
     SDL2::SDL2-static
-    ${SDL2_NET_LIBRARY}
+    SDL2_net::SDL2_net-static
     zlibstatic
     ${PI_EGL_LIBRARY}
     ${PI_GLES2_LIBRARY}
