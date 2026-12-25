@@ -367,6 +367,7 @@ private:
 	bool piBuildHasBrightness[2] = {};
 	bool piBuildDrew[2] = {};
 	bool piBuildActive = false;
+	int_t piBuildRetryCooldown = 0;
 	bool piBuildHasPass1 = false;
 	bool piBuildChunkLit = false;
 	bool piBuildDirtyDuringBuild = false;
