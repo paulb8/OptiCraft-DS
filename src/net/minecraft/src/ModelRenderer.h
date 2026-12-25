@@ -54,7 +54,7 @@ private:
     std::string boxName;
     std::vector<ModelBox*> cubeList;
     std::vector<ModelRenderer*> childModels;
-#if PLATFORM_MODEL_IMMEDIATE
+#if PLATFORM_MODEL_IMMEDIATE || PLATFORM_MODEL_PERSISTENT_MESH
     // DSi uses this as its primary cached model path because it has no true
     // persistent-mesh backend. Pi uses it only when the shared GLES2 VBO budget
     // rejects a model part. Box geometry is fixed after compilation; per-entity
