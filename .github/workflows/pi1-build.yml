@@ -28,7 +28,7 @@ jobs:
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev \
             libxinerama-dev libxss-dev libwayland-dev libxkbcommon-dev \
             libdrm-dev libgbm-dev libudev-dev libdbus-1-dev libibus-1.0-dev \
-            libusb-1.0-0-dev g++-arm-linux-gnueabihf
+            libusb-1.0-0-dev g++-arm-linux-gnueabihf qemu-user
       - name: Configure Raspberry Pi GLES2 target
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -78,5 +78,13 @@ jobs:
             output="/tmp/armv6-$(basename "$source" .cpp).o"
             "$CXX" "${FLAGS[@]}" -c "$source" -o "$output"
           done
+      - name: Build ARMv6 runtime smoke executable
+        run: |
+          arm-linux-gnueabihf-g++ -std=c++17 -O2 \
+            -marm -march=armv6zk -mtune=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard \
+            tests/armv6_qemu_smoke.cpp -o /tmp/armv6-qemu-smoke
+          file /tmp/armv6-qemu-smoke
+      - name: Run ARMv6 executable in QEMU
+        run: qemu-arm -L /usr/arm-linux-gnueabihf /tmp/armv6-qemu-smoke
       - name: Compile full Raspberry Pi target
         run: cmake --build build/pi1 --parallel 2
