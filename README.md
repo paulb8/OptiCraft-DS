@@ -128,7 +128,7 @@ The Pi target is experimental. It is configured for the ARM1176JZF-S
 compile checks the Pi-specific source selection, but does not replace testing
 on a real Pi 1 with its EGL/GLES driver.
 
-For a native build on 32-bit Raspberry Pi OS, install CMake 3.21 or newer,
+For a native build on 32-bit hard-float (armhf) Raspberry Pi OS, install CMake 3.21 or newer,
 a C/C++ build toolchain, SDL2_net development files, and an EGL/GLES2 provider.
 For Mesa-based systems install `libegl1-mesa-dev` and `libgles2-mesa-dev`;
 for the legacy VideoCore stack install the package that provides `bcm_host`
