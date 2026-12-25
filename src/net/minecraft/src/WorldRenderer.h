@@ -379,8 +379,6 @@ private:
 	void piResetBuildState();
 	bool piBuildRendererStep(int_t blockBudget);
 public:
-	bool drawPiTerrain(int_t pass);
-	void renderPiExtraTerrainMeshes(int_t pass);
 private:
 #endif
 #ifdef DSI_PLATFORM
