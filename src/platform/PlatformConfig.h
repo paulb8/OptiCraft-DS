@@ -47,6 +47,16 @@
 #  endif
 #endif
 
+// PLATFORM_PI -> Raspberry Pi 1 / ARMv6 Linux target. This is a distinct
+// platform from desktop PC even though it reuses SDL2 for window/input.
+#ifndef PLATFORM_PI
+#  if defined(PI_PLATFORM)
+#    define PLATFORM_PI 1
+#  else
+#    define PLATFORM_PI 0
+#  endif
+#endif
+
 // User-facing hardware calibration features.
 #ifndef PLATFORM_HAS_CONTROLLER_CALIBRATION
 #  define PLATFORM_HAS_CONTROLLER_CALIBRATION (PLATFORM_PS2 || PLATFORM_WII)
@@ -275,7 +285,7 @@
 #endif
 
 #ifndef PLATFORM_PC
-#  if PLATFORM_PS2 || PLATFORM_WII || PLATFORM_DSI
+#  if PLATFORM_PS2 || PLATFORM_WII || PLATFORM_DSI || PLATFORM_PI
 #    define PLATFORM_PC 0
 #  else
 #    define PLATFORM_PC 1
