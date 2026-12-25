@@ -7,7 +7,7 @@ const PlatformGameDefaults& platformGameDefaults()
 {
     static const PlatformGameDefaults defaults = [] {
         PlatformGameDefaults d;
-#if PLATFORM_CONSOLE_LOW || PLATFORM_WII || PLATFORM_PC_LEGACY
+#if PLATFORM_CONSOLE_LOW || PLATFORM_WII || PLATFORM_PC_LEGACY || PLATFORM_PI
         d.usePerformanceProfile = true;
         d.renderDistance = PLATFORM_DEFAULT_RENDER_DISTANCE;
         // Fast graphics reduce terrain vertex count: BlockLeaves reports
@@ -22,6 +22,9 @@ const PlatformGameDefaults& platformGameDefaults()
         d.ambientOcclusion = false;
 #if PLATFORM_PC_LEGACY
         d.particleSetting = 2;
+#elif PLATFORM_PI
+        // Keep particle entity/update load modest on the single-core ARM1176.
+        d.particleSetting = 1;
 #elif PLATFORM_WII
         // Decreased: spawnParticle drops a third of the requests. A block
         // break alone is 4x4x4 EntityFX, each a live entity with its own
