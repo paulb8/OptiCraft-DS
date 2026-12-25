@@ -144,7 +144,13 @@ sudo apt install libraspberrypi-dev
 cmake --preset pi1-native-release
 cmake --build --preset pi1-native-release
 cmake --build build/pi1-native-release --target pi1-data
+./bin/pi1/OptiCraft
 ```
+
+The `pi1-data` target stages files into `bin/pi1/assets` and
+`bin/pi1/resources`, which are the directories the runtime reads beside the
+executable. Keep your own game files in `data/assets` and `data/resources`
+before staging.
 
 The native preset limits the build to one job to reduce memory pressure on the
 Pi 1. It applies the ARM1176JZF-S hard-float compiler flags automatically.
