@@ -166,9 +166,11 @@ void GLES2Mesh::moveFrom(GLES2Mesh& other) noexcept
     vertexBuffer_ = other.vertexBuffer_;
     indexBuffer_ = other.indexBuffer_;
     uploadedIndexCount_ = other.uploadedIndexCount_;
+    uploadedBytes_ = other.uploadedBytes_;
     other.vertexBuffer_ = 0;
     other.indexBuffer_ = 0;
     other.uploadedIndexCount_ = 0;
+    other.uploadedBytes_ = 0;
 }
 
 bool GLES2Mesh::addVertex(const Vertex& vertex)
@@ -221,6 +223,7 @@ void GLES2Mesh::destroyGpu()
     if (indexBuffer_ != 0) glDeleteBuffers(1, &indexBuffer_);
     vertexBuffer_ = indexBuffer_ = 0;
     uploadedIndexCount_ = 0;
+    uploadedBytes_ = 0;
 }
 
 bool GLES2Mesh::upload(std::size_t maxBytes)
@@ -262,6 +265,7 @@ bool GLES2Mesh::upload(std::size_t maxBytes)
     vertexBuffer_ = buffers[0];
     indexBuffer_ = buffers[1];
     uploadedIndexCount_ = static_cast<GLsizei>(indices_.size());
+    uploadedBytes_ = vBytes + iBytes;
     return true;
 }
 
@@ -322,5 +326,5 @@ std::size_t GLES2Mesh::cpuBytes() const
 
 std::size_t GLES2Mesh::gpuBytes() const
 {
-    return uploaded() ? cpuBytes() : 0;
+    return uploadedBytes_;
 }
