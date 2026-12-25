@@ -484,6 +484,7 @@ void renderShadeModel(RenderShadeModel) {}
 void renderClear(unsigned int mask) { glClear(static_cast<GLbitfield>(mask)); }
 void renderFinishGpu() { glFinish(); }
 void renderSubmitFrame() {}
+void renderSetLegacyPresentationGamma(bool) {}
 void renderClearColor(float r, float g, float b, float a) { glClearColor(r, g, b, a); }
 void renderClearDepth(double depth) { glClearDepthf(static_cast<GLfloat>(depth)); }
 void renderPolygonOffset(float factor, float units) { glPolygonOffset(factor, units); }
