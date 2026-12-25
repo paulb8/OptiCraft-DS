@@ -96,6 +96,10 @@ target_include_directories(OptiCraft PRIVATE
     "${SDL2_NET_INCLUDE_DIR}"
 )
 
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9)
+    target_link_libraries(OptiCraft PRIVATE stdc++fs)
+endif()
+
 target_link_libraries(OptiCraft PRIVATE
     ${SDL2_NET_LIBRARY}
     SDL2::SDL2-static
