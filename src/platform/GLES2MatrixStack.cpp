@@ -53,7 +53,7 @@ void Stack::loadIdentity() { identity(active().values[active().top]); }
 bool Stack::push()
 {
     MatrixStack& stack = active();
-    if (mode_ == Mode::Texture || stack.top + 1 >= kDepth)
+    if (stack.top + 1 >= kDepth)
         return false;
     std::memcpy(stack.values[stack.top + 1], stack.values[stack.top], sizeof(Matrix));
     ++stack.top;
@@ -63,7 +63,7 @@ bool Stack::push()
 bool Stack::pop()
 {
     MatrixStack& stack = active();
-    if (mode_ == Mode::Texture || stack.top == 0)
+    if (stack.top == 0)
         return false;
     --stack.top;
     return true;
