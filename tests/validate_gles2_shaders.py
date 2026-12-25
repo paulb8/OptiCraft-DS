@@ -9,6 +9,7 @@ import tempfile
 
 source = pathlib.Path("src/platform/GLES2Shader.cpp").read_text(encoding="utf-8")
 renderer = pathlib.Path("src/platform/RenderAPI_GLES2.cpp").read_text(encoding="utf-8")
+mesh_backend = pathlib.Path("src/platform/GLES2Mesh.cpp").read_text(encoding="utf-8")
 
 
 def extract_shader(name: str) -> str:
@@ -82,6 +83,17 @@ require_shader_contract(
         "case RenderCapability::ColorMaterial: g_state.colorMaterial = true;",
         "case RenderCapability::ColorMaterial: g_state.colorMaterial = false;",
         "g_state.colorMaterialMode = mode;",
+        "g_state.alphaReference = std::max(0.0f, std::min(1.0f, reference));",
+        "first > maxSize / stride || count > maxSize / stride - first",
+        "ambient[i] = g_state.modelAmbient[i] + g_state.lightAmbient[i];",
+    ),
+)
+require_shader_contract(
+    "GLES2 mesh converter",
+    mesh_backend,
+    (
+        "first > maxSize / stride || count > maxSize / stride - first",
+        "count > kMaxVertices || count > maxBytes / sizeof(Vertex)",
     ),
 )
 
