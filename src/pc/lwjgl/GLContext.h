@@ -3,8 +3,12 @@
 #include <string>
 #include <set>
 
+#include "platform/PlatformConfig.h"
+
 #if !defined(PS2_PLATFORM) && !defined(WII_PLATFORM) && !defined(DSI_PLATFORM)
 #include "SDL.h"
+#endif
+#if PLATFORM_PC
 #include "glad/glad.h"
 #endif
 
