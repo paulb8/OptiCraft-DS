@@ -10,6 +10,7 @@ import tempfile
 source = pathlib.Path("src/platform/GLES2Shader.cpp").read_text(encoding="utf-8")
 renderer = pathlib.Path("src/platform/RenderAPI_GLES2.cpp").read_text(encoding="utf-8")
 mesh_backend = pathlib.Path("src/platform/GLES2Mesh.cpp").read_text(encoding="utf-8")
+static_mesh_backend = pathlib.Path("src/platform/RenderStaticMesh.cpp").read_text(encoding="utf-8")
 
 
 def extract_shader(name: str) -> str:
@@ -96,6 +97,8 @@ require_shader_contract(
         "count > kMaxVertices || count > maxBytes / sizeof(Vertex)",
     ),
 )
+if static_mesh_backend.index("if (!allowCpuFallback)") > static_mesh_backend.index("mesh.persistentReady = false;"):
+    raise SystemExit("Failed persistent-mesh replacement must preserve the last ready mesh")
 
 with tempfile.TemporaryDirectory(prefix="opticraft-gles2-") as temp_dir:
     temp = pathlib.Path(temp_dir)
