@@ -279,6 +279,10 @@ public:
 
 	~GLContext()
 	{
+#if PLATFORM_PI
+		// Release GLES2 objects before destroying the EGL context.
+		renderResetResources();
+#endif
 #if defined(MC_WIN32)
 		if (pcRenderBackendIsDirect3D9())
 			pcD3D9Shutdown();
