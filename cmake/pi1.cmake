@@ -33,6 +33,7 @@ find_library(PI_BCM_HOST_LIBRARY NAMES bcm_host)
 
 mcbeta_collect_platform_sources(PI_SOURCES pc)
 mcbeta_exclude_sources(PI_SOURCES "[/\\]pc[/\\]win32[/\\]")
+mcbeta_exclude_sources(PI_SOURCES "[/\\]pc[/\\]render[/\\]")
 mcbeta_exclude_sources(PI_SOURCES "[/\\]pc[/\\]minecraft[/\\]RenderList\\.cpp$")
 list(APPEND PI_SOURCES
     "${CMAKE_SOURCE_DIR}/src/pi/minecraft/RenderListPi.cpp"
