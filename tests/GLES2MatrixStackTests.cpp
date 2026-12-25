@@ -51,9 +51,13 @@ int main()
     assert(near(stack.projection()[14], -20.0f / 9.0f));
 
     stack.setMode(Mode::Texture);
-    assert(!stack.push());
-    assert(!stack.pop());
+    stack.translate(0.25f, 0.5f, 0.0f);
+    assert(stack.push());
+    stack.scale(2.0f, 2.0f, 1.0f);
+    assert(near(stack.texture()[0], 2.0f));
+    assert(stack.pop());
     assert(near(stack.texture()[0], 1.0f));
+    assert(near(stack.texture()[12], 0.25f));
 
     stack.setMode(Mode::ModelView);
     for (std::size_t i = 1; i < Stack::kDepth; ++i) assert(stack.push());
