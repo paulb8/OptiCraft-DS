@@ -59,10 +59,15 @@ bool GLES2Mesh::buildFromInterleaved(const RenderInterleavedMesh& source, std::s
         return false;
 
     const std::size_t count = static_cast<std::size_t>(source.count);
-    if (count > kMaxVertices || count > maxBytes / sizeof(Vertex))
+    const std::size_t first = static_cast<std::size_t>(source.first);
+    const std::size_t stride = static_cast<std::size_t>(source.stride);
+    const std::size_t maxSize = std::numeric_limits<std::size_t>::max();
+    if (count > kMaxVertices || count > maxBytes / sizeof(Vertex) ||
+        first > maxSize / stride || count > maxSize / stride - first)
         return false;
-    const unsigned char* base = static_cast<const unsigned char*>(source.data) +
-        static_cast<std::size_t>(source.first) * static_cast<std::size_t>(source.stride);
+    // The source is an interleaved view, so guard the byte-offset arithmetic
+    // before doing pointer math (particularly important on 32-bit ARM).
+    const unsigned char* base = static_cast<const unsigned char*>(source.data) + first * stride;
 
     GLES2Mesh candidate;
     for (std::size_t i = 0; i < count; ++i)
