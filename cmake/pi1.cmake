@@ -116,6 +116,13 @@ if(PI_BCM_HOST_LIBRARY)
     target_link_libraries(OptiCraft PRIVATE ${PI_BCM_HOST_LIBRARY})
 endif()
 
+# Keep the optional asset staging target usable in a fresh checkout. Users
+# place their own game files into these ignored directories before staging.
+file(MAKE_DIRECTORY
+    "${CMAKE_SOURCE_DIR}/data/assets"
+    "${CMAKE_SOURCE_DIR}/data/resources"
+)
+
 add_custom_target(pi1-data
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${CMAKE_SOURCE_DIR}/data/assets" "${CMAKE_SOURCE_DIR}/bin/pi1/data/assets"
