@@ -22,6 +22,8 @@ struct GLES2State
     bool alphaTest = false;
     bool fog = false;
     bool lighting = false;
+    bool colorMaterial = false;
+    RenderColorMaterialMode colorMaterialMode = RenderColorMaterialMode::AmbientAndDiffuse;
     bool light0Enabled = false;
     bool fogRadial = false;
     RenderCompare alphaFunction = RenderCompare::Greater;
@@ -137,6 +139,8 @@ void applyShaderState()
     setUniform1f("uFogEnd", g_state.fogEnd);
     setUniform4f("uFogColor", g_state.fogColor);
     setUniform1i("uLighting", (g_state.lighting && g_state.light0Enabled) ? 1 : 0);
+    setUniform1i("uColorMaterial", g_state.colorMaterial ? 1 : 0);
+    setUniform1i("uColorMaterialMode", static_cast<int>(g_state.colorMaterialMode));
     float ambient[4];
     for (int i = 0; i < 4; ++i) ambient[i] = std::min(1.0f, g_state.modelAmbient[i] + g_state.lightAmbient[i]);
     setUniform4f("uLightAmbient", ambient);
@@ -301,7 +305,7 @@ void renderEnable(RenderCapability capability)
         case RenderCapability::Fog: g_state.fog = true; break;
         case RenderCapability::Lighting: g_state.lighting = true; break;
         case RenderCapability::Light0: g_state.light0Enabled = true; break;
-        case RenderCapability::ColorMaterial:
+        case RenderCapability::ColorMaterial: g_state.colorMaterial = true; break;
         case RenderCapability::Normalize:
         case RenderCapability::RescaleNormal:
         case RenderCapability::Light1: break;
@@ -321,7 +325,7 @@ void renderDisable(RenderCapability capability)
         case RenderCapability::Fog: g_state.fog = false; break;
         case RenderCapability::Lighting: g_state.lighting = false; break;
         case RenderCapability::Light0: g_state.light0Enabled = false; break;
-        case RenderCapability::ColorMaterial:
+        case RenderCapability::ColorMaterial: g_state.colorMaterial = false; break;
         case RenderCapability::Normalize:
         case RenderCapability::RescaleNormal:
         case RenderCapability::Light1: break;
@@ -475,7 +479,12 @@ void renderLightModelAmbient(const float* values)
 {
     if (values != nullptr) std::memcpy(g_state.modelAmbient, values, sizeof(g_state.modelAmbient));
 }
-void renderColorMaterial(RenderFace, RenderColorMaterialMode) {}
+void renderColorMaterial(RenderFace, RenderColorMaterialMode mode)
+{
+    // GLES2 has one-sided lighting in this compatibility renderer. Preserve
+    // the legacy material mode and apply vertex/current color in the shader.
+    g_state.colorMaterialMode = mode;
+}
 void renderShadeModel(RenderShadeModel) {}
 void renderClear(unsigned int mask) { glClear(static_cast<GLbitfield>(mask)); }
 void renderFinishGpu() { glFinish(); }
