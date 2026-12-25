@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <vector>
 #include <utility>
 
@@ -317,7 +318,27 @@ bool drawMesh(const RenderInterleavedMesh& mesh, GLuint buffer, const void* cpuD
 
 bool captureMesh(const RenderInterleavedMesh& mesh, RenderCapturedMesh& out, bool append)
 {
-    if (mesh.data == nullptr || mesh.stride <= 0 || mesh.count <= 0) return false;
+    if (mesh.data == nullptr || mesh.stride <= 0 || mesh.first < 0 || mesh.count <= 0)
+        return false;
+
+    // Validate all source and destination arithmetic before pointer math or
+    // vector growth. This backend also runs on 32-bit ARM where size_t wraps
+    // much sooner than on desktop.
+    const std::size_t stride = static_cast<std::size_t>(mesh.stride);
+    const std::size_t first = static_cast<std::size_t>(mesh.first);
+    const std::size_t count = static_cast<std::size_t>(mesh.count);
+    const std::size_t maxSize = std::numeric_limits<std::size_t>::max();
+    if (first > maxSize / stride || count > maxSize / stride - first)
+        return false;
+    const std::size_t bytes = count * stride;
+    if (bytes > maxSize - 3u)
+        return false;
+    const std::size_t words = (bytes + 3u) / 4u;
+    const std::size_t oldWords = append ? out.raw.size() : 0u;
+    if (words > out.raw.max_size() - oldWords ||
+        mesh.count > std::numeric_limits<int>::max() - (append ? out.vertexCount : 0))
+        return false;
+
     if (!append) out.clear();
     if (!out.empty() && (out.stride != mesh.stride || out.primitive != mesh.primitive ||
         out.positionShort != mesh.positionShort ||
@@ -334,11 +355,9 @@ bool captureMesh(const RenderInterleavedMesh& mesh, RenderCapturedMesh& out, boo
         out.hasNormals = mesh.hasNormals; out.normalOffset = mesh.normalOffset;
         out.hasBrightness = mesh.hasBrightness; out.brightnessOffset = mesh.brightnessOffset;
     }
-    const unsigned char* src = static_cast<const unsigned char*>(mesh.data) +
-        static_cast<std::size_t>(mesh.first) * mesh.stride;
-    const std::size_t bytes = static_cast<std::size_t>(mesh.count) * mesh.stride;
+    const unsigned char* src = static_cast<const unsigned char*>(mesh.data) + first * stride;
     const std::size_t old = out.raw.size();
-    out.raw.resize(old + (bytes + 3u) / 4u);
+    out.raw.resize(old + words);
     std::memcpy(reinterpret_cast<unsigned char*>(out.raw.data()) + old * 4u, src, bytes);
     out.vertexCount += mesh.count;
     return true;
