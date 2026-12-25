@@ -78,7 +78,8 @@ jobs:
             src/net/minecraft/src/WorldRenderer.cpp \
             src/net/minecraft/src/RenderEndPortal.cpp \
             src/net/minecraft/src/RenderGlobal.cpp \
-            src/net/minecraft/src/World.cpp; do
+            src/net/minecraft/src/World.cpp \
+            src/platform/ScreenshotBackend_PC.cpp; do
             output="/tmp/armv6-$(basename "$source" .cpp).o"
             "$CXX" "${FLAGS[@]}" -c "$source" -o "$output"
           done
