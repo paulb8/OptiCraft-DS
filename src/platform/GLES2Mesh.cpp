@@ -81,7 +81,7 @@ bool GLES2Mesh::buildFromInterleaved(const RenderInterleavedMesh& source, std::s
         }
 
         vertex.color[0] = vertex.color[1] = vertex.color[2] = vertex.color[3] = 255;
-        vertex.brightness[0] = vertex.brightness[1] = 255;
+        vertex.brightness[0] = vertex.brightness[1] = 1.0f;
         if (source.hasTexture)
         {
             vertex.texCoord[0] = readField<float>(raw, source.texCoordOffset);
@@ -98,8 +98,8 @@ bool GLES2Mesh::buildFromInterleaved(const RenderInterleavedMesh& source, std::s
         {
             const std::int16_t u = readField<std::int16_t>(raw, source.brightnessOffset);
             const std::int16_t v = readField<std::int16_t>(raw, source.brightnessOffset + 2);
-            vertex.brightness[0] = static_cast<std::uint8_t>(u < 0 ? 0 : (u > 32767 ? 255 : (u * 255) / 32767));
-            vertex.brightness[1] = static_cast<std::uint8_t>(v < 0 ? 0 : (v > 32767 ? 255 : (v * 255) / 32767));
+            vertex.brightness[0] = static_cast<float>(u);
+            vertex.brightness[1] = static_cast<float>(v);
         }
         if (!candidate.addVertex(vertex))
             return false;
@@ -299,7 +299,7 @@ bool GLES2Mesh::draw(GLint position, GLint texCoord, GLint color, GLint normal, 
     if (brightness >= 0)
     {
         glEnableVertexAttribArray(static_cast<GLuint>(brightness));
-        glVertexAttribPointer(static_cast<GLuint>(brightness), 2, GL_UNSIGNED_BYTE, GL_TRUE, stride,
+        glVertexAttribPointer(static_cast<GLuint>(brightness), 2, GL_FLOAT, GL_FALSE, stride,
             reinterpret_cast<const GLvoid*>(offsetof(Vertex, brightness)));
     }
 
