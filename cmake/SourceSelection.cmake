@@ -68,7 +68,7 @@ function(mcbeta_select_platform_backends list_var platform render_backend sound_
     mcbeta_select_backend(${list_var} platform RenderAPI ${render_backend}
         "[/\\\\]platform[/\\\\]RenderAPI_(PC|GL|GLES2|GX_WII|GS_PS2)\\.cpp$")
     mcbeta_select_backend(${list_var} platform RenderTerrainAPI ${render_backend}
-        "[/\\\\]platform[/\\\\]RenderTerrainAPI_(PC|GL|GX_WII|GS_PS2)\\.cpp$")
+        "[/\\\\]platform[/\\\\]RenderTerrainAPI_(PC|GL|GLES2|GX_WII|GS_PS2)\\.cpp$")
     mcbeta_select_backend(${list_var} platform/audio SoundManager ${sound_backend}
         "[/\\\\]platform[/\\\\]audio[/\\\\]SoundManager_(PC|WII|PS2)\\.cpp$")
     mcbeta_select_backend(${list_var} platform/storage StorageBackend ${platform}
