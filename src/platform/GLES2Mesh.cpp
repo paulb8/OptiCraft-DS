@@ -298,13 +298,13 @@ bool GLES2Mesh::draw(GLint position, GLint texCoord, GLint color, GLint normal, 
     if (normal >= 0)
     {
         glEnableVertexAttribArray(static_cast<GLuint>(normal));
-        glVertexAttribPointer(static_cast<GLuint>(normal), 3, GL_FLOAT, GL_FALSE, stride,
+        glVertexAttribPointer(static_cast<GLuint>(normal), 3, GL_BYTE, GL_TRUE, stride,
             reinterpret_cast<const GLvoid*>(offsetof(Vertex, normal)));
     }
     if (brightness >= 0)
     {
         glEnableVertexAttribArray(static_cast<GLuint>(brightness));
-        glVertexAttribPointer(static_cast<GLuint>(brightness), 2, GL_FLOAT, GL_FALSE, stride,
+        glVertexAttribPointer(static_cast<GLuint>(brightness), 2, GL_SHORT, GL_FALSE, stride,
             reinterpret_cast<const GLvoid*>(offsetof(Vertex, brightness)));
     }
 
