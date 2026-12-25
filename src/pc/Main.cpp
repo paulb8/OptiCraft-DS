@@ -14,7 +14,9 @@
 #include "external/SDLException.h"
 
 #include "lwjgl/GLContext.h"
+#if PLATFORM_PC
 #include "pc/render/PcRenderBackend.h"
+#endif
 
 namespace
 {
@@ -35,6 +37,7 @@ std::string trimUsername(std::string value)
 	return value.substr(first, last - first + 1);
 }
 
+#if PLATFORM_PC
 PcRenderBackendType loadRenderBackendPreference()
 {
 	const std::filesystem::path path =
@@ -76,6 +79,7 @@ int loadOptiFineAaLevel()
 	}
 	return 0;
 }
+#endif
 
 std::string loadUsername()
 {
@@ -101,8 +105,12 @@ int main(int argc, char *argv[])
 {
 	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_TIMER | SDL_INIT_AUDIO) < 0)
 		throw SDLException();
+	#if PLATFORM_PC
 	pcRenderBackendSetRequested(loadRenderBackendPreference());
 	lwjgl::GLContext::setRequestedSamples(loadOptiFineAaLevel());
+	#else
+	lwjgl::GLContext::setRequestedSamples(0);
+	#endif
 	lwjgl::GLContext::instantiate();
 #if PLATFORM_PC_LEGACY
 	Tessellator::convertQuadsToTriangles = !pcRenderBackendIsDirect3D9();
