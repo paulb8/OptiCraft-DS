@@ -1,6 +1,8 @@
 // Raspberry Pi 1 terrain builder. GLES2 has no display lists, so this uses
 // the shared RenderStaticMesh capture/publish path and bounded incremental
 // tessellator batches. Only the main thread touches the GL-backed mesh objects.
+#include "platform/PlatformConfig.h"
+
 #if PLATFORM_PI
 
 #include "platform/StaticLocal.h"
