@@ -18,6 +18,7 @@ public:
     Stack();
 
     void setMode(Mode mode);
+    void setTextureUnit(int unit);
     Mode mode() const;
     void loadIdentity();
     bool push();
@@ -33,6 +34,7 @@ public:
     const float* modelView() const;
     const float* projection() const;
     const float* texture() const;
+    const float* texture(int unit) const;
     std::size_t depth(Mode mode) const;
 
     static void identity(float matrix[16]);
@@ -50,7 +52,8 @@ private:
 
     MatrixStack modelView_;
     MatrixStack projection_;
-    MatrixStack texture_;
+    MatrixStack texture_[2];
+    int textureUnit_ = 0;
     Mode mode_ = Mode::ModelView;
 };
 }
