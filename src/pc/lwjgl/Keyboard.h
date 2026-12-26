@@ -27,6 +27,7 @@ void pushKey(int lwjglKey, bool down);
 void pushChar(int character);
 #else
 void pushEvent(const SDL_Event &e);
+void clearEvents();
 #endif
 
 }
