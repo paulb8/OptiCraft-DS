@@ -74,6 +74,15 @@ class ControllerTests(unittest.TestCase):
         self.assertNotIn(code, self.server.held)
         self.assertIn((self.server.e.EV_KEY, code, 0), self.server.ui.events)
 
+    def test_stale_browser_input_is_released(self):
+        server = self.server
+        code = server.KEYS["w"]
+        server.emit_key(code, 1)
+        server.last_input_activity -= server.INPUT_LEASE_SECONDS + 1
+        self.assertTrue(server.release_if_stale())
+        self.assertNotIn(code, server.held)
+        self.assertIn((server.e.EV_KEY, code, 0), server.ui.events)
+
     def test_look_delta_is_clamped(self):
         self.server.emit_look(999, -999)
         self.assertIn((self.server.e.EV_REL, self.server.e.REL_X, 120), self.server.ui.events)
@@ -124,6 +133,13 @@ class ControllerTests(unittest.TestCase):
                          headers={"Content-Type": "application/json"})
             pressed = conn.getresponse()
             self.assertEqual(pressed.status, 200)
+            self.assertIn(server.KEYS["w"], server.held)
+
+            conn.request("POST", "/api/input",
+                         body=json.dumps({"action": "heartbeat"}),
+                         headers={"Content-Type": "application/json"})
+            heartbeat = conn.getresponse()
+            self.assertEqual(heartbeat.status, 200)
             self.assertIn(server.KEYS["w"], server.held)
 
             conn.request("POST", "/api/input",
