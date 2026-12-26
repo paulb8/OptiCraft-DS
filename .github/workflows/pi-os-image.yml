@@ -6,6 +6,8 @@ on:
     paths:
       - ".github/workflows/pi-os-image.yml"
       - "os/**"
+      - "src/**"
+      - "cmake/**"
       - "tests/test_pi_os_manifest.py"
       - "tests/test_pi_controller.py"
   workflow_dispatch:
