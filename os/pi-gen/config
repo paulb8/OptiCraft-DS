@@ -1,6 +1,0 @@
-IMG_NAME="opticraft-pi-os"
-RELEASE="trixie"
-ARCH="armhf"
-DEPLOY_COMPRESSION="xz"
-ENABLE_SSH=1
-STAGE_LIST="stage0 stage1 stage2 stage-opticraft"

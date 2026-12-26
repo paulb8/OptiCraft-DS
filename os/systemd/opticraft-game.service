@@ -1,0 +1,18 @@
+[Unit]
+Description=OptiCraft game
+After=multi-user.target opticraft-web.service
+Wants=opticraft-web.service
+ConditionPathIsExecutable=/opt/opticraft/bin/OptiCraft
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/opticraft/bin
+ExecStartPre=/bin/mkdir -p /run/opticraft
+ExecStart=/bin/sh -c 'echo $$ > /run/opticraft/game.pid; exec /opt/opticraft/bin/OptiCraft'
+ExecStopPost=/bin/rm -f /run/opticraft/game.pid
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
