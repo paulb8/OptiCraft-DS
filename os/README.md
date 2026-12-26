@@ -19,6 +19,30 @@ intended for a trusted home LAN only. Do not port-forward port 8080 or expose
 it to the public internet. The page sends controls live; it does not yet
 stream the Pi's HDMI video into the browser.
 
+## Keyboard and mouse controls
+
+The Pi game uses the normal SDL keyboard and mouse path as well as the browser
+controller. Connect a USB keyboard and mouse before launching the game:
+
+| Action | Default input |
+| --- | --- |
+| Move | W / A / S / D |
+| Look | Mouse |
+| Break / attack | Left mouse button |
+| Place / use | Right mouse button |
+| Jump | Space |
+| Sneak | Left Shift |
+| Sprint | Double-tap W while moving forward |
+| Inventory | E |
+| Drop held item | Q |
+| Select hotbar slot | 1–9 |
+| Pause / game menu | Escape |
+
+These are the game's default bindings; the Controls menu can rebind keyboard
+actions. The Pi build selects the SDL/PC input backend, so physical USB
+keyboard and mouse events are delivered directly to the game. The browser
+controller is an additional input method, not a replacement for the keyboard.
+
 ## Build the base OS
 
 On a Debian/Ubuntu Linux build machine with Git and sudo:
