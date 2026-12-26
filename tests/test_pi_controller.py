@@ -190,6 +190,8 @@ class ControllerTests(unittest.TestCase):
         self.assertIn("ConditionPathExists=/opt/opticraft/bin/assets/terrain.png", service)
         self.assertNotIn("graphical.target", service)
         self.assertIn("set(SDL_KMSDRM ON", cmake)
+        self.assertIn("set(SDL_RPI OFF", cmake)
+        self.assertNotIn("set(SDL_RPI ON", cmake)
         self.assertIn("set(SDL_X11 OFF", cmake)
         self.assertIn("set(SDL_WAYLAND OFF", cmake)
         self.assertIn("set(SDL_ALSA ON", cmake)
