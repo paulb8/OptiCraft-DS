@@ -57,7 +57,10 @@ and GBM runtime libraries needed by that path.
 The repository includes a manual image-build workflow. Open **Actions → Build
 OptiCraft Raspberry Pi OS image → Run workflow** on the `pi-gles2-graphics`
 branch. The separate **Raspberry Pi controller tests** workflow validates the
-web UI and input service automatically when those files change. When it finishes successfully, download the
+web UI and input service automatically when those files change. The ARMv6
+cross-build runs automatically when game/renderer source changes; wait for
+that run to succeed before starting the image workflow if you want the game
+binary included. When the image workflow finishes successfully, download the
 `opticraft-pi-os-controller-base` artifact from that run. It contains the
 compressed SD-card image, `SHA256SUMS`, and the Imager manifest helper.
 
