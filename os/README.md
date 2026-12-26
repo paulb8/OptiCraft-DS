@@ -26,8 +26,11 @@ On a Debian/Ubuntu Linux build machine with Docker, Git, and sudo:
 
 The script clones the official `pi-gen` project, applies the custom stage,
 and produces a compressed image under `os/.pi-gen-work/pi-gen/deploy/`.
-The image is a 32-bit Raspberry Pi OS build; Raspberry Pi lists the current
-32-bit OS as compatible with all Pi models, including the original Pi 1.
+The image is a 32-bit Raspberry Pi OS Lite build. It deliberately omits a
+full desktop: SDL2 is configured with KMS/DRM and the game service starts from
+`multi-user.target`, creating its GLES2 window directly on the HDMI display.
+The image installs the EGL, GLES, DRM and GBM runtime libraries needed by that
+path.
 
 ## Build from GitHub Actions
 
@@ -50,9 +53,12 @@ If a locally built ARMv6 executable exists at `bin/pi1/OptiCraft`, the build
 script stages it into the image. It also stages local `data/assets` and
 `data/resources` directories when present. No proprietary assets are fetched
 or included automatically. The game service starts
-`/opt/opticraft/bin/OptiCraft` only when the executable is present.
-The Pi 1 Broadcom EGL/GLES graphics path has not yet been validated inside
-the generated image. The browser controller can inject SDL input when the
+`/opt/opticraft/bin/OptiCraft` only when the executable and
+`/opt/opticraft/bin/assets/terrain.png` are present.
+The SDL KMS/DRM + EGL/GLES path is configured for the image, but it has not
+yet been validated on physical Pi 1 hardware. The service waits for a supplied
+game executable and `assets/terrain.png`, so an image without the game files
+boots to the controller-only system rather than restarting a broken game. The browser controller can inject SDL input when the
 game is running, but it cannot show the game video yet.
 
 The repository does not contain the proprietary game asset pack. A release
