@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """LAN browser controller; physical keyboard/mouse always take priority."""
-import json, os, time
+import json, os, time, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -16,7 +16,7 @@ BUTTONS={"left":e.BTN_LEFT,"right":e.BTN_RIGHT,"middle":e.BTN_MIDDLE}
 VIRTUAL_NAME="OptiCraft Web Controller"
 ui=UInput({e.EV_KEY:list(KEYS.values())+list(BUTTONS.values()),
            e.EV_REL:[e.REL_X,e.REL_Y]},name=VIRTUAL_NAME)
-held=set(); started=time.monotonic()
+held=set(); input_lock=threading.RLock(); started=time.monotonic()
 
 def physical_devices():
     keyboard=False; mouse=False
@@ -27,7 +27,8 @@ def physical_devices():
                 dev.close(); continue
             caps=dev.capabilities()
             keys=set(caps.get(e.EV_KEY,[])); rel=set(caps.get(e.EV_REL,[]))
-            if {e.KEY_W,e.KEY_A,e.KEY_S,e.KEY_D}.issubset(keys): keyboard=True
+            keyboard_signature={e.KEY_W,e.KEY_A,e.KEY_S,e.KEY_D,e.KEY_ENTER,e.KEY_SPACE,e.KEY_LEFTSHIFT}
+            if keyboard_signature.issubset(keys): keyboard=True
             if e.BTN_LEFT in keys and e.REL_X in rel and e.REL_Y in rel: mouse=True
             dev.close()
         except OSError:
@@ -40,9 +41,25 @@ def input_status():
             "webKeyboardEnabled":not keyboard,"webMouseEnabled":not mouse}
 
 def release():
-    for code in tuple(held):
-        ui.write(e.EV_KEY,code,0); held.discard(code)
-    ui.syn()
+    # Serialize writes and held-state changes across concurrent touch requests.
+    with input_lock:
+        for code in tuple(held):
+            ui.write(e.EV_KEY,code,0)
+        held.clear()
+        ui.syn()
+
+def emit_key(code,value):
+    with input_lock:
+        ui.write(e.EV_KEY,code,value)
+        ui.syn()
+        if value: held.add(code)
+        else: held.discard(code)
+
+def emit_look(dx,dy):
+    with input_lock:
+        ui.write(e.EV_REL,e.REL_X,max(-120,min(120,dx)))
+        ui.write(e.EV_REL,e.REL_Y,max(-120,min(120,dy)))
+        ui.syn()
 
 def running():
     try:
@@ -83,15 +100,12 @@ class H(BaseHTTPRequestHandler):
             elif a=="look":
                 if physical_mouse:
                     release(); return self.reply(409,{"ok":False,"reason":"physical mouse connected"})
-                ui.write(e.EV_REL,e.REL_X,max(-120,min(120,int(d.get("dx",0)))))
-                ui.write(e.EV_REL,e.REL_Y,max(-120,min(120,int(d.get("dy",0))))); ui.syn()
+                emit_look(int(d.get("dx",0)),int(d.get("dy",0)))
                 return self.reply(200,{"ok":True})
             elif a=="releaseAll":
                 release(); return self.reply(200,{"ok":True})
             else: raise ValueError("unsupported input")
-            ui.write(e.EV_KEY,code,value); ui.syn()
-            if value: held.add(code)
-            else: held.discard(code)
+            emit_key(code,value)
             self.reply(200,{"ok":True})
         except (ValueError,TypeError,json.JSONDecodeError) as ex:
             self.reply(400,{"error":str(ex)})
