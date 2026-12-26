@@ -54,8 +54,10 @@ class ControllerTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("opticraft_control_server", path)
         cls.server = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.server)
+        cls.original_physical_devices = cls.server.physical_devices
 
     def setUp(self):
+        self.server.physical_devices = self.original_physical_devices
         self.server.release()
         self.server.ui.events.clear()
 
