@@ -38,7 +38,7 @@ jobs:
       - name: Test Python controller and input watchdog
         run: |
           python3 -m py_compile os/control/control_server.py os/create-imager-manifest.py
-          python3 -m unittest discover -s tests -p 'test_pi_controller.py' -v
+          python3 -m unittest discover -s tests -p 'test_pi_*.py' -v
           python3 -m unittest discover -s tests -p 'test_pi_os_manifest.py' -v
       - name: Validate browser controller JavaScript and HTML
         run: |
