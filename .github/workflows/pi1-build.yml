@@ -23,6 +23,7 @@ jobs:
       - name: Validate OptiCraft Pi OS controller and image scripts
         run: |
           python3 -m py_compile os/control/control_server.py
+          python3 -m unittest discover -s tests -p 'test_pi_controller.py' -v
           bash -n os/build-image.sh
           bash -n os/pi-gen/stage-opticraft/00-run.sh
           bash -n os/pi-gen/stage-opticraft/00-run-chroot.sh
