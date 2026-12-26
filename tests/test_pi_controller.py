@@ -83,6 +83,15 @@ class ControllerTests(unittest.TestCase):
         self.assertNotIn(code, server.held)
         self.assertIn((server.e.EV_KEY, code, 0), server.ui.events)
 
+    def test_browser_heartbeat_prevents_stale_release(self):
+        server = self.server
+        code = server.KEYS["w"]
+        server.emit_key(code, 1)
+        server.last_input_activity -= server.INPUT_LEASE_SECONDS + 1
+        server.keepalive()
+        self.assertFalse(server.release_if_stale())
+        self.assertIn(code, server.held)
+
     def test_look_delta_is_clamped(self):
         self.server.emit_look(999, -999)
         self.assertIn((self.server.e.EV_REL, self.server.e.REL_X, 120), self.server.ui.events)
