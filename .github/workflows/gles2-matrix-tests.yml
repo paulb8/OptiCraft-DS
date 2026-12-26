@@ -3,11 +3,25 @@ name: GLES2 matrix compatibility tests
 on:
   push:
     branches: [pi-gles2-graphics]
+    paths:
+      - "src/platform/**"
+      - "src/pi/**"
+      - "tests/GLES2*.cpp"
+      - "tests/PiTerrainStagingTests.cpp"
+      - "tests/validate_gles2_shaders.py"
+      - ".github/workflows/gles2-matrix-tests.yml"
   pull_request:
+    paths:
+      - "src/platform/**"
+      - "src/pi/**"
+      - "tests/GLES2*.cpp"
+      - "tests/PiTerrainStagingTests.cpp"
+      - "tests/validate_gles2_shaders.py"
+      - ".github/workflows/gles2-matrix-tests.yml"
   workflow_dispatch: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.run_id }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
