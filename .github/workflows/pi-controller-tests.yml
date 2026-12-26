@@ -1,0 +1,60 @@
+name: Raspberry Pi controller tests
+
+on:
+  push:
+    branches: [pi-gles2-graphics]
+    paths:
+      - "os/control/**"
+      - "os/systemd/**"
+      - "os/pi-gen/**"
+      - "os/build-image.sh"
+      - "tests/test_pi_controller.py"
+      - ".github/workflows/pi-controller-tests.yml"
+  pull_request:
+    paths:
+      - "os/control/**"
+      - "os/systemd/**"
+      - "os/pi-gen/**"
+      - "os/build-image.sh"
+      - "tests/test_pi_controller.py"
+      - ".github/workflows/pi-controller-tests.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opticraft-controller-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  controller:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test Python controller and input watchdog
+        run: |
+          python3 -m py_compile os/control/control_server.py
+          python3 -m unittest discover -s tests -p 'test_pi_controller.py' -v
+      - name: Validate browser controller JavaScript and HTML
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          page = Path("os/control/index.html").read_text(encoding="utf-8")
+          match = re.search(r"<script>(.*?)</script>", page, re.S)
+          if not match:
+              raise SystemExit("controller page has no inline script")
+          Path("/tmp/opticraft-controller.js").write_text(match.group(1), encoding="utf-8")
+          from html.parser import HTMLParser
+          class PageCheck(HTMLParser):
+              pass
+          PageCheck().feed(page)
+          PY
+          node --check /tmp/opticraft-controller.js
+      - name: Validate image and service scripts
+        run: |
+          bash -n os/build-image.sh
+          bash -n os/pi-gen/stage-opticraft/00-run.sh
+          bash -n os/pi-gen/stage-opticraft/00-run-chroot.sh
