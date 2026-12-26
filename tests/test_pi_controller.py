@@ -195,6 +195,16 @@ class ControllerTests(unittest.TestCase):
             response = conn.getresponse()
             self.assertEqual(response.status, 409)
             self.assertNotIn(server.KEYS["w"], server.held)
+
+            server.physical_devices = lambda: (False, False)
+            server.emit_key(server.KEYS["w"], 1)
+            server.physical_devices = lambda: (True, False)
+            conn.request("POST", "/api/input",
+                         body=json.dumps({"action": "heartbeat"}),
+                         headers={"Content-Type": "application/json"})
+            heartbeat = conn.getresponse()
+            self.assertEqual(heartbeat.status, 200)
+            self.assertNotIn(server.KEYS["w"], server.held)
             conn.close()
         finally:
             httpd.shutdown()
