@@ -35,7 +35,7 @@ without a preset login password. Raspberry Pi Imager 2.x does not automatically
 offer customisation for a locally downloaded image, so after downloading the
 `.img.xz` file, generate a local manifest beside it:
 
-    python3 os/create-imager-manifest.py opticraft-pi-os-trixie-armhf.img.xz
+    python3 create-imager-manifest.py opticraft-pi-os-trixie-armhf.img.xz
 
 The GitHub Actions download bundle includes this helper beside the image.
 Run the command from that extracted folder. Open the generated
