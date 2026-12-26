@@ -39,6 +39,13 @@ set(SDL_STATIC ON CACHE BOOL "Build SDL static library" FORCE)
 set(SDL_TEST OFF CACHE BOOL "Build SDL tests" FORCE)
 set(SDL_OPENGL OFF CACHE BOOL "Do not build desktop OpenGL support" FORCE)
 set(SDL_OPENGLES ON CACHE BOOL "Build OpenGL ES support" FORCE)
+# This is a console/KMS image: avoid compiling desktop window-system backends.
+set(SDL_X11 OFF CACHE BOOL "Disable X11 video driver" FORCE)
+set(SDL_WAYLAND OFF CACHE BOOL "Disable Wayland video driver" FORCE)
+set(SDL_RPI OFF CACHE BOOL "Disable legacy Raspberry Pi video driver" FORCE)
+set(SDL_ALSA ON CACHE BOOL "Enable ALSA audio" FORCE)
+set(SDL_PULSEAUDIO OFF CACHE BOOL "Disable PulseAudio backend" FORCE)
+set(SDL_JACK OFF CACHE BOOL "Disable JACK backend" FORCE)
 set(SDL_RPI ON CACHE BOOL "Enable the legacy Raspberry Pi video driver when available" FORCE)
 # The Pi OS image is intentionally desktop-free. Prefer SDL2 KMS/DRM so the
 # game can create its EGL/GLES2 window directly on the HDMI display.
