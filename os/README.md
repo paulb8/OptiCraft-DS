@@ -21,7 +21,7 @@ stream the Pi's HDMI video into the browser.
 
 ## Build the base OS
 
-On a Debian/Ubuntu Linux build machine with Docker, Git, and sudo:
+On a Debian/Ubuntu Linux build machine with Git and sudo:
 
     ./os/build-image.sh
 
@@ -30,15 +30,25 @@ stage, and produces a compressed image under
 `os/.pi-gen-work/pi-gen/deploy/`. Update the pin deliberately with
 `OPTICRAFT_PI_GEN_REF` when refreshing the upstream base.
 The image is a 32-bit Raspberry Pi OS Lite build with hostname `opticraft`,
-US Wi-Fi regulatory defaults, and a US keyboard layout. When writing the
-custom image with Raspberry Pi Imager, open OS customisation and set a
-username/password and your Wi-Fi network/country; the image intentionally
-ships without a preset login password. The controller is then available at
-`http://opticraft.local:8080/` when the Pi joins your network. It deliberately
-omits a full desktop: SDL2 is configured with KMS/DRM and the game service starts from
-`multi-user.target`, creating its GLES2 window directly on the HDMI display.
-The image installs the EGL, GLES, DRM and GBM runtime libraries needed by that
-path.
+US Wi-Fi regulatory defaults, and a US keyboard layout. It deliberately ships
+without a preset login password. Raspberry Pi Imager 2.x does not automatically
+offer customisation for a locally downloaded image, so after downloading the
+`.img.xz` file, generate a local manifest beside it:
+
+    python3 os/create-imager-manifest.py opticraft-pi-os-trixie-armhf.img.xz
+
+Open the generated `opticraft-pi-os.rpi-imager-manifest` file in Raspberry Pi
+Imager 2.x (or select it under App Options → Content Repository → Use custom
+file). Choose the OptiCraft image, then set a username/password and your Wi-Fi
+network. The manifest uses the image's absolute local path, so regenerate it
+if you move the image. Imager 1.x cannot apply the Trixie `cloudinit-rpi`
+customisation format. The controller is then available at
+`http://opticraft.local:8080/` when the Pi joins your network.
+
+The image deliberately omits a full desktop: SDL2 is configured with KMS/DRM
+and the game service starts from `multi-user.target`, creating its GLES2
+window directly on the HDMI display. The image installs the EGL, GLES, DRM
+and GBM runtime libraries needed by that path.
 
 ## Build from GitHub Actions
 
