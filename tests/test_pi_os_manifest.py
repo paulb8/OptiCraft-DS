@@ -67,7 +67,10 @@ class PiKeyboardAndTextureTests(unittest.TestCase):
         tuning = (root / "src/platform/tuning/PlatformPiTuning.h").read_text(encoding="utf-8")
         # Preserve visible gameplay while bounding the expensive simulation
         # work using the Wii/PS2 profiles as hardware-tested references.
-        self.assertIn("#  define PLATFORM_MAX_LIVE_MOBS 8", tuning)
+        self.assertIn("#  define PLATFORM_MAX_LIVE_MOBS 16", tuning)
+        self.assertIn("#  define PLATFORM_CHUNK_CACHE_RADIUS 4", tuning)
+        self.assertIn("#  define PLATFORM_CHUNK_UNLOAD_RADIUS 5", tuning)
+        self.assertIn("#  define PLATFORM_MESH_STAGING_SLOTS 1", tuning)
         self.assertIn("#  define PLATFORM_RANDOM_TICK_CHUNK_RADIUS 3", tuning)
         self.assertIn("#  define PLATFORM_RANDOM_TICK_CHUNKS_PER_TICK 9", tuning)
         self.assertIn("#  define PLATFORM_LIMIT_ENTITY_RENDER_DISTANCE 1", tuning)
