@@ -169,6 +169,11 @@ class ControllerTests(unittest.TestCase):
             httpd.server_close()
             thread.join(timeout=2)
 
+    def test_pi_image_enforces_vc4_kms_boot_overlay(self):
+        root = Path(__file__).resolve().parents[1]
+        stage = (root / "os/pi-gen/stage-opticraft/00-run.sh").read_text()
+        self.assertIn("boot/firmware/config.txt", stage)
+        self.assertIn("dtoverlay=vc4-kms-v3d", stage)
     def test_pi_image_enables_imager_first_boot_customisation(self):
         root = Path(__file__).resolve().parents[1]
         config = (root / "os/pi-gen/config").read_text()
