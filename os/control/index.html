@@ -9,7 +9,7 @@
 :root{color-scheme:dark;--bg:#000;--panel:#171717;--panel2:#202020;--edge:#555;--edge2:#777;--white:#f4f4f4;--muted:#aaa;--gap:clamp(7px,1.25vw,14px)}
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:var(--white);font-family:Arial,Helvetica,sans-serif;touch-action:none}
-body{display:flex;flex-direction:column;padding:clamp(8px,1.5vw,18px);gap:var(--gap);user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));gap:var(--gap);user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .top{height:clamp(54px,12vh,104px);display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;gap:var(--gap)}
@@ -46,7 +46,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .hotbar-label{text-align:center;color:#aaa;text-transform:uppercase;letter-spacing:.12em;font-size:10px;margin-bottom:7px}
 .hotbar{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;min-width:0}
 .slot{min-width:0;aspect-ratio:1;border:1px solid #666;border-radius:8px;background:#151515;font-size:clamp(12px,1.5vw,18px);font-weight:700}
-.slot:active,.slot.pressed{background:#555;border-color:#ddd}
+.slot:active,.slot.pressed{background:#555;border-color:#ddd}\n.slot.selected{border:2px solid #fff;background:#303030;box-shadow:0 0 0 1px #777, inset 0 0 0 2px #111}\n.status{padding:5px 9px;border:1px solid #333;border-radius:999px;background:#101010}\n.status.online{color:#eee;border-color:#777}\n.look-area:after{content:'DRAG';position:absolute;bottom:8px;font-size:9px;letter-spacing:.18em;color:#555}\n.look-area{position:relative}
 .foot{height:15px;display:flex;justify-content:center;align-items:center;color:#666;font-size:10px;letter-spacing:.08em}
 @media(max-width:700px){
  body{padding:7px;gap:7px}
@@ -81,7 +81,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 <body>
 <header class="top">
  <button class="btn corner" data-button="left"><span class="symbol">◎</span> HIT</button>
- <div><div class="brand">OPTICRAFT · CONTROLLER</div><div id="status" class="status">CONNECTING</div></div>
+ <div><div class="brand">OPTICRAFT · CONTROLLER</div><div id="status" class="status" role="status" aria-live="polite">CONNECTING</div></div>
  <button class="btn corner" data-button="right"><span class="symbol">☝</span> USE</button>
 </header>
 <main class="main">
@@ -100,7 +100,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
  </section>
  <section class="panel look-panel">
   <div class="look-title">Drag to look</div>
-  <div class="look-content"><div id="look" class="look-area"><span class="crosshair">＋</span></div><button class="btn jump-side" data-key="space"><span class="symbol">↑</span>JUMP</button></div>
+  <div class="look-content"><div id="look" class="look-area" role="application" aria-label="Drag here to look around"><span class="crosshair" aria-hidden="true">＋</span></div><button class="btn jump-side" data-key="space"><span class="symbol">↑</span>JUMP</button></div>
  </section>
 </main>
 <footer class="bottom">
@@ -118,7 +118,7 @@ const send=d=>{
  return fetch('/api/input',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})
   .catch(()=>{connected=false;document.querySelector('#status').textContent='PREVIEW ONLY · PI NOT REACHABLE'});
 };
-const activeControls=new Set();
+const activeControls=new Set();\nconst slots=[...document.querySelectorAll('.slot')];\nslots.forEach(slot=>slot.addEventListener('pointerdown',()=>{slots.forEach(s=>s.classList.toggle('selected',s===slot))}));
 function hold(el,down,up){let active=false;const start=e=>{e.preventDefault();if(active||el.disabled)return;active=true;activeControls.add(el);el.classList.add('pressed');down()};const stop=e=>{if(e)e.preventDefault();if(!active)return;active=false;activeControls.delete(el);el.classList.remove('pressed');up()};el.addEventListener('pointerdown',e=>{start(e);try{el.setPointerCapture(e.pointerId)}catch(_){}});['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,stop))}
 setInterval(()=>{if(activeControls.size)send({action:'heartbeat'})},750)
 document.querySelectorAll('[data-key]').forEach(x=>hold(x,()=>send({action:'down',key:x.dataset.key}),()=>send({action:'up',key:x.dataset.key})));
@@ -127,7 +127,7 @@ let last=null;const look=document.querySelector('#look');
 look.addEventListener('pointerdown',e=>{last=[e.clientX,e.clientY];look.setPointerCapture(e.pointerId);e.preventDefault()});
 look.addEventListener('pointermove',e=>{if(!last)return;const dx=Math.round((e.clientX-last[0])*2),dy=Math.round((e.clientY-last[1])*2);last=[e.clientX,e.clientY];if(dx||dy)send({action:'look',dx,dy})});
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>look.addEventListener(n,()=>last=null));
-window.addEventListener('blur',()=>{activeControls.clear();document.querySelectorAll('.pressed').forEach(x=>x.classList.remove('pressed'));send({action:'releaseAll'})});
+function releaseBrowserInputs(){activeControls.clear();document.querySelectorAll('.pressed').forEach(x=>x.classList.remove('pressed'));last=null;send({action:'releaseAll'})}\nwindow.addEventListener('blur',releaseBrowserInputs);\ndocument.addEventListener('visibilitychange',()=>{if(document.hidden)releaseBrowserInputs()});\nwindow.addEventListener('pagehide',releaseBrowserInputs);
 async function status(){
  const el=document.querySelector('#status');
  try{
