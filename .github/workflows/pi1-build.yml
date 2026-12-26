@@ -41,7 +41,7 @@ jobs:
       - name: Validate OptiCraft Pi OS controller and image scripts
         run: |
           python3 -m py_compile os/control/control_server.py
-          timeout 5m python3 -m unittest discover -s tests -p 'test_pi_controller.py' -v
+          timeout 5m python3 -m unittest discover -s tests -p 'test_pi_*.py' -v
           python3 - <<'PY'
           import re
           from pathlib import Path
