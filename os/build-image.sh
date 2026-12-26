@@ -14,6 +14,12 @@ fi
 git -C "$WORK/pi-gen" fetch --depth 1 origin "$PI_GEN_REF"
 git -C "$WORK/pi-gen" checkout --detach FETCH_HEAD
 
+# Docker's static binfmt registration supplies ARM execution without the
+# qemu-arm userspace wrapper package that pi-gen's legacy dependency list
+# checks for. The workflow validates ARM hard-float execution with arch-test
+# before invoking pi-gen, so remove only that obsolete wrapper check.
+sed -i '/^qemu-arm:qemu-user-binfmt$/d' "$WORK/pi-gen/depends"
+
 cp "$ROOT/pi-gen/config" "$WORK/pi-gen/config"
 rm -rf "$WORK/pi-gen/stage-opticraft"
 cp -a "$ROOT/pi-gen/stage-opticraft" "$WORK/pi-gen/stage-opticraft"
