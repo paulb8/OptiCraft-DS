@@ -120,6 +120,12 @@ jobs:
                 "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -d @-
             exit "$result"
           fi
+          if ! grep -Rqs '^#define SDL_VIDEO_DRIVER_KMSDRM 1' build/pi1/external/SDL2; then
+            echo "SDL2 did not enable its KMS/DRM video driver; the headless Pi OS game cannot start." >&2
+            grep -E 'KMSDRM|EGL|GBM|DRM' /tmp/pi1-cmake.log | tail -n 30 || true
+            exit 1
+          fi
+          echo "SDL2 KMS/DRM video driver is enabled."
       - name: Cross-compile key units for ARMv6 hard-float
         run: |
           CXX=arm-linux-gnueabihf-g++
