@@ -1,6 +1,13 @@
 name: Build OptiCraft Raspberry Pi OS image
 
 on:
+  push:
+    branches: [pi-gles2-graphics]
+    paths:
+      - ".github/workflows/pi-os-image.yml"
+      - "os/**"
+      - "tests/test_pi_os_manifest.py"
+      - "tests/test_pi_controller.py"
   workflow_dispatch:
 
 permissions:
