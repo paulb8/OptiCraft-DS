@@ -8,4 +8,5 @@ WPA_COUNTRY="US"
 ARCH="armhf"
 DEPLOY_COMPRESSION="xz"
 ENABLE_SSH=1
+ENABLE_CLOUD_INIT="1"
 STAGE_LIST="stage0 stage1 stage2 stage-opticraft"
