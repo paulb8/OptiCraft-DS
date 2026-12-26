@@ -16,6 +16,19 @@ cp "$ROOT/control/control_server.py" "$WORK/pi-gen/stage-opticraft/files/control
 cp "$ROOT/control/index.html" "$WORK/pi-gen/stage-opticraft/files/index.html"
 cp "$ROOT/systemd/opticraft-web.service" "$WORK/pi-gen/stage-opticraft/files/opticraft-web.service"
 cp "$ROOT/systemd/opticraft-game.service" "$WORK/pi-gen/stage-opticraft/files/opticraft-game.service"
+# Include a locally built ARMv6 game binary and user-supplied assets when present.
+# Proprietary game assets are intentionally not downloaded or bundled by this script.
+GAME_BIN="$ROOT/../bin/pi1/OptiCraft"
+if [[ -x "$GAME_BIN" ]]; then
+  cp "$GAME_BIN" "$WORK/pi-gen/stage-opticraft/files/OptiCraft"
+fi
+for asset_dir in "$ROOT/../data/assets" "$ROOT/../data/resources"; do
+  if [[ -d "$asset_dir" ]]; then
+    name="$(basename "$asset_dir")"
+    mkdir -p "$WORK/pi-gen/stage-opticraft/files/$name"
+    cp -a "$asset_dir/." "$WORK/pi-gen/stage-opticraft/files/$name/"
+  fi
+done
 cd "$WORK/pi-gen"
 sudo ./build.sh
 echo "Image output:"
