@@ -9,8 +9,7 @@ on:
       - "os/pi-gen/**"
       - "os/build-image.sh"
       - "os/create-imager-manifest.py"
-      - "tests/test_pi_controller.py"
-      - "tests/test_pi_os_manifest.py"
+      - "tests/test_pi_*.py"
       - ".github/workflows/pi-controller-tests.yml"
   pull_request:
     paths:
@@ -18,7 +17,8 @@ on:
       - "os/systemd/**"
       - "os/pi-gen/**"
       - "os/build-image.sh"
-      - "tests/test_pi_controller.py"
+      - "os/create-imager-manifest.py"
+      - "tests/test_pi_*.py"
       - ".github/workflows/pi-controller-tests.yml"
   workflow_dispatch: {}
 
@@ -39,7 +39,6 @@ jobs:
         run: |
           python3 -m py_compile os/control/control_server.py os/create-imager-manifest.py
           python3 -m unittest discover -s tests -p 'test_pi_*.py' -v
-          python3 -m unittest discover -s tests -p 'test_pi_os_manifest.py' -v
       - name: Validate browser controller JavaScript and HTML
         run: |
           python3 - <<'PY'
