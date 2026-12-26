@@ -11,7 +11,8 @@ compressed bootable disk image (`.img.xz`), written with Raspberry Pi Imager's
 The LAN controller in `control/` creates a Linux uinput keyboard and mouse,
 so SDL receives browser input like physical keyboard/mouse input. It provides
 WASD, jump/sneak, look, mouse buttons, inventory and hotbar keys. The Pi serves
-it at `http://<pi-hostname-or-ip>:8080/`.
+it at `http://opticraft.local:8080/` (or `http://<pi-ip>:8080/` if mDNS is
+unavailable).
 
 The service needs `python3-evdev` and root access to `/dev/uinput`. It is
 intended for a trusted home LAN only. Do not port-forward port 8080 or expose
@@ -28,8 +29,13 @@ The script checks out a pinned official `pi-gen` revision, applies the custom
 stage, and produces a compressed image under
 `os/.pi-gen-work/pi-gen/deploy/`. Update the pin deliberately with
 `OPTICRAFT_PI_GEN_REF` when refreshing the upstream base.
-The image is a 32-bit Raspberry Pi OS Lite build. It deliberately omits a
-full desktop: SDL2 is configured with KMS/DRM and the game service starts from
+The image is a 32-bit Raspberry Pi OS Lite build with hostname `opticraft`,
+US Wi-Fi regulatory defaults, and a US keyboard layout. When writing the
+custom image with Raspberry Pi Imager, open OS customisation and set a
+username/password and your Wi-Fi network/country; the image intentionally
+ships without a preset login password. The controller is then available at
+`http://opticraft.local:8080/` when the Pi joins your network. It deliberately
+omits a full desktop: SDL2 is configured with KMS/DRM and the game service starts from
 `multi-user.target`, creating its GLES2 window directly on the HDMI display.
 The image installs the EGL, GLES, DRM and GBM runtime libraries needed by that
 path.
@@ -38,7 +44,8 @@ path.
 
 The repository includes a manual image-build workflow. Open **Actions → Build
 OptiCraft Raspberry Pi OS image → Run workflow** on the `pi-gles2-graphics`
-branch. When it finishes successfully, download the
+branch. The separate **Raspberry Pi controller tests** workflow validates the
+web UI and input service automatically when those files change. When it finishes successfully, download the
 `opticraft-pi-os-controller-base` artifact from that run. It contains the
 compressed SD-card image and its `SHA256SUMS` file.
 
