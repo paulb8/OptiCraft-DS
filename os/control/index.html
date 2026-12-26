@@ -107,7 +107,9 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 <div class="foot">BLACK / GRAPHITE TOUCH CONTROLS</div>
 <script>
 const send=d=>fetch('/api/input',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).catch(()=>{document.querySelector('#status').textContent='DISCONNECTED'});
-function hold(el,down,up){let active=false;const start=e=>{e.preventDefault();if(active||el.disabled)return;active=true;el.classList.add('pressed');down()};const stop=e=>{if(e)e.preventDefault();if(!active)return;active=false;el.classList.remove('pressed');up()};el.addEventListener('pointerdown',e=>{start(e);try{el.setPointerCapture(e.pointerId)}catch(_){}});['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,stop))}
+const activeControls=new Set();
+function hold(el,down,up){let active=false;const start=e=>{e.preventDefault();if(active||el.disabled)return;active=true;activeControls.add(el);el.classList.add('pressed');down()};const stop=e=>{if(e)e.preventDefault();if(!active)return;active=false;activeControls.delete(el);el.classList.remove('pressed');up()};el.addEventListener('pointerdown',e=>{start(e);try{el.setPointerCapture(e.pointerId)}catch(_){}});['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,stop))}
+setInterval(()=>{if(activeControls.size)send({action:'heartbeat'})},750)
 document.querySelectorAll('[data-key]').forEach(x=>hold(x,()=>send({action:'down',key:x.dataset.key}),()=>send({action:'up',key:x.dataset.key})));
 document.querySelectorAll('[data-button]').forEach(x=>hold(x,()=>send({action:'buttonDown',button:x.dataset.button}),()=>send({action:'buttonUp',button:x.dataset.button})));
 let last=null;const look=document.querySelector('#look');
