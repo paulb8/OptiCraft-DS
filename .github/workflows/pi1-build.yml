@@ -20,6 +20,20 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Validate OptiCraft Pi OS controller and image scripts
+        run: |
+          python3 -m py_compile os/control/control_server.py
+          bash -n os/build-image.sh
+          bash -n os/pi-gen/stage-opticraft/00-run.sh
+          bash -n os/pi-gen/stage-opticraft/00-run-chroot.sh
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class PageCheck(HTMLParser):
+              pass
+          PageCheck().feed(Path("os/control/index.html").read_text(encoding="utf-8"))
+          print("Pi control page HTML parsed")
+          PY
       - name: Install Linux, SDL and GLES build dependencies
         run: |
           # Ubuntu publishes armhf through ports.ubuntu.com rather than
