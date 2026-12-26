@@ -3,13 +3,16 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORK="${OPTICRAFT_PI_GEN_WORKDIR:-$ROOT/.pi-gen-work}"
+# Pin the upstream image builder so the same source revision produces the
+# same base system. Override only when deliberately updating pi-gen.
+PI_GEN_REF="${OPTICRAFT_PI_GEN_REF:-ef670ac8d460d683c25cebdfededcdf782d7ae92}"
 mkdir -p "$WORK"
 
 if [[ ! -d "$WORK/pi-gen/.git" ]]; then
   git clone --depth 1 https://github.com/RPi-Distro/pi-gen.git "$WORK/pi-gen"
-else
-  git -C "$WORK/pi-gen" pull --ff-only
 fi
+git -C "$WORK/pi-gen" fetch --depth 1 origin "$PI_GEN_REF"
+git -C "$WORK/pi-gen" checkout --detach FETCH_HEAD
 
 cp "$ROOT/pi-gen/config" "$WORK/pi-gen/config"
 rm -rf "$WORK/pi-gen/stage-opticraft"
