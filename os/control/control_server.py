@@ -9,6 +9,7 @@ from evdev import UInput, InputDevice, list_devices, ecodes as e
 ROOT=Path(__file__).resolve().parent
 KEYS={"w":e.KEY_W,"a":e.KEY_A,"s":e.KEY_S,"d":e.KEY_D,"space":e.KEY_SPACE,
 "shift":e.KEY_LEFTSHIFT,"ctrl":e.KEY_LEFTCTRL,"e":e.KEY_E,"escape":e.KEY_ESC,
+"q":e.KEY_Q,
 "1":e.KEY_1,"2":e.KEY_2,"3":e.KEY_3,"4":e.KEY_4,"5":e.KEY_5,"6":e.KEY_6,
 "7":e.KEY_7,"8":e.KEY_8,"9":e.KEY_9}
 BUTTONS={"left":e.BTN_LEFT,"right":e.BTN_RIGHT,"middle":e.BTN_MIDDLE}
