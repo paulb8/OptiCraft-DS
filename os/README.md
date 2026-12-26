@@ -26,16 +26,31 @@ On a Debian/Ubuntu Linux build machine with Docker, Git, and sudo:
 
 The script clones the official `pi-gen` project, applies the custom stage,
 and produces a compressed image under `os/.pi-gen-work/pi-gen/deploy/`.
+The image is a 32-bit Raspberry Pi OS build; Raspberry Pi lists the current
+32-bit OS as compatible with all Pi models, including the original Pi 1.
 
 ## Important: not yet a flash-and-play release
 
-The current stage installs the OS controller and a conditional game service.
-The game service starts `/opt/opticraft/bin/OptiCraft` if that executable is
-present. The current image stage does **not** yet install the game executable
-or game assets, and the Pi 1 Broadcom EGL/GLES graphics path has not been
-validated inside this generated image. The browser controller can inject SDL
-input when the game is running, but it cannot show the game video yet.
+The stage always installs the OS controller and conditional game service.
+If a locally built ARMv6 executable exists at `bin/pi1/OptiCraft`, the build
+script stages it into the image. It also stages local `data/assets` and
+`data/resources` directories when present. No proprietary assets are fetched
+or included automatically. The game service starts
+`/opt/opticraft/bin/OptiCraft` only when the executable is present.
+The Pi 1 Broadcom EGL/GLES graphics path has not yet been validated inside
+the generated image. The browser controller can inject SDL input when the
+game is running, but it cannot show the game video yet.
 
 The repository does not contain the proprietary game asset pack. A release
 image must bundle a compatible ARMv6 executable, user-authorized assets,
 validate the Pi 1 EGL/GLES driver, and pass a real Pi 1 boot/game test.
+
+## Controller checks
+
+The Pi build workflow runs unit tests for virtual input state, release-all,
+relative-look clamping, and physical keyboard detection:
+
+    python3 -m unittest discover -s tests -p 'test_pi_controller.py' -v
+
+The controller service requires a trusted local network. It has no login or
+TLS; do not expose port 8080 to the public internet.
