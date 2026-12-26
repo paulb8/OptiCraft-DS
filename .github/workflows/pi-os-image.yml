@@ -62,14 +62,18 @@ jobs:
           sha256sum *.img.xz | tee SHA256SUMS
           for image in *.img.xz; do xz --test "$image"; done
 
+      - name: Prepare clean image download bundle
+        run: |
+          mkdir -p os/image-artifact
+          cp os/.pi-gen-work/pi-gen/deploy/*.img.xz os/image-artifact/
+          cp os/.pi-gen-work/pi-gen/deploy/SHA256SUMS os/image-artifact/
+          cp os/create-imager-manifest.py os/image-artifact/
+
       - name: Upload flashable SD-card image
         uses: actions/upload-artifact@v4
         with:
           name: opticraft-pi-os-controller-base
-          path: |
-            os/.pi-gen-work/pi-gen/deploy/*.img.xz
-            os/.pi-gen-work/pi-gen/deploy/SHA256SUMS
-            os/create-imager-manifest.py
+          path: os/image-artifact/*
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
