@@ -29,6 +29,20 @@ and produces a compressed image under `os/.pi-gen-work/pi-gen/deploy/`.
 The image is a 32-bit Raspberry Pi OS build; Raspberry Pi lists the current
 32-bit OS as compatible with all Pi models, including the original Pi 1.
 
+## Build from GitHub Actions
+
+The repository includes a manual image-build workflow. Open **Actions → Build
+OptiCraft Raspberry Pi OS image → Run workflow** on the `pi-gles2-graphics`
+branch. When it finishes successfully, download the
+`opticraft-pi-os-controller-base` artifact from that run. It contains the
+compressed SD-card image and its `SHA256SUMS` file.
+
+This workflow builds the controller-enabled OS base. It does not claim to
+include the game executable or proprietary assets unless those files are
+explicitly staged by a separate authorized build process. A successful image
+build verifies the image archive, not boot or GLES rendering on physical Pi 1
+hardware.
+
 ## Important: not yet a flash-and-play release
 
 The stage always installs the OS controller and conditional game service.
