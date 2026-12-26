@@ -59,7 +59,7 @@ OptiCraft Raspberry Pi OS image → Run workflow** on the `pi-gles2-graphics`
 branch. The separate **Raspberry Pi controller tests** workflow validates the
 web UI and input service automatically when those files change. When it finishes successfully, download the
 `opticraft-pi-os-controller-base` artifact from that run. It contains the
-compressed SD-card image and its `SHA256SUMS` file.
+compressed SD-card image, `SHA256SUMS`, and the Imager manifest helper.
 
 Before image creation, the workflow looks for the latest successful ARMv6
 build artifact from `Raspberry Pi 1 build check` on the selected branch. It
