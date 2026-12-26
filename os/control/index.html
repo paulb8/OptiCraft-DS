@@ -1,16 +1,142 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#14251c"><title>OptiCraft Pi Control</title><style>
-*{box-sizing:border-box}body{margin:0;background:#101a15;color:#eff8f0;font:16px system-ui}main{max-width:720px;margin:auto;padding:22px 14px}.panel,.status{background:#18271e;border:1px solid #45664c;border-radius:14px;padding:14px;margin:12px 0}h1{font-size:1.4rem;margin:0 0 6px}h2{font-size:1rem;margin:0 0 12px}.muted{color:#b9cbbb}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}button{min-height:58px;border:1px solid #72936a;border-radius:12px;background:#2a4530;color:white;font-size:1rem;font-weight:650;touch-action:none;user-select:none}button:active,.pressed{background:#638e4d}.row{display:flex;gap:8px;margin-top:8px}.row button{flex:1}.look{height:155px;border:1px dashed #789878;border-radius:12px;display:grid;place-items:center;background:#122017;touch-action:none;color:#c7d9c6}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#d7a54b;margin-right:8px}.ok{background:#7bd58a}.spacer{visibility:hidden}.hint{font-size:.82rem;color:#b9cbbb}
-</style></head><body><main><h1>OptiCraft Pi Control</h1><div class="muted">Control the game running on your Raspberry Pi</div>
-<div class="status"><i id="dot" class="dot"></i><b id="state">Checking connection…</b> <span id="uptime" class="muted"></span><div id="inputMode" class="muted" style="margin-top:7px;font-size:.85rem">Checking connected input devices…</div></div>
-<section class="panel"><h2>Movement</h2><div class="grid"><i class="spacer"></i><button data-key="w">W ▲</button><i class="spacer"></i><button data-key="a">A ◀</button><button data-key="s">S ▼</button><button data-key="d">D ▶</button></div><div class="row"><button data-key="space">Jump</button><button data-key="shift">Sneak</button></div></section>
-<section class="panel"><h2>Look around</h2><div id="look" class="look">Drag here to look</div></section>
-<section class="panel"><h2>Game actions</h2><div class="row"><button data-button="left">Break / Attack</button><button data-button="right">Place / Use</button></div><div class="row"><button data-key="e">Inventory</button><button data-key="escape">Pause</button></div><div class="row"><button data-key="1">Slot 1</button><button data-key="2">2</button><button data-key="3">3</button><button id="release">Release all</button></div><p class="hint">This controller works on the same local network as the Pi. Do not expose port 8080 to the public internet.</p></section>
-</main><script>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101610">
+<title>OptiCraft · Pi Console</title>
+<style>
+:root{color-scheme:dark;--bg:#0c110e;--surface:#151e18;--surface2:#1c2920;--line:#2d4032;--text:#eff6ed;--muted:#9aab9c;--green:#a5e06b;--green2:#6eaa45;--amber:#e6bd6b;--red:#ef8580;--radius:18px}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -15%,#243b2a 0%,transparent 48%),var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.shell{width:min(1120px,100%);margin:auto;padding:22px 22px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#b5ed7d,#548b3d);display:grid;place-items:center;color:#142111;font-size:24px;font-weight:950;box-shadow:0 6px 24px #8bc85c30}
+.brand-name{font-weight:850;letter-spacing:.02em;font-size:1.1rem}.brand-sub{font-size:.75rem;color:var(--muted);letter-spacing:.13em;text-transform:uppercase}
+.header-tag{border:1px solid var(--line);background:#131c16;border-radius:999px;padding:8px 12px;color:var(--muted);font-size:.78rem;white-space:nowrap}
+h1{font-size:clamp(1.7rem,4vw,2.35rem);letter-spacing:-.045em;line-height:1.05;margin:0 0 8px}
+.intro{color:var(--muted);margin:0 0 20px}
+.statusbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;background:#17231a;border:1px solid var(--line);border-radius:15px;margin-bottom:18px;flex-wrap:wrap}
+.status-main{display:flex;align-items:center;gap:10px;font-weight:700}.dot{width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 4px #e6bd6b18}.dot.ok{background:var(--green);box-shadow:0 0 0 4px #a5e06b18}.status-detail{color:var(--muted);font-size:.82rem}
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.85fr);gap:18px;align-items:start}
+.column{display:grid;gap:18px;min-width:0}
+.card{background:linear-gradient(160deg,#19251d,#141c17);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 14px 40px #00000020}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}
+.card-title{font-size:.92rem;font-weight:800;letter-spacing:.01em}.eyebrow{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.14em}
+.view{position:relative;min-height:245px;aspect-ratio:16/9;border-radius:13px;overflow:hidden;border:1px solid #354a38;background:linear-gradient(180deg,#243e35 0%,#243e35 45%,#4c6541 45%,#4c6541 58%,#283a29 58%,#17231b 100%);display:grid;place-items:center}
+.view:before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 48%,#ffffff09 49%,transparent 50%),linear-gradient(45deg,transparent 48%,#00000012 49%,transparent 50%);background-size:34px 34px;opacity:.6}
+.view-content{position:relative;text-align:center;padding:20px;max-width:330px}
+.view-icon{font-size:2rem;margin-bottom:8px;filter:drop-shadow(0 3px 6px #0008)}
+.view-title{font-weight:800;margin-bottom:5px}.view-copy{font-size:.8rem;color:#d0dfcd}
+.view-chip{display:inline-flex;align-items:center;gap:7px;margin-top:14px;padding:6px 10px;border:1px solid #9fb88b55;border-radius:999px;background:#17231bbd;font-size:.7rem;color:#e0edda}
+.chip-dot{width:6px;height:6px;border-radius:50%;background:var(--amber)}
+.view-foot{display:flex;justify-content:space-between;gap:8px;margin-top:10px;color:var(--muted);font-size:.72rem}
+.controls-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.control-group{min-width:0}.group-label{font-size:.72rem;color:var(--muted);font-weight:750;text-transform:uppercase;letter-spacing:.1em;margin:0 0 10px}
+.dpad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-width:260px;margin:auto}
+.btn{border:1px solid #405642;background:linear-gradient(180deg,#2b3c2e,#202e24);border-radius:12px;min-height:54px;font-weight:800;box-shadow:inset 0 1px #ffffff0c,0 4px 10px #0002;transition:background .12s,border-color .12s,transform .12s}
+.btn:active,.btn.pressed{background:linear-gradient(180deg,#80b84e,#5e913a);border-color:#b3e17c;color:#10200e;transform:translateY(1px)}
+.btn:disabled{opacity:.35;cursor:not-allowed;filter:saturate(.4)}
+.blank{visibility:hidden}
+.action-row{display:flex;gap:8px;margin-top:9px}.action-row .btn{flex:1;min-width:0;font-size:.85rem}
+.look-pad{height:130px;border:1px dashed #526b50;border-radius:13px;background:radial-gradient(ellipse at center,#2a3d2d,#17231a);display:grid;place-items:center;text-align:center;color:#c2d4bb;font-size:.83rem;touch-action:none;user-select:none}
+.look-pad small{display:block;color:var(--muted);font-size:.7rem;margin-top:4px}
+.hotbar{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
+.slot{min-height:42px;border:1px solid #405642;background:#202e24;border-radius:8px;font-weight:800;font-size:.78rem}
+.slot:active,.slot.pressed{background:var(--green2);color:#10200e}
+.notice{padding:11px 12px;border-radius:11px;background:#20291d;border:1px solid #495638;color:#d8e4c9;font-size:.78rem;margin-top:14px}
+.notice strong{color:var(--green)}
+.device-list{display:grid;gap:8px}.device{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);background:#111a14;border-radius:11px;font-size:.8rem}
+.device-name{display:flex;align-items:center;gap:9px}.device-state{font-size:.72rem;color:var(--muted)}.device-state.active{color:var(--green)}
+.device-icon{width:28px;height:28px;border-radius:8px;background:#263629;display:grid;place-items:center}
+footer{padding:18px 2px 0;text-align:center;color:#718174;font-size:.72rem}
+@media(max-width:760px){.shell{padding:16px 13px 28px}.layout{grid-template-columns:1fr}.card{padding:15px}.view{min-height:190px}.header-tag{font-size:.7rem}.controls-grid{gap:10px}}
+@media(max-width:390px){.controls-grid{grid-template-columns:1fr}.dpad{max-width:230px}.btn{min-height:50px}.hotbar{gap:3px}.slot{min-height:38px;font-size:.7rem}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header>
+  <div class="brand"><div class="brand-mark">⛏</div><div><div class="brand-name">OPTICRAFT</div><div class="brand-sub">Raspberry Pi Console</div></div></div>
+  <div class="header-tag">LOCAL NETWORK · PORT 8080</div>
+</header>
+<h1>Your world, <span style="color:var(--green)">in your hands.</span></h1>
+<p class="intro">A touch controller for OptiCraft running on your Raspberry Pi.</p>
+<div class="statusbar">
+  <div class="status-main"><span id="dot" class="dot"></span><span id="state">Connecting to your Pi…</span></div>
+  <div id="uptime" class="status-detail">Waiting for status</div>
+  <div id="inputMode" class="status-detail">Detecting input devices…</div>
+</div>
+<div class="layout">
+  <div class="column">
+    <section class="card">
+      <div class="card-head"><div><div class="eyebrow">Game display</div><div class="card-title">World preview</div></div><span class="eyebrow">Pi output</span></div>
+      <div class="view"><div class="view-content"><div class="view-icon">▧</div><div class="view-title">Game video isn't connected yet</div><div class="view-copy">The controller can send input now. A live video stream still needs to be added to the Pi game.</div><div class="view-chip"><span class="chip-dot"></span> Waiting for video stream</div></div></div>
+      <div class="view-foot"><span>Video preview</span><span>Streaming support pending</span></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><div><div class="eyebrow">Player controls</div><div class="card-title">Move around</div></div><span class="eyebrow">Keyboard</span></div>
+      <div class="controls-grid">
+        <div class="control-group"><div class="group-label">Movement</div>
+          <div class="dpad"><span class="blank"></span><button class="btn" data-key="w">▲</button><span class="blank"></span><button class="btn" data-key="a">◀</button><button class="btn" data-key="s">▼</button><button class="btn" data-key="d">▶</button></div>
+          <div class="action-row"><button class="btn" data-key="space">Jump</button><button class="btn" data-key="shift">Sneak</button></div>
+        </div>
+        <div class="control-group"><div class="group-label">Look around</div><div id="look" class="look-pad">Drag to look<small>Swipe inside this area</small></div><div class="action-row"><button class="btn" data-key="ctrl">Sprint / Ctrl</button></div></div>
+      </div>
+    </section>
+  </div>
+  <div class="column">
+    <section class="card">
+      <div class="card-head"><div><div class="eyebrow">Interact</div><div class="card-title">Game actions</div></div></div>
+      <div class="action-row"><button class="btn" data-button="left">Break / Attack</button><button class="btn" data-button="right">Place / Use</button></div>
+      <div class="action-row"><button class="btn" data-key="e">Inventory</button><button class="btn" data-key="escape">Pause</button></div>
+      <div class="group-label" style="margin-top:18px">Hotbar</div>
+      <div class="hotbar"><button class="slot" data-key="1">1</button><button class="slot" data-key="2">2</button><button class="slot" data-key="3">3</button><button class="slot" data-key="4">4</button><button class="slot" data-key="5">5</button><button class="slot" data-key="6">6</button><button class="slot" data-key="7">7</button><button class="slot" data-key="8">8</button><button class="slot" data-key="9">9</button></div>
+      <div class="notice"><strong>Input priority:</strong> when a physical keyboard or mouse is connected to the Pi, the matching touch controls are automatically disabled. Unplug it to re-enable touch controls.</div>
+    </section>
+    <section class="card">
+      <div class="card-head"><div><div class="eyebrow">Connected devices</div><div class="card-title">Input status</div></div></div>
+      <div class="device-list">
+        <div class="device"><div class="device-name"><span class="device-icon">⌨</span>Physical keyboard</div><span id="keyboardState" class="device-state">Checking…</span></div>
+        <div class="device"><div class="device-name"><span class="device-icon">🖱</span>Physical mouse</div><span id="mouseState" class="device-state">Checking…</span></div>
+      </div>
+      <div class="action-row"><button class="btn" id="release" style="width:100%">Release all controls</button></div>
+      <p class="status-detail" style="margin:12px 0 0">Keep your phone and Raspberry Pi on the same trusted local network. Never expose port 8080 directly to the internet.</p>
+    </section>
+  </div>
+</div>
+<footer>OPTICRAFT PI · LOCAL CONTROL PANEL</footer>
+</div>
+<script>
 const send=d=>fetch('/api/input',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).catch(()=>{document.querySelector('#state').textContent='Controller disconnected'});
-function hold(el,down,up){let active=false;const start=e=>{e.preventDefault();if(active)return;active=true;el.classList.add('pressed');down()};const stop=e=>{if(e)e.preventDefault();if(!active)return;active=false;el.classList.remove('pressed');up()};el.addEventListener('pointerdown',e=>{start(e);try{el.setPointerCapture(e.pointerId)}catch(_){}});['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,stop))}
+function hold(el,down,up){let active=false;const start=e=>{e.preventDefault();if(active||el.disabled)return;active=true;el.classList.add('pressed');down()};const stop=e=>{if(e)e.preventDefault();if(!active)return;active=false;el.classList.remove('pressed');up()};el.addEventListener('pointerdown',e=>{start(e);try{el.setPointerCapture(e.pointerId)}catch(_){}});['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,stop))}
 document.querySelectorAll('[data-key]').forEach(x=>hold(x,()=>send({action:'down',key:x.dataset.key}),()=>send({action:'up',key:x.dataset.key})));
 document.querySelectorAll('[data-button]').forEach(x=>hold(x,()=>send({action:'buttonDown',button:x.dataset.button}),()=>send({action:'buttonUp',button:x.dataset.button})));
-let last=null,look=document.querySelector('#look');look.onpointerdown=e=>{last=[e.clientX,e.clientY];look.setPointerCapture(e.pointerId);e.preventDefault()};look.onpointermove=e=>{if(!last)return;let dx=Math.round((e.clientX-last[0])*2),dy=Math.round((e.clientY-last[1])*2);last=[e.clientX,e.clientY];if(dx||dy)send({action:'look',dx,dy})};['pointerup','pointercancel','lostpointercapture'].forEach(n=>look.addEventListener(n,()=>last=null));
-document.querySelector('#release').onclick=()=>send({action:'releaseAll'});window.addEventListener('blur',()=>send({action:'releaseAll'}));
-async function status(){try{let s=await(await fetch('/api/status',{cache:'no-store'})).json();document.querySelector('#state').textContent=s.gameRunning?'Game process running':'Controller online · game not running';document.querySelector('#dot').classList.toggle('ok',s.gameRunning);document.querySelector('#uptime').textContent=s.uptimeSeconds+'s';document.querySelector('#inputMode').textContent=(s.physicalKeyboard?'Physical keyboard connected · web keys disabled':'Web keyboard controls enabled')+' / '+(s.physicalMouse?'Physical mouse connected · web mouse disabled':'Web mouse controls enabled');document.querySelectorAll('[data-key]').forEach(x=>{x.disabled=!s.webKeyboardEnabled});document.querySelectorAll('[data-button],#look').forEach(x=>{x.style.opacity=s.webMouseEnabled?'1':'.4';x.style.pointerEvents=s.webMouseEnabled?'auto':'none'});}catch(_){document.querySelector('#state').textContent='Pi not reachable'}}status();setInterval(status,2500);
-</script></body></html>
+let last=null,look=document.querySelector('#look');
+look.onpointerdown=e=>{last=[e.clientX,e.clientY];look.setPointerCapture(e.pointerId);e.preventDefault()};
+look.onpointermove=e=>{if(!last)return;let dx=Math.round((e.clientX-last[0])*2),dy=Math.round((e.clientY-last[1])*2);last=[e.clientX,e.clientY];if(dx||dy)send({action:'look',dx,dy})};
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>look.addEventListener(n,()=>last=null));
+document.querySelector('#release').onclick=()=>send({action:'releaseAll'});
+window.addEventListener('blur',()=>send({action:'releaseAll'}));
+async function status(){
+ try{
+  const s=await(await fetch('/api/status',{cache:'no-store'})).json();
+  document.querySelector('#state').textContent=s.gameRunning?'Game process running':'Pi connected · game not running';
+  document.querySelector('#dot').classList.toggle('ok',!!s.gameRunning);
+  document.querySelector('#uptime').textContent=Number.isFinite(s.uptimeSeconds)?Math.floor(s.uptimeSeconds)+'s uptime':'Pi online';
+  document.querySelector('#keyboardState').textContent=s.physicalKeyboard?'Connected · local priority':'Not detected';
+  document.querySelector('#keyboardState').classList.toggle('active',!!s.physicalKeyboard);
+  document.querySelector('#mouseState').textContent=s.physicalMouse?'Connected · local priority':'Not detected';
+  document.querySelector('#mouseState').classList.toggle('active',!!s.physicalMouse);
+  document.querySelector('#inputMode').textContent=(s.physicalKeyboard?'Keyboard: local':'Keyboard: touch')+'  /  '+(s.physicalMouse?'Mouse: local':'Mouse: touch');
+  document.querySelectorAll('[data-key]').forEach(x=>{x.disabled=!s.webKeyboardEnabled});
+  document.querySelectorAll('[data-button]').forEach(x=>{x.disabled=!s.webMouseEnabled});
+  look.style.opacity=s.webMouseEnabled?'1':'.4';look.style.pointerEvents=s.webMouseEnabled?'auto':'none';
+ }catch(_){document.querySelector('#state').textContent='Pi not reachable';document.querySelector('#dot').classList.remove('ok');document.querySelector('#uptime').textContent='Check Wi-Fi connection'}
+}
+status();setInterval(status,2500);
+</script>
+</body>
+</html>
