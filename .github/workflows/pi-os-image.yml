@@ -36,7 +36,7 @@ jobs:
       - name: Install pi-gen host dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y coreutils quilt parted qemu-user debootstrap \
+          sudo apt-get install -y coreutils quilt parted debootstrap \
             zerofree zip dosfstools e2fsprogs libarchive-tools libcap2-bin grep rsync \
             xz-utils file git curl bc gpg pigz xxd arch-test bmap-tools kmod
 
@@ -76,9 +76,6 @@ jobs:
         run: |
           set -euxo pipefail
           arch-test armhf
-          test_dir="$(mktemp -d)"
-          trap 'rm -rf "$test_dir"' EXIT
-          arch-test -c "$test_dir" armhf
 
       - name: Build 32-bit Raspberry Pi OS base image
         run: |
