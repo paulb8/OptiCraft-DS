@@ -57,7 +57,7 @@ class ControllerTests(unittest.TestCase):
         cls.original_physical_devices = cls.server.physical_devices
 
     def setUp(self):
-        self.server.physical_devices = self.original_physical_devices
+        self.server.physical_devices = lambda: self.original_physical_devices()
         self.server.release()
         self.server.ui.events.clear()
 
