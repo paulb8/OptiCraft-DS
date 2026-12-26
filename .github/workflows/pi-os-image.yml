@@ -1,0 +1,79 @@
+name: Build OptiCraft Raspberry Pi OS image
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: opticraft-pi-os-image
+  cancel-in-progress: false
+
+jobs:
+  build-image:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache/CodeQL \
+            /usr/share/dotnet /usr/local/share/boost
+          df -h /
+
+      - name: Install pi-gen host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y coreutils quilt parted qemu-user-static debootstrap \
+            zerofree zip dosfstools e2fsprogs libarchive-tools libcap2-bin grep rsync \
+            xz-utils file git curl bc gpg pigz xxd arch-test bmap-tools kmod
+
+      - name: Add matching ARMv6 game build when available
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          run="$(gh run list --workflow pi1-build.yml --branch "$GITHUB_REF_NAME" --status success --limit 1 --json databaseId,headSha --jq '.[0] // empty')"
+          run_id="$(jq -r '.databaseId // empty' <<< "$run")"
+          run_sha="$(jq -r '.headSha // empty' <<< "$run")"
+          if [[ -n "$run_id" && -n "$run_sha" ]] && \
+             { [[ "$run_sha" == "$GITHUB_SHA" ]] || \
+               git diff --quiet "$run_sha" "$GITHUB_SHA" -- CMakeLists.txt cmake src external; }; then
+            mkdir -p bin/pi1
+            gh run download "$run_id" --name opticraft-pi1-armv6 --dir bin/pi1
+            chmod 0755 bin/pi1/OptiCraft
+            echo "Staged ARMv6 game executable from compatible source revision $run_sha (run $run_id)"
+          else
+            echo "No compatible successful ARMv6 build found; building controller-only image."
+          fi
+
+      - name: Build 32-bit Raspberry Pi OS base image
+        run: |
+          chmod +x os/build-image.sh
+          ./os/build-image.sh
+
+      - name: Publish image checksums
+        run: |
+          cd os/.pi-gen-work/pi-gen/deploy
+          sha256sum *.img.xz | tee SHA256SUMS
+          for image in *.img.xz; do xz --test "$image"; done
+
+      - name: Prepare clean image download bundle
+        run: |
+          mkdir -p os/image-artifact
+          cp os/.pi-gen-work/pi-gen/deploy/*.img.xz os/image-artifact/
+          cp os/.pi-gen-work/pi-gen/deploy/SHA256SUMS os/image-artifact/
+          cp os/create-imager-manifest.py os/image-artifact/
+
+      - name: Upload flashable SD-card image
+        uses: actions/upload-artifact@v4
+        with:
+          name: opticraft-pi-os-controller-base
+          path: os/image-artifact/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
