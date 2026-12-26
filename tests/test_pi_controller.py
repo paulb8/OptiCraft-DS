@@ -60,9 +60,9 @@ class ControllerTests(unittest.TestCase):
         cls.original_list_devices = cls.server.list_devices
 
     def setUp(self):
-        self.server.physical_devices = self.original_physical_devices
-        self.server.InputDevice = self.original_input_device
-        self.server.list_devices = self.original_list_devices
+        self.server.physical_devices = type(self).original_physical_devices
+        self.server.InputDevice = type(self).original_input_device
+        self.server.list_devices = type(self).original_list_devices
         self.server.release()
         self.server.ui.events.clear()
 
