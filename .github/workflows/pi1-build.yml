@@ -3,12 +3,30 @@ name: Raspberry Pi 1 build check
 on:
   push:
     branches: [pi-gles2-graphics]
+    paths:
+      - "CMakeLists.txt"
+      - "cmake/**"
+      - "src/**"
+      - "external/**"
+      - "tests/GLES2*.cpp"
+      - "tests/PiTerrainStagingTests.cpp"
+      - "tests/armv6_qemu_smoke.cpp"
+      - ".github/workflows/pi1-build.yml"
   pull_request:
+    paths:
+      - "CMakeLists.txt"
+      - "cmake/**"
+      - "src/**"
+      - "external/**"
+      - "tests/GLES2*.cpp"
+      - "tests/PiTerrainStagingTests.cpp"
+      - "tests/armv6_qemu_smoke.cpp"
+      - ".github/workflows/pi1-build.yml"
   workflow_dispatch: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.run_id }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
