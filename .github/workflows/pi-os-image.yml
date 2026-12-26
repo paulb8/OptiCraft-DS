@@ -85,7 +85,7 @@ jobs:
       - name: Publish image checksums
         run: |
           cd os/.pi-gen-work/pi-gen/deploy
-          sha256sum *.img.xz | tee SHA256SUMS
+          sha256sum *.img.xz | sudo tee SHA256SUMS
           for image in *.img.xz; do xz --test "$image"; done
 
       - name: Prepare clean image download bundle
