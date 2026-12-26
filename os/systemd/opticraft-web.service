@@ -1,0 +1,17 @@
+[Unit]
+Description=OptiCraft LAN web controller
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/opticraft/control
+ExecStart=/usr/bin/python3 /opt/opticraft/control/control_server.py
+Restart=on-failure
+RestartSec=3
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/run
+[Install]
+WantedBy=multi-user.target
