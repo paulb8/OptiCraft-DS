@@ -5,6 +5,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: opticraft-pi-os-image
@@ -37,7 +38,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           run="$(gh run list --workflow pi1-build.yml --branch pi-gles2-graphics \
-            --status success --limit 1 --json databaseId,headSha --jq '.[0] // empty')"
+            --branch "$GITHUB_REF_NAME" --status success --limit 1 --json databaseId,headSha --jq '.[0] // empty')"
           run_id="$(jq -r '.databaseId // empty' <<< "$run")"
           run_sha="$(jq -r '.headSha // empty' <<< "$run")"
           if [[ -n "$run_id" && -n "$run_sha" ]] && \
