@@ -1,4 +1,7 @@
 import importlib.util
+import http.client
+import json
+import threading
 import sys
 import types
 import unittest
@@ -90,6 +93,70 @@ class ControllerTests(unittest.TestCase):
         self.server.list_devices = lambda: ["/dev/input/event9"]
         self.server.InputDevice = lambda path: device
         self.assertEqual(self.server.physical_devices(), (False, False))
+
+
+    def test_http_controller_serves_page_and_status(self):
+        server = self.server
+        server.physical_devices = lambda: (False, False)
+        httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.H)
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", httpd.server_port)
+            conn.request("GET", "/")
+            page = conn.getresponse()
+            self.assertEqual(page.status, 200)
+            self.assertIn(b"OPTICRAFT", page.read())
+
+            conn.request("GET", "/api/status")
+            status = conn.getresponse()
+            self.assertEqual(status.status, 200)
+            self.assertTrue(json.loads(status.read())["webKeyboardEnabled"])
+
+            conn.request("POST", "/api/input",
+                         body=json.dumps({"action": "down", "key": "w"}),
+                         headers={"Content-Type": "application/json"})
+            pressed = conn.getresponse()
+            self.assertEqual(pressed.status, 200)
+            self.assertIn(server.KEYS["w"], server.held)
+
+            conn.request("POST", "/api/input",
+                         body=json.dumps({"action": "releaseAll"}),
+                         headers={"Content-Type": "application/json"})
+            released = conn.getresponse()
+            self.assertEqual(released.status, 200)
+            self.assertNotIn(server.KEYS["w"], server.held)
+
+            conn.request("POST", "/api/input",
+                         body=json.dumps({"action": "down", "key": "not-a-key"}),
+                         headers={"Content-Type": "application/json"})
+            invalid = conn.getresponse()
+            self.assertEqual(invalid.status, 400)
+            conn.close()
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join(timeout=2)
+
+    def test_http_input_refuses_to_override_physical_keyboard(self):
+        server = self.server
+        server.physical_devices = lambda: (True, False)
+        httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.H)
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", httpd.server_port)
+            conn.request("POST", "/api/input",
+                         body=json.dumps({"action": "down", "key": "w"}),
+                         headers={"Content-Type": "application/json"})
+            response = conn.getresponse()
+            self.assertEqual(response.status, 409)
+            self.assertNotIn(server.KEYS["w"], server.held)
+            conn.close()
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join(timeout=2)
 
 
 if __name__ == "__main__":
