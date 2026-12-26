@@ -51,10 +51,27 @@ jobs:
             echo "No compatible successful ARMv6 build found; building controller-only image."
           fi
 
+      - name: Enable binfmt_misc on the build host
+        run: |
+          sudo modprobe binfmt_misc
+          if ! mountpoint -q /proc/sys/fs/binfmt_misc; then
+            sudo mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc
+          fi
+          test -r /proc/sys/fs/binfmt_misc/status
+          cat /proc/sys/fs/binfmt_misc/status
+
       - name: Register ARM emulation for pi-gen
         uses: docker/setup-qemu-action@v3
         with:
           platforms: arm
+
+      - name: Verify ARM hard-float emulation before pi-gen
+        run: |
+          set -euxo pipefail
+          arch-test armhf
+          test_dir="$(mktemp -d)"
+          trap 'rm -rf "$test_dir"' EXIT
+          arch-test -c "$test_dir" armhf
 
       - name: Build 32-bit Raspberry Pi OS base image
         run: |
