@@ -51,6 +51,11 @@ jobs:
             echo "No compatible successful ARMv6 build found; building controller-only image."
           fi
 
+      - name: Register ARM emulation for pi-gen
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm
+
       - name: Build 32-bit Raspberry Pi OS base image
         run: |
           chmod +x os/build-image.sh
