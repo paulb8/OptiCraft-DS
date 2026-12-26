@@ -55,7 +55,6 @@ class PiKeyboardAndTextureTests(unittest.TestCase):
         selection = (root / "cmake/SourceSelection.cmake").read_text(encoding="utf-8")
         display = (root / "src/pc/lwjgl/Display.cpp").read_text(encoding="utf-8")
         keyboard = (root / "src/pc/lwjgl/Keyboard.cpp").read_text(encoding="utf-8")
-        self.assertIn("mcb_select", cmake) if False else None
         self.assertIn("mcbeta_select_platform_backends(PI_SOURCES PC GLES2 PC)", cmake)
         self.assertIn('platform InputBackend ${platform}', selection)
         self.assertIn("SDL_PollEvent", display)
