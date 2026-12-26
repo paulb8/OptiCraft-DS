@@ -46,7 +46,6 @@ set(SDL_RPI OFF CACHE BOOL "Disable legacy Raspberry Pi video driver" FORCE)
 set(SDL_ALSA ON CACHE BOOL "Enable ALSA audio" FORCE)
 set(SDL_PULSEAUDIO OFF CACHE BOOL "Disable PulseAudio backend" FORCE)
 set(SDL_JACK OFF CACHE BOOL "Disable JACK backend" FORCE)
-set(SDL_RPI ON CACHE BOOL "Enable the legacy Raspberry Pi video driver when available" FORCE)
 # The Pi OS image is intentionally desktop-free. Prefer SDL2 KMS/DRM so the
 # game can create its EGL/GLES2 window directly on the HDMI display.
 set(SDL_KMSDRM ON CACHE BOOL "Enable the KMS/DRM video driver" FORCE)
