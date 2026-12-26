@@ -40,17 +40,21 @@ branch. When it finishes successfully, download the
 `opticraft-pi-os-controller-base` artifact from that run. It contains the
 compressed SD-card image and its `SHA256SUMS` file.
 
-This workflow builds the controller-enabled OS base. It does not claim to
-include the game executable or proprietary assets unless those files are
-explicitly staged by a separate authorized build process. A successful image
+Before image creation, the workflow looks for a successful ARMv6 build
+artifact from `Raspberry Pi 1 build check` for the exact same commit. If found,
+it stages that executable into the image; otherwise it still creates a
+controller-only image. It never fetches or redistributes proprietary game
+assets. To create a game-ready image, the authorized asset files must also be
+present under `data/assets` when the image workflow runs. A successful image
 build verifies the image archive, not boot or GLES rendering on physical Pi 1
 hardware.
 
 ## Important: not yet a flash-and-play release
 
 The stage always installs the OS controller and conditional game service.
-If a locally built ARMv6 executable exists at `bin/pi1/OptiCraft`, the build
-script stages it into the image. It also stages local `data/assets` and
+The image workflow stages a matching ARMv6 executable when its build artifact
+is available; a local executable at `bin/pi1/OptiCraft` is also supported by
+the build script. It also stages local `data/assets` and
 `data/resources` directories when present. No proprietary assets are fetched
 or included automatically. The game service starts
 `/opt/opticraft/bin/OptiCraft` only when the executable and
