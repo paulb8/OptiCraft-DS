@@ -24,8 +24,10 @@ On a Debian/Ubuntu Linux build machine with Docker, Git, and sudo:
 
     ./os/build-image.sh
 
-The script clones the official `pi-gen` project, applies the custom stage,
-and produces a compressed image under `os/.pi-gen-work/pi-gen/deploy/`.
+The script checks out a pinned official `pi-gen` revision, applies the custom
+stage, and produces a compressed image under
+`os/.pi-gen-work/pi-gen/deploy/`. Update the pin deliberately with
+`OPTICRAFT_PI_GEN_REF` when refreshing the upstream base.
 The image is a 32-bit Raspberry Pi OS Lite build. It deliberately omits a
 full desktop: SDL2 is configured with KMS/DRM and the game service starts from
 `multi-user.target`, creating its GLES2 window directly on the HDMI display.
