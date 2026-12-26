@@ -37,12 +37,14 @@ offer customisation for a locally downloaded image, so after downloading the
 
     python3 os/create-imager-manifest.py opticraft-pi-os-trixie-armhf.img.xz
 
-Open the generated `opticraft-pi-os.rpi-imager-manifest` file in Raspberry Pi
-Imager 2.x (or select it under App Options → Content Repository → Use custom
-file). Choose the OptiCraft image, then set a username/password and your Wi-Fi
-network. The manifest uses the image's absolute local path, so regenerate it
-if you move the image. Imager 1.x cannot apply the Trixie `cloudinit-rpi`
-customisation format. The controller is then available at
+The GitHub Actions download bundle includes this helper beside the image.
+Run the command from that extracted folder. Open the generated
+`opticraft-pi-os.rpi-imager-manifest` file in Raspberry Pi Imager 2.x (or
+select it under App Options → Content Repository → Use custom file). Choose
+the OptiCraft image, then set a username/password and your Wi-Fi network. The
+manifest uses the image's absolute local path, so regenerate it if you move
+the image. Imager 1.x cannot apply the Trixie `cloudinit-rpi` customisation
+format. The controller is then available at
 `http://opticraft.local:8080/` when the Pi joins your network.
 
 The image deliberately omits a full desktop: SDL2 is configured with KMS/DRM
