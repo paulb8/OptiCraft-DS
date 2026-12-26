@@ -194,6 +194,7 @@ class ControllerTests(unittest.TestCase):
         self.assertIn("set(SDL_WAYLAND OFF", cmake)
         self.assertIn("set(SDL_ALSA ON", cmake)
         self.assertIn("libegl1 libgles2 libdrm2 libgbm1", stage)
+        self.assertIn("libasound2t64", stage)
         self.assertIn("avahi-daemon", stage)
         self.assertIn("systemctl enable avahi-daemon.service", stage)
 
