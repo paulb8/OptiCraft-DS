@@ -62,6 +62,25 @@ class PiKeyboardAndTextureTests(unittest.TestCase):
         self.assertIn("SDL_KEYDOWN", keyboard)
         self.assertIn("SDL_KEYUP", keyboard)
 
+    def test_pi_profile_balances_console_visuals_and_gameplay(self):
+        root = Path(__file__).resolve().parents[1]
+        tuning = (root / "src/platform/tuning/PlatformPiTuning.h").read_text(encoding="utf-8")
+        # Preserve visible gameplay while bounding the expensive simulation
+        # work using the Wii/PS2 profiles as hardware-tested references.
+        self.assertIn("#  define PLATFORM_MAX_LIVE_MOBS 8", tuning)
+        self.assertIn("#  define PLATFORM_RANDOM_TICK_CHUNK_RADIUS 3", tuning)
+        self.assertIn("#  define PLATFORM_RANDOM_TICK_CHUNKS_PER_TICK 9", tuning)
+        self.assertIn("#  define PLATFORM_LIMIT_ENTITY_RENDER_DISTANCE 1", tuning)
+        self.assertIn("#  define PLATFORM_ENTITY_RENDER_RADIUS_BLOCKS 64.0f", tuning)
+        self.assertIn("#  define PLATFORM_FAST_PARTICLE_PHYSICS 1", tuning)
+        self.assertIn("#  define PLATFORM_MAX_PARTICLES_PER_LAYER 256", tuning)
+        self.assertIn("#  define PLATFORM_SKIP_ENTITY_SHADOWS 1", tuning)
+        # Clouds, weather, block-breaking feedback and ordinary particle
+        # rendering remain enabled; the profile limits cost, not core gameplay.
+        self.assertNotIn("#  define PLATFORM_SKIP_WORLD_PARTICLES 1", tuning)
+        self.assertNotIn("#  define PLATFORM_SKIP_RAIN_SNOW 1", tuning)
+        self.assertNotIn("#  define PLATFORM_SKIP_CLOUDS 1", tuning)
+
     def test_pi_texture_quality_uses_small_mipmap_chain(self):
         root = Path(__file__).resolve().parents[1]
         tuning = (root / "src/platform/tuning/PlatformPiTuning.h").read_text(encoding="utf-8")
