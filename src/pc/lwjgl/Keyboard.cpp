@@ -341,6 +341,13 @@ static void handleCharacter(int_t character)
 		event_retained.character = character;
 }
 
+void clearEvents()
+{
+	event_queue = std::queue<Event>();
+	has_retained_event = false;
+	event_current = {};
+}
+
 void pushEvent(const SDL_Event &e)
 {
 	if (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP)
