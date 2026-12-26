@@ -144,6 +144,18 @@ class ControllerTests(unittest.TestCase):
             httpd.server_close()
             thread.join(timeout=2)
 
+    def test_pi_game_service_uses_headless_kmsdrm_boot(self):
+        root = Path(__file__).resolve().parents[1]
+        service = (root / "os/systemd/opticraft-game.service").read_text()
+        cmake = (root / "cmake/pi1.cmake").read_text()
+        stage = (root / "os/pi-gen/stage-opticraft/00-run-chroot.sh").read_text()
+        self.assertIn("WantedBy=multi-user.target", service)
+        self.assertIn("Environment=SDL_VIDEODRIVER=kmsdrm", service)
+        self.assertIn("ConditionPathExists=/opt/opticraft/bin/assets/terrain.png", service)
+        self.assertNotIn("graphical.target", service)
+        self.assertIn("set(SDL_KMSDRM ON", cmake)
+        self.assertIn("libegl1 libgles2 libdrm2 libgbm1", stage)
+
     def test_http_input_refuses_to_override_physical_keyboard(self):
         server = self.server
         server.physical_devices = lambda: (True, False)
