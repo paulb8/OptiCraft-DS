@@ -20,9 +20,9 @@
 #  undef PLATFORM_CENTER_VERTICAL_RENDERERS
 #  define PLATFORM_CENTER_VERTICAL_RENDERERS 2
 #  undef PLATFORM_CHUNK_CACHE_RADIUS
-#  define PLATFORM_CHUNK_CACHE_RADIUS 5
+#  define PLATFORM_CHUNK_CACHE_RADIUS 4
 #  undef PLATFORM_CHUNK_UNLOAD_RADIUS
-#  define PLATFORM_CHUNK_UNLOAD_RADIUS 7
+#  define PLATFORM_CHUNK_UNLOAD_RADIUS 5
 #  undef PLATFORM_READ_ONLY_CHUNK_CACHE_RADIUS
 #  define PLATFORM_READ_ONLY_CHUNK_CACHE_RADIUS PLATFORM_CHUNK_CACHE_RADIUS
 #  undef PLATFORM_READ_ONLY_CHUNK_UNLOAD_RADIUS
@@ -30,7 +30,7 @@
 #  undef PLATFORM_MESH_BUDGET
 #  define PLATFORM_MESH_BUDGET 1
 #  undef PLATFORM_MESH_STAGING_SLOTS
-#  define PLATFORM_MESH_STAGING_SLOTS 2
+#  define PLATFORM_MESH_STAGING_SLOTS 1
 #  undef PLATFORM_MAX_RENDERER_UPDATES_PER_FRAME
 #  define PLATFORM_MAX_RENDERER_UPDATES_PER_FRAME 2
 #  undef PLATFORM_RENDERER_UPDATE_CANDIDATES_PER_FRAME
@@ -52,11 +52,11 @@
   // Borrow the proven low-cost terrain and simulation policies from the
   // PS2/Wii ports, but keep the Pi's GLES2 path and full game rules. Wii's
   // bounded entity/particle profile is a better gameplay balance than the
-  // PS2's much lower four-mob cap; the Pi gets eight active mobs.
+  // PS2's much lower four-mob cap; the Pi prioritizes up to sixteen active mobs.
 #  undef PLATFORM_SKIP_ENTITY_SHADOWS
 #  define PLATFORM_SKIP_ENTITY_SHADOWS 1
 #  undef PLATFORM_MAX_LIVE_MOBS
-#  define PLATFORM_MAX_LIVE_MOBS 8
+#  define PLATFORM_MAX_LIVE_MOBS 16
 #  undef PLATFORM_RANDOM_TICK_CHUNK_RADIUS
 #  define PLATFORM_RANDOM_TICK_CHUNK_RADIUS 3
 #  undef PLATFORM_RANDOM_TICK_CHUNKS_PER_TICK
