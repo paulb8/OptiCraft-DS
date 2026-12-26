@@ -34,9 +34,12 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .center-panel .symbol{font-size:clamp(22px,3vw,32px);line-height:1}
 .look-panel{padding:0;overflow:hidden}
 .look-title{font-size:clamp(12px,1.5vw,16px);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#bbb;text-align:center;padding:13px 8px;border-bottom:1px solid #444;background:#191919}
-.look-area{flex:1;min-height:0;display:grid;place-items:center;color:#777;font-size:clamp(13px,1.7vw,18px);touch-action:none}
+.look-content{flex:1;min-height:0;display:flex;align-items:stretch;gap:clamp(8px,1.2vw,14px);padding:clamp(8px,1.2vw,14px)}
+.look-area{flex:1;min-width:0;min-height:0;max-height:100%;align-self:center;aspect-ratio:4/3;border:1px solid #555;border-radius:12px;background:#101010;display:grid;place-items:center;color:#777;font-size:clamp(13px,1.7vw,18px);touch-action:none}
 .crosshair{font-size:clamp(34px,5vw,58px);font-weight:200;color:#bbb;line-height:1}
-.bottom{min-height:clamp(72px,15vh,124px);display:grid;grid-template-columns:auto auto minmax(240px,1fr) auto;gap:var(--gap);align-items:stretch}
+.jump-side{align-self:flex-end;flex:0 0 clamp(58px,7vw,88px);width:clamp(58px,7vw,88px);height:clamp(58px,7vw,88px);border-radius:50%;font-size:clamp(11px,1.3vw,15px);flex-direction:column;gap:2px}
+.jump-side .symbol{font-size:clamp(23px,3vw,32px);line-height:1}
+.bottom{min-height:clamp(72px,15vh,124px);display:grid;grid-template-columns:auto auto minmax(240px,1fr);gap:var(--gap);align-items:stretch}
 .utility{min-width:clamp(76px,10vw,125px);font-size:clamp(12px,1.5vw,16px);flex-direction:column}
 .utility .symbol{font-size:clamp(20px,2.6vw,29px)}
 .hotbar-wrap{display:flex;flex-direction:column;justify-content:center;min-width:0}
@@ -57,7 +60,11 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
  .btn{border-radius:9px}
  .center-panel .btn{font-size:11px;gap:4px}
  .look-title{font-size:11px;padding:10px 4px}
- .bottom{min-height:74px;grid-template-columns:62px 62px minmax(130px,1fr) 62px;gap:5px}
+ .look-content{padding:6px;gap:6px}
+ .look-area{aspect-ratio:4/3}
+ .jump-side{flex-basis:54px;width:54px;height:54px;font-size:9px}
+ .jump-side .symbol{font-size:20px}
+ .bottom{min-height:74px;grid-template-columns:54px 54px minmax(115px,1fr);gap:5px}
  .utility{min-width:0;font-size:10px}
  .utility .symbol{font-size:20px}
  .hotbar{gap:2px}
@@ -65,7 +72,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 }
 @media(max-width:420px){
  .main{grid-template-columns:minmax(94px,.8fr) minmax(65px,.5fr) minmax(112px,1fr)}
- .bottom{grid-template-columns:54px 54px minmax(115px,1fr) 54px}
+ .bottom{grid-template-columns:54px 54px minmax(115px,1fr)}
  .utility{font-size:9px}
  .status{white-space:normal;max-width:100px}
 }
@@ -93,7 +100,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
  </section>
  <section class="panel look-panel">
   <div class="look-title">Drag to look</div>
-  <div id="look" class="look-area"><span class="crosshair">＋</span></div>
+  <div class="look-content"><div id="look" class="look-area"><span class="crosshair">＋</span></div><button class="btn jump-side" data-key="space"><span class="symbol">↑</span>JUMP</button></div>
  </section>
 </main>
 <footer class="bottom">
@@ -102,7 +109,6 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
  <div class="hotbar-wrap"><div class="hotbar-label">Hotbar</div><div class="hotbar">
   <button class="slot" data-key="1">1</button><button class="slot" data-key="2">2</button><button class="slot" data-key="3">3</button><button class="slot" data-key="4">4</button><button class="slot" data-key="5">5</button><button class="slot" data-key="6">6</button><button class="slot" data-key="7">7</button><button class="slot" data-key="8">8</button><button class="slot" data-key="9">9</button>
  </div></div>
- <button class="btn utility" data-key="space"><span class="symbol">↑</span>JUMP</button>
 </footer>
 <div class="foot">BLACK / GRAPHITE TOUCH CONTROLS</div>
 <script>
