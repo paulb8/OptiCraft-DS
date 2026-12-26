@@ -47,8 +47,10 @@ validate the Pi 1 EGL/GLES driver, and pass a real Pi 1 boot/game test.
 
 ## Controller checks
 
-The Pi build workflow runs unit tests for virtual input state, release-all,
-relative-look clamping, and physical keyboard detection:
+The Pi build workflow runs controller unit and HTTP integration tests for
+virtual input state, release-all, relative-look clamping, physical keyboard
+detection, page/status delivery, invalid input rejection, and physical-input
+priority. It also syntax-checks the browser controller JavaScript:
 
     python3 -m unittest discover -s tests -p 'test_pi_controller.py' -v
 
