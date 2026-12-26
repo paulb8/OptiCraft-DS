@@ -118,6 +118,15 @@ The repository does not contain the proprietary game asset pack. A release
 image must bundle a compatible ARMv6 executable, user-authorized assets,
 validate the Pi 1 EGL/GLES driver, and pass a real Pi 1 boot/game test.
 
+## Keyboard and mouse focus recovery
+
+The SDL desktop input backend clears queued keyboard and mouse events when the
+ game window loses focus. This prevents an old queued key-down or mouse event
+ from being replayed after switching away from the game. Click the game window
+ again before resuming keyboard or mouse input. The browser controller remains
+ a separate input path and releases held controls when its page loses focus or
+ its heartbeat expires.
+
 ## Controller checks
 
 The **Raspberry Pi controller tests** workflow runs quickly whenever the
