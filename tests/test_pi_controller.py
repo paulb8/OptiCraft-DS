@@ -54,10 +54,15 @@ class ControllerTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("opticraft_control_server", path)
         cls.server = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.server)
-        cls.original_physical_devices = cls.server.physical_devices.__func__
+        # Module-level functions are plain functions, not bound methods.
+        cls.original_physical_devices = cls.server.physical_devices
+        cls.original_input_device = cls.server.InputDevice
+        cls.original_list_devices = cls.server.list_devices
 
     def setUp(self):
         self.server.physical_devices = self.original_physical_devices
+        self.server.InputDevice = self.original_input_device
+        self.server.list_devices = self.original_list_devices
         self.server.release()
         self.server.ui.events.clear()
 
@@ -95,7 +100,6 @@ class ControllerTests(unittest.TestCase):
         self.server.list_devices = lambda: ["/dev/input/event9"]
         self.server.InputDevice = lambda path: device
         self.assertEqual(self.server.physical_devices(), (False, False))
-
 
     def test_http_controller_serves_page_and_status(self):
         server = self.server
