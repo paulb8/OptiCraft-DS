@@ -169,6 +169,12 @@ class ControllerTests(unittest.TestCase):
             httpd.server_close()
             thread.join(timeout=2)
 
+    def test_pi_image_enables_imager_first_boot_customisation(self):
+        root = Path(__file__).resolve().parents[1]
+        config = (root / "os/pi-gen/config").read_text()
+        self.assertIn('ENABLE_CLOUD_INIT="1"', config)
+        self.assertIn('TARGET_HOSTNAME="opticraft"', config)
+
     def test_pi_game_service_uses_headless_kmsdrm_boot(self):
         root = Path(__file__).resolve().parents[1]
         service = (root / "os/systemd/opticraft-game.service").read_text()
