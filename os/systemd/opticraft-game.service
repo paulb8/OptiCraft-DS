@@ -1,7 +1,7 @@
 [Unit]
 Description=OptiCraft game
-After=multi-user.target opticraft-web.service
-Wants=opticraft-web.service
+After=graphical.target opticraft-web.service
+Wants=graphical.target opticraft-web.service
 ConditionPathIsExecutable=/opt/opticraft/bin/OptiCraft
 
 [Service]
@@ -15,4 +15,4 @@ Restart=on-failure
 RestartSec=5
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=graphical.target
