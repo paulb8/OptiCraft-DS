@@ -118,7 +118,10 @@ class H(BaseHTTPRequestHandler):
             if not isinstance(d,dict): raise ValueError("input must be an object")
             a=d.get("action"); name=d.get("key") or d.get("button")
             if a=="heartbeat":
-                keepalive(); return self.reply(200,{"ok":True})
+                physical_keyboard,physical_mouse=physical_devices()
+                if physical_keyboard or physical_mouse: release()
+                else: keepalive()
+                return self.reply(200,{"ok":True})
             physical_keyboard,physical_mouse=physical_devices()
             if a in ("down","up") and name in KEYS:
                 if physical_keyboard:
