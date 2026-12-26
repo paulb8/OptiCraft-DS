@@ -193,10 +193,14 @@ bool WorldRenderer::piBuildRendererStep(int_t blockBudget)
             }
 
             const int_t cursor = piBuildCursor++;
-            const int_t lx = cursor % sizeWidth;
-            const int_t yz = cursor / sizeWidth;
-            const int_t lz = yz % sizeDepth;
-            const int_t ly = yz / sizeDepth;
+            // WorldRenderer sections are constructed with a 16-block size.
+            // Use shifts and masks instead of integer division/modulo: ARM1176
+            // has no hardware integer divide, so the generic arithmetic would
+            // otherwise call software helpers for every visited block.
+            const int_t lx = cursor & 15;
+            const int_t yz = cursor >> 4;
+            const int_t lz = yz & 15;
+            const int_t ly = yz >> 4;
             const int_t x = x0 + lx, y = y0 + ly, z = z0 + lz;
             ++processed;
 
