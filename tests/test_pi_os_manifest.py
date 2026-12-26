@@ -28,6 +28,12 @@ class ImagerManifestTests(unittest.TestCase):
             self.assertIn("user_required", entry["capabilities"])
             self.assertEqual(entry["devices"], manifest["imager"]["devices"][0]["tags"])
 
+    def test_cloud_init_is_enabled_for_imager_customisation(self):
+        root = Path(__file__).resolve().parents[1]
+        config = (root / "os/pi-gen/config").read_text(encoding="utf-8")
+        self.assertIn('ENABLE_CLOUD_INIT="1"', config)
+        self.assertIn('TARGET_HOSTNAME="opticraft"', config)
+
     def test_manifest_rejects_non_xz_image(self):
         root = Path(__file__).resolve().parents[1]
         script = root / "os/create-imager-manifest.py"
