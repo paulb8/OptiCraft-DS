@@ -1,13 +1,16 @@
 [Unit]
 Description=OptiCraft game
-After=graphical.target opticraft-web.service
-Wants=graphical.target opticraft-web.service
+After=multi-user.target opticraft-web.service
+Wants=opticraft-web.service
 ConditionPathIsExecutable=/opt/opticraft/bin/OptiCraft
+ConditionPathExists=/opt/opticraft/bin/assets/terrain.png
 
 [Service]
 Type=simple
 User=root
 WorkingDirectory=/opt/opticraft/bin
+Environment=SDL_VIDEODRIVER=kmsdrm
+Environment=SDL_AUDIODRIVER=dummy
 ExecStartPre=/bin/mkdir -p /run/opticraft
 ExecStart=/bin/sh -c 'echo $$ > /run/opticraft/game.pid; exec /opt/opticraft/bin/OptiCraft'
 ExecStopPost=/bin/rm -f /run/opticraft/game.pid
@@ -15,4 +18,4 @@ Restart=on-failure
 RestartSec=5
 
 [Install]
-WantedBy=graphical.target
+WantedBy=multi-user.target
