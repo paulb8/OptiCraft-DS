@@ -1,0 +1,53 @@
+name: Build OptiCraft Raspberry Pi OS image
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opticraft-pi-os-image
+  cancel-in-progress: false
+
+jobs:
+  build-image:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache/CodeQL \
+            /usr/share/dotnet /usr/local/share/boost
+          df -h /
+
+      - name: Install pi-gen host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y coreutils quilt parted qemu-user-static debootstrap \
+            zerofree zip dosfstools libarchive-tools libcap2-bin grep rsync xz-utils \
+            file git curl bc gpg pigz xxd arch-test
+
+      - name: Build 32-bit Raspberry Pi OS base image
+        run: |
+          chmod +x os/build-image.sh
+          ./os/build-image.sh
+
+      - name: Publish image checksums
+        run: |
+          cd os/.pi-gen-work/pi-gen/deploy
+          sha256sum *.img.xz | tee SHA256SUMS
+          for image in *.img.xz; do xz --test "$image"; done
+
+      - name: Upload flashable SD-card image
+        uses: actions/upload-artifact@v4
+        with:
+          name: opticraft-pi-os-controller-base
+          path: |
+            os/.pi-gen-work/pi-gen/deploy/*.img.xz
+            os/.pi-gen-work/pi-gen/deploy/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
