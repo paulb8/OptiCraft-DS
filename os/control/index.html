@@ -116,7 +116,7 @@ let last=null;const look=document.querySelector('#look');
 look.addEventListener('pointerdown',e=>{last=[e.clientX,e.clientY];look.setPointerCapture(e.pointerId);e.preventDefault()});
 look.addEventListener('pointermove',e=>{if(!last)return;const dx=Math.round((e.clientX-last[0])*2),dy=Math.round((e.clientY-last[1])*2);last=[e.clientX,e.clientY];if(dx||dy)send({action:'look',dx,dy})});
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>look.addEventListener(n,()=>last=null));
-window.addEventListener('blur',()=>send({action:'releaseAll'}));
+window.addEventListener('blur',()=>{activeControls.clear();document.querySelectorAll('.pressed').forEach(x=>x.classList.remove('pressed'));send({action:'releaseAll'})});
 async function status(){try{const s=await(await fetch('/api/status',{cache:'no-store'})).json();const el=document.querySelector('#status');el.textContent=s.physicalKeyboard||s.physicalMouse?'LOCAL INPUT ACTIVE':'TOUCH INPUT READY';el.classList.toggle('online',!!(s.gameRunning||s.ok));document.querySelectorAll('[data-key]').forEach(x=>x.disabled=!s.webKeyboardEnabled);document.querySelectorAll('[data-button]').forEach(x=>x.disabled=!s.webMouseEnabled);look.style.opacity=s.webMouseEnabled?'1':'.35';look.style.pointerEvents=s.webMouseEnabled?'auto':'none'}catch(_){document.querySelector('#status').textContent='PI NOT REACHABLE';document.querySelector('#status').classList.remove('online')}}
 status();setInterval(status,2500);
 </script>
