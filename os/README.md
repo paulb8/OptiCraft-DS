@@ -61,8 +61,9 @@ web UI and input service automatically when those files change. When it finishes
 `opticraft-pi-os-controller-base` artifact from that run. It contains the
 compressed SD-card image and its `SHA256SUMS` file.
 
-Before image creation, the workflow looks for a successful ARMv6 build
-artifact from `Raspberry Pi 1 build check` for the exact same commit. If found,
+Before image creation, the workflow looks for the latest successful ARMv6
+build artifact from `Raspberry Pi 1 build check` on the selected branch. It
+reuses it only when the game and renderer source files match the image commit. If found,
 it stages that executable into the image; otherwise it still creates a
 controller-only image. It never fetches or redistributes proprietary game
 assets. To create a game-ready image, the authorized asset files must also be
@@ -97,11 +98,11 @@ web controller, systemd units, or image-stage scripts change. It tests virtual
 input state, release-all, automatic release after a dropped browser connection,
 heartbeat renewal, relative-look clamping, physical keyboard detection, virtual
 keyboard exclusion, page/status delivery, invalid input rejection, and
-physical-input priority. It also syntax-checks the browser controller
-JavaScript. The full ARMv6 cross-build runs separately when game or renderer
-source changes:
+physical-input priority. It also tests the image manifest generator and syntax-checks the browser
+controller JavaScript. The full ARMv6 cross-build runs separately when game or
+renderer source changes:
 
-    python3 -m unittest discover -s tests -p 'test_pi_controller.py' -v
+    python3 -m unittest discover -s tests -p 'test_pi_*.py' -v
 
 The controller service requires a trusted local network. It has no login or
 TLS; do not expose port 8080 to the public internet.
