@@ -92,6 +92,16 @@ class PiKeyboardAndTextureTests(unittest.TestCase):
         self.assertIn("renderTextureImageRgba(level", render)
         self.assertIn("nativeMaxLevel", render)
 
+    def test_pi_terrain_cursor_avoids_arm1176_integer_division(self):
+        root = Path(__file__).resolve().parents[1]
+        renderer = (root / "src/pi/minecraft/WorldRendererPi.cpp").read_text(encoding="utf-8")
+        self.assertIn("const int_t lx = cursor & 15;", renderer)
+        self.assertIn("const int_t yz = cursor >> 4;", renderer)
+        self.assertIn("const int_t lz = yz & 15;", renderer)
+        self.assertIn("const int_t ly = yz >> 4;", renderer)
+        self.assertNotIn("cursor % sizeWidth", renderer)
+        self.assertNotIn("cursor / sizeWidth", renderer)
+
 
 if __name__ == "__main__":
     unittest.main()
