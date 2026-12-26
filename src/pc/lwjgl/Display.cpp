@@ -112,13 +112,21 @@ void processMessages()
 	{
 		switch (e.type)
 		{
-#if defined(MC_WIN32)
 			case SDL_WINDOWEVENT:
+				if (e.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
+				{
+					// Discard stale key/button presses when the game loses focus.
+					// SDL clears its live keyboard state on focus loss; clearing
+					// our queued events prevents a late key-down from sticking.
+					Keyboard::detail::clearEvents();
+					Mouse::detail::clearEvents();
+				}
+#if defined(MC_WIN32)
 				if (pcRenderBackendIsDirect3D9() &&
 					(e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED || e.window.event == SDL_WINDOWEVENT_RESIZED))
 					pcD3D9RequestResize();
-				break;
 #endif
+				break;
 			case SDL_QUIT:
 				close_requested = true;
 				break;
