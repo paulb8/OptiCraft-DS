@@ -28,6 +28,7 @@ bool queueEmpty(); // every event pushed has been taken
 #endif
 #else
 void pushEvent(const SDL_Event &e);
+void clearEvents();
 #endif
 
 }
