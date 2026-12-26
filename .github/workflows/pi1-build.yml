@@ -7,8 +7,8 @@ on:
   workflow_dispatch: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.run_id }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
       - name: Validate OptiCraft Pi OS controller and image scripts
         run: |
           python3 -m py_compile os/control/control_server.py
-          python3 -m unittest discover -s tests -p 'test_pi_controller.py' -v
+          timeout 5m python3 -m unittest discover -s tests -p 'test_pi_controller.py' -v
           python3 - <<'PY'
           import re
           from pathlib import Path
