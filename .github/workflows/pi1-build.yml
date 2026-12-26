@@ -24,6 +24,16 @@ jobs:
         run: |
           python3 -m py_compile os/control/control_server.py
           python3 -m unittest discover -s tests -p 'test_pi_controller.py' -v
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          page = Path("os/control/index.html").read_text(encoding="utf-8")
+          match = re.search(r"<script>(.*?)</script>", page, re.S)
+          if not match:
+              raise SystemExit("controller page has no inline script")
+          Path("/tmp/opticraft-controller.js").write_text(match.group(1), encoding="utf-8")
+          PY
+          node --check /tmp/opticraft-controller.js
           bash -n os/build-image.sh
           bash -n os/pi-gen/stage-opticraft/00-run.sh
           bash -n os/pi-gen/stage-opticraft/00-run-chroot.sh
