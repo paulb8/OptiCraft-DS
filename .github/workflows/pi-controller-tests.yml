@@ -8,7 +8,9 @@ on:
       - "os/systemd/**"
       - "os/pi-gen/**"
       - "os/build-image.sh"
+      - "os/create-imager-manifest.py"
       - "tests/test_pi_controller.py"
+      - "tests/test_pi_os_manifest.py"
       - ".github/workflows/pi-controller-tests.yml"
   pull_request:
     paths:
@@ -35,8 +37,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test Python controller and input watchdog
         run: |
-          python3 -m py_compile os/control/control_server.py
+          python3 -m py_compile os/control/control_server.py os/create-imager-manifest.py
           python3 -m unittest discover -s tests -p 'test_pi_controller.py' -v
+          python3 -m unittest discover -s tests -p 'test_pi_os_manifest.py' -v
       - name: Validate browser controller JavaScript and HTML
         run: |
           python3 - <<'PY'
