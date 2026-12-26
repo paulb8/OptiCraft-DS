@@ -192,6 +192,7 @@ class ControllerTests(unittest.TestCase):
         self.assertIn("set(SDL_KMSDRM ON", cmake)
         self.assertIn("libegl1 libgles2 libdrm2 libgbm1", stage)
         self.assertIn("avahi-daemon", stage)
+        self.assertIn("systemctl enable avahi-daemon.service", stage)
 
     def test_http_input_refuses_to_override_physical_keyboard(self):
         server = self.server
