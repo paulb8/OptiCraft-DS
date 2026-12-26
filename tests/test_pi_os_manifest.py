@@ -1,0 +1,46 @@
+import hashlib
+import json
+import lzma
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+class ImagerManifestTests(unittest.TestCase):
+    def test_manifest_points_to_local_image_and_verifies_uncompressed_bytes(self):
+        root = Path(__file__).resolve().parents[1]
+        script = root / "os/create-imager-manifest.py"
+        payload = b"OptiCraft Pi image test payload\x00\x01"
+        with tempfile.TemporaryDirectory() as temp:
+            image = Path(temp) / "opticraft-pi-os.img.xz"
+            image.write_bytes(lzma.compress(payload))
+            subprocess.run([sys.executable, str(script), str(image)], check=True)
+            manifest_path = Path(temp) / "opticraft-pi-os.rpi-imager-manifest"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            entry = manifest["os_list"][0]
+            self.assertEqual(entry["url"], image.resolve().as_uri())
+            self.assertEqual(entry["extract_size"], len(payload))
+            self.assertEqual(entry["extract_sha256"], hashlib.sha256(payload).hexdigest())
+            self.assertEqual(entry["image_download_size"], image.stat().st_size)
+            self.assertEqual(entry["init_format"], "cloudinit-rpi")
+            self.assertIn("user_required", entry["capabilities"])
+            self.assertEqual(entry["devices"], manifest["imager"]["devices"][0]["tags"])
+
+    def test_manifest_rejects_non_xz_image(self):
+        root = Path(__file__).resolve().parents[1]
+        script = root / "os/create-imager-manifest.py"
+        with tempfile.TemporaryDirectory() as temp:
+            image = Path(temp) / "not-an-image.zip"
+            image.write_bytes(b"not an image")
+            result = subprocess.run(
+                [sys.executable, str(script), str(image)],
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
