@@ -40,6 +40,10 @@ set(SDL_TEST OFF CACHE BOOL "Build SDL tests" FORCE)
 set(SDL_OPENGL OFF CACHE BOOL "Do not build desktop OpenGL support" FORCE)
 set(SDL_OPENGLES ON CACHE BOOL "Build OpenGL ES support" FORCE)
 set(SDL_RPI ON CACHE BOOL "Enable the legacy Raspberry Pi video driver when available" FORCE)
+# The Pi OS image is intentionally desktop-free. Prefer SDL2 KMS/DRM so the
+# game can create its EGL/GLES2 window directly on the HDMI display.
+set(SDL_KMSDRM ON CACHE BOOL "Enable the KMS/DRM video driver" FORCE)
+set(SDL_KMSDRM_SHARED ON CACHE BOOL "Load KMS/DRM runtime libraries dynamically" FORCE)
 set(ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "Build zlib examples" FORCE)
 
 add_subdirectory(${CMAKE_SOURCE_DIR}/external/SDL2 EXCLUDE_FROM_ALL)
