@@ -61,6 +61,15 @@ struct Event
 static Event event_current = {};
 static std::queue<Event> event_queue;
 
+void clearEvents()
+{
+	event_queue = std::queue<Event>();
+	event_current = {};
+	staging_dx = 0;
+	staging_dy = 0;
+	staging_dz = 0;
+}
+
 void pushEvent(const SDL_Event &e)
 {
 	switch (e.type)
