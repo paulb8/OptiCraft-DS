@@ -110,7 +110,14 @@ class H(BaseHTTPRequestHandler):
         except (ValueError,TypeError,json.JSONDecodeError) as ex:
             self.reply(400,{"error":str(ex)})
 
-try:
-    ThreadingHTTPServer(("0.0.0.0",int(os.getenv("OPTICRAFT_WEB_PORT","8080"))),H).serve_forever()
-finally:
-    release(); ui.close()
+def main():
+    server=ThreadingHTTPServer(("0.0.0.0",int(os.getenv("OPTICRAFT_WEB_PORT","8080"))),H)
+    try:
+        server.serve_forever()
+    finally:
+        server.server_close()
+        release()
+        ui.close()
+
+if __name__=="__main__":
+    main()
