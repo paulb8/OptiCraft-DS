@@ -30,6 +30,22 @@ jobs:
             zerofree zip dosfstools e2fsprogs libarchive-tools libcap2-bin grep rsync \
             xz-utils file git curl bc gpg pigz xxd arch-test bmap-tools kmod
 
+      - name: Add matching ARMv6 game build when available
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          run_id="$(gh run list --workflow pi1-build.yml --branch pi-gles2-graphics \
+            --commit "$GITHUB_SHA" --status success --limit 1 \
+            --json databaseId --jq '.[0].databaseId // empty')"
+          if [[ -n "$run_id" ]]; then
+            mkdir -p bin/pi1
+            gh run download "$run_id" --name opticraft-pi1-armv6 --dir bin/pi1
+            chmod 0755 bin/pi1/OptiCraft
+            echo "Staged ARMv6 game executable from run $run_id"
+          else
+            echo "No successful ARMv6 build for this exact commit; building controller-only image."
+          fi
+
       - name: Build 32-bit Raspberry Pi OS base image
         run: |
           chmod +x os/build-image.sh
