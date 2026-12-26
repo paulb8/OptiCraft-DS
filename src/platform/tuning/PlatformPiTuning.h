@@ -4,6 +4,11 @@
 // core. Keep the visible world deliberately smaller than desktop and spread
 // section meshing over frames rather than building a whole column at once.
 #if PLATFORM_PI
+// A short mip chain smooths distant terrain textures without the memory and
+// CPU cost of the full desktop-quality chain. RenderEngine builds these levels
+// during asset upload; the GLES2 backend samples them in hardware.
+#  undef PLATFORM_DEFAULT_MIPMAP_LEVEL
+#  define PLATFORM_DEFAULT_MIPMAP_LEVEL 2
 #  undef PLATFORM_DEFAULT_RENDER_DISTANCE
 #  define PLATFORM_DEFAULT_RENDER_DISTANCE 2
 #  undef PLATFORM_VISIBLE_CHUNK_RADIUS
