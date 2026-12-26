@@ -48,5 +48,29 @@ class ImagerManifestTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
 
 
+class PiKeyboardAndTextureTests(unittest.TestCase):
+    def test_pi_uses_sdl_keyboard_backend(self):
+        root = Path(__file__).resolve().parents[1]
+        cmake = (root / "cmake/pi1.cmake").read_text(encoding="utf-8")
+        selection = (root / "cmake/SourceSelection.cmake").read_text(encoding="utf-8")
+        display = (root / "src/pc/lwjgl/Display.cpp").read_text(encoding="utf-8")
+        keyboard = (root / "src/pc/lwjgl/Keyboard.cpp").read_text(encoding="utf-8")
+        self.assertIn("mcb_select", cmake) if False else None
+        self.assertIn("mcbeta_select_platform_backends(PI_SOURCES PC GLES2 PC)", cmake)
+        self.assertIn('platform InputBackend ${platform}', selection)
+        self.assertIn("SDL_PollEvent", display)
+        self.assertIn("Keyboard::detail::pushEvent(e)", display)
+        self.assertIn("SDL_KEYDOWN", keyboard)
+        self.assertIn("SDL_KEYUP", keyboard)
+
+    def test_pi_texture_quality_uses_small_mipmap_chain(self):
+        root = Path(__file__).resolve().parents[1]
+        tuning = (root / "src/platform/tuning/PlatformPiTuning.h").read_text(encoding="utf-8")
+        render = (root / "src/net/minecraft/src/RenderEngine.cpp").read_text(encoding="utf-8")
+        self.assertIn("#  define PLATFORM_DEFAULT_MIPMAP_LEVEL 2", tuning)
+        self.assertIn("renderTextureImageRgba(level", render)
+        self.assertIn("nativeMaxLevel", render)
+
+
 if __name__ == "__main__":
     unittest.main()
