@@ -17,6 +17,8 @@ VIRTUAL_NAME="OptiCraft Web Controller"
 ui=UInput({e.EV_KEY:list(KEYS.values())+list(BUTTONS.values()),
            e.EV_REL:[e.REL_X,e.REL_Y]},name=VIRTUAL_NAME)
 held=set(); input_lock=threading.RLock(); started=time.monotonic()
+last_input_activity=started
+INPUT_LEASE_SECONDS=3.0
 
 def physical_devices():
     keyboard=False; mouse=False
@@ -42,24 +44,49 @@ def input_status():
 
 def release():
     # Serialize writes and held-state changes across concurrent touch requests.
+    global last_input_activity
     with input_lock:
         for code in tuple(held):
             ui.write(e.EV_KEY,code,0)
         held.clear()
         ui.syn()
+        last_input_activity=time.monotonic()
+
+def keepalive():
+    global last_input_activity
+    with input_lock:
+        last_input_activity=time.monotonic()
+
+def release_if_stale(now=None):
+    # A dropped browser connection must not leave a movement key held forever.
+    with input_lock:
+        current=time.monotonic() if now is None else now
+        if held and current-last_input_activity > INPUT_LEASE_SECONDS:
+            release()
+            return True
+    return False
+
+def input_watchdog():
+    while True:
+        time.sleep(0.5)
+        release_if_stale()
 
 def emit_key(code,value):
+    global last_input_activity
     with input_lock:
         ui.write(e.EV_KEY,code,value)
         ui.syn()
         if value: held.add(code)
         else: held.discard(code)
+        last_input_activity=time.monotonic()
 
 def emit_look(dx,dy):
+    global last_input_activity
     with input_lock:
         ui.write(e.EV_REL,e.REL_X,max(-120,min(120,dx)))
         ui.write(e.EV_REL,e.REL_Y,max(-120,min(120,dy)))
         ui.syn()
+        last_input_activity=time.monotonic()
 
 def running():
     try:
@@ -87,7 +114,11 @@ class H(BaseHTTPRequestHandler):
         try:
             n=int(self.headers.get("Content-Length","0"))
             if n<2 or n>1024: raise ValueError("bad request size")
-            d=json.loads(self.rfile.read(n)); a=d.get("action"); name=d.get("key") or d.get("button")
+            d=json.loads(self.rfile.read(n))
+            if not isinstance(d,dict): raise ValueError("input must be an object")
+            a=d.get("action"); name=d.get("key") or d.get("button")
+            if a=="heartbeat":
+                keepalive(); return self.reply(200,{"ok":True})
             physical_keyboard,physical_mouse=physical_devices()
             if a in ("down","up") and name in KEYS:
                 if physical_keyboard:
@@ -111,6 +142,7 @@ class H(BaseHTTPRequestHandler):
             self.reply(400,{"error":str(ex)})
 
 def main():
+    threading.Thread(target=input_watchdog,daemon=True,name="input-watchdog").start()
     server=ThreadingHTTPServer(("0.0.0.0",int(os.getenv("OPTICRAFT_WEB_PORT","8080"))),H)
     try:
         server.serve_forever()
