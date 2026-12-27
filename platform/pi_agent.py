@@ -63,11 +63,21 @@ def validate_local_agent_url(url: str) -> str:
     return url
 
 
+GAME_PID_FILE = Path(os.environ.get("OPTICRAFT_GAME_PID_FILE", "/run/opticraft/game.pid"))
+GAME_EXECUTABLE = Path(os.environ.get("OPTICRAFT_GAME_EXECUTABLE", "/opt/opticraft/bin/OptiCraft"))
+
+
 def game_running() -> bool:
+    """Report the game as running only when the PID belongs to OptiCraft."""
     try:
-        pid = int(Path("/run/opticraft/game.pid").read_text().strip())
+        pid = int(GAME_PID_FILE.read_text(encoding="ascii").strip())
+        if pid <= 1:
+            return False
         os.kill(pid, 0)
-        return True
+        actual = os.readlink(f"/proc/{pid}/exe")
+        if actual.endswith(" (deleted)"):
+            return False
+        return os.path.realpath(actual) == os.path.realpath(str(GAME_EXECUTABLE))
     except (OSError, ValueError):
         return False
 
