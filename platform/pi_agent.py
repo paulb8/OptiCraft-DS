@@ -8,7 +8,6 @@ import logging
 import os
 import signal
 import stat
-import time
 import urllib.error
 import urllib.request
 from pathlib import Path
