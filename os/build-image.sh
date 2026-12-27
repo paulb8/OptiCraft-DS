@@ -39,6 +39,12 @@ cp "$ROOT/systemd/opticraft-game.service" "$WORK/pi-gen/stage-opticraft/files/op
 # Proprietary game assets are intentionally not downloaded or bundled by this script.
 GAME_BIN="${OPTICRAFT_GAME_BINARY:-$ROOT/../bin/pi1/OptiCraft}"
 if [[ -x "$GAME_BIN" ]]; then
+  TERRAIN_ASSET="$ROOT/../data/assets/terrain.png"
+  if [[ ! -s "$TERRAIN_ASSET" ]]; then
+    echo "Refusing to build a game-enabled image: required asset is missing: $TERRAIN_ASSET" >&2
+    echo "Supply authorized OptiCraft game assets, or unset OPTICRAFT_GAME_BINARY for a controller-only image." >&2
+    exit 3
+  fi
   cp "$GAME_BIN" "$WORK/pi-gen/stage-opticraft/files/OptiCraft"
 elif [[ -n "${OPTICRAFT_GAME_BINARY:-}" ]]; then
   echo "OPTICRAFT_GAME_BINARY is set but is not an executable: $GAME_BIN" >&2
