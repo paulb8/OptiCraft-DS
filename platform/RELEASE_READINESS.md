@@ -38,14 +38,20 @@ The current platform is not considered production-ready solely because the Docke
 
 ## Backup and restore
 
-Use SQLite's online backup facility for a live database:
+Use the included SQLite maintenance utility. It uses SQLite's online backup API so a live WAL-mode database is copied consistently, verifies integrity and foreign keys, creates files with mode 0600 in private mode-0700 directories, and refuses to overwrite an existing destination:
 
 ```sh
-sqlite3 /data/platform.sqlite3 ".backup '/secure-backup/opticraft-platform.sqlite3'"
-chmod 600 /secure-backup/opticraft-platform.sqlite3
+python3 platform/db_maintenance.py backup \
+  /data/platform.sqlite3 \
+  /secure-backup/opticraft-platform.sqlite3
+python3 platform/db_maintenance.py verify \
+  /secure-backup/opticraft-platform.sqlite3
+python3 platform/db_maintenance.py restore \
+  /secure-backup/opticraft-platform.sqlite3 \
+  /data/platform-restored.sqlite3
 ```
 
-Keep backups encrypted and access-controlled. Restore into a separate staging instance first, then verify accounts and device records before considering the backup valid. Do not put raw device credentials, browser cookies, or controller tokens in backups shared outside the trusted operator group.
+The restore command writes to a new path; point a separate staging instance at that file and verify accounts and device records before any planned production recovery. Do not overwrite a live database. Keep backups encrypted and access-controlled. Do not put raw device credentials, browser cookies, or controller tokens in backups shared outside the trusted operator group.
 
 ## Attribution and asset rights
 
