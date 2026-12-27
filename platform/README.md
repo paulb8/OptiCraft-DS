@@ -51,7 +51,9 @@ Remaining work includes public hosting/domain setup, account recovery/email veri
 
 ## Deployment
 
-A single-host HTTPS deployment guide, systemd unit, and Caddy reverse-proxy template are provided in [`DEPLOYMENT.md`](DEPLOYMENT.md), [`opticraft-platform.service`](opticraft-platform.service), and [`Caddyfile.example`](Caddyfile.example). The first deployment must use one Uvicorn worker because the live WebSocket registry is process-local.
+A Docker Compose + Caddy deployment is provided in [`compose.yaml`](compose.yaml), with a container build in [`Dockerfile`](Dockerfile) and a step-by-step guide in [`DEPLOYMENT.md`](DEPLOYMENT.md). It serves the dashboard and API from one HTTPS origin, publishes only ports 80/443, keeps the API private on the Docker network, and stores SQLite data in a persistent volume. A domain, DNS record, and Linux host are still required; this repository does not contain hosting credentials and the service is not deployed.
+
+A manual systemd unit and Caddy template are also provided in [`opticraft-platform.service`](opticraft-platform.service) and [`Caddyfile.example`](Caddyfile.example). The first deployment must use one Uvicorn worker because the live WebSocket registry is process-local.
 
 ## Local tests
 
