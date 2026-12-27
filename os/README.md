@@ -20,7 +20,11 @@ On first use, open `/settings` to name the Pi and set a password of at least
 after authentication it opens that Pi's personal controller page. The
 controller also has a **Pi Settings** link. Passwords are stored using salted
 PBKDF2-HMAC-SHA256 hashes, not plaintext, and login attempts are rate-limited.
-The browser session uses an HttpOnly, SameSite cookie.
+The browser session uses an HttpOnly, SameSite cookie. Only one browser
+can hold the controller lease at a time; another authenticated browser receives
+a conflict response until the current controller logs out or its five-second
+lease expires. Held input is independently released by the three-second input
+watchdog if the controlling page stops sending heartbeats.
 
 The controller page creates a Linux uinput keyboard and mouse, so SDL receives
 phone input like physical keyboard/mouse input. The game remains on the Pi's
@@ -149,9 +153,9 @@ The SDL desktop input backend clears queued keyboard and mouse events when the
 The **Raspberry Pi controller tests** workflow runs quickly whenever the
 web controller, systemd units, or image-stage scripts change. It tests virtual
 input state, release-all, automatic release after a dropped browser connection,
-heartbeat renewal, relative-look clamping, physical keyboard detection, virtual
-keyboard exclusion, page/status delivery, invalid input rejection, and
-physical-input priority. It also tests the image manifest generator and syntax-checks the browser
+heartbeat renewal, relative-look clamping, exclusive controller leases
+and handoff/expiry, physical keyboard detection, virtual keyboard exclusion,
+page/status delivery, invalid input rejection, and physical-input priority. It also tests the image manifest generator and syntax-checks the browser
 controller JavaScript. The full ARMv6 cross-build runs separately when game or
 renderer source changes:
 
