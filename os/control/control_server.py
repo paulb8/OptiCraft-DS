@@ -39,7 +39,7 @@ def load_or_create_device_id(path):
             path.chmod(0o600)
             return str(parsed)
         with os.fdopen(fd,"w") as identity_file:
-            identity_file.write(value+"\\n")
+            identity_file.write(value+"\n")
             identity_file.flush()
             os.fsync(identity_file.fileno())
         return value
