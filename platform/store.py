@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import os
 import secrets
 import sqlite3
 import time
@@ -34,7 +35,17 @@ class PlatformStore:
         self.database = str(database)
         self.clock = clock
         if self.database != ":memory:":
-            Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+            database_path = Path(self.database)
+            database_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            os.chmod(database_path.parent, 0o700)
+            if database_path.is_symlink():
+                raise RuntimeError("platform database must not be a symbolic link")
+            if database_path.exists():
+                os.chmod(database_path, 0o600)
+            else:
+                flags = os.O_CREAT | os.O_EXCL | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
+                fd = os.open(str(database_path), flags, 0o600)
+                os.close(fd)
         self._initialize()
 
     def _connect(self):
