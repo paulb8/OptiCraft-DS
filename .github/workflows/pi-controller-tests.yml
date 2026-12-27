@@ -7,8 +7,6 @@ on:
       - "os/control/**"
       - "platform/**"
       - "tests/test_platform_*.py"
-      - "platform/**"
-      - "tests/test_platform_*.py"
       - "website/**"
       - "os/systemd/**"
       - "os/pi-gen/**"
@@ -19,6 +17,8 @@ on:
   pull_request:
     paths:
       - "os/control/**"
+      - "platform/**"
+      - "tests/test_platform_*.py"
       - "os/systemd/**"
       - "os/pi-gen/**"
       - "os/build-image.sh"
