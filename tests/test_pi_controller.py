@@ -284,6 +284,32 @@ class ControllerTests(unittest.TestCase):
                     server.sessions.pop(other_token,None)
                 server.SETTINGS_FILE = old_settings_file
 
+    def test_controller_rejects_cross_origin_state_changes(self):
+        from tempfile import TemporaryDirectory
+        server = self.server
+        old_settings_file = server.SETTINGS_FILE
+        with TemporaryDirectory() as tmp:
+            server.SETTINGS_FILE = Path(tmp) / "settings.json"
+            httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.H)
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                conn = http.client.HTTPConnection("127.0.0.1", httpd.server_port)
+                conn.request("POST", "/api/settings",
+                    body=json.dumps({"name":"Blocked Pi","newPassword":"safe-password-123"}),
+                    headers={"Host":"127.0.0.1:"+str(httpd.server_port),
+                             "Origin":"http://attacker.example",
+                             "Content-Type":"application/json"})
+                response = conn.getresponse()
+                self.assertEqual(response.status, 403)
+                self.assertFalse(server.SETTINGS_FILE.exists())
+                conn.close()
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+                thread.join(timeout=2)
+                server.SETTINGS_FILE = old_settings_file
+
     def test_login_rejects_external_redirect_targets(self):
         root = Path(__file__).resolve().parents[1]
         login = (root / "os/control/login.html").read_text()
