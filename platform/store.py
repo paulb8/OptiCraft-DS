@@ -334,6 +334,17 @@ class PlatformStore:
             ).fetchone()
         return row is not None
 
+    def controller_device_for_session(self, account_id: str, session_id: str, token: str) -> str:
+        with self._connection() as db:
+            row = db.execute(
+                """SELECT device_id FROM controller_sessions
+                   WHERE id=? AND account_id=? AND token_hash=? AND expires_at>?""",
+                (session_id, account_id, self._digest(token), self.clock()),
+            ).fetchone()
+        if row is None:
+            raise PlatformError("controller session is invalid or expired")
+        return row["device_id"]
+
     def revoke_controller_session(self, account_id: str, session_id: str):
         with self._transaction() as db:
             db.execute(
