@@ -68,5 +68,21 @@ class DatabaseMaintenanceTests(unittest.TestCase):
             self.assertIn("missing or unsafe", result.stderr)
 
 
+    def test_railway_startup_refuses_wildcard_proxy_trust(self):
+        root = Path(__file__).resolve().parents[1]
+        start = root / "platform/start.sh"
+        base_env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+                    "RAILWAY_PUBLIC_DOMAIN": "example.invalid"}
+        for forwarded in (None, "*"):
+            env = dict(base_env)
+            if forwarded is not None:
+                env["OPTICRAFT_FORWARDED_ALLOW_IPS"] = forwarded
+            result = subprocess.run(
+                ["sh", str(start)], env=env, capture_output=True, text=True
+            )
+            self.assertEqual(result.returncode, 78)
+            self.assertIn("wildcard proxy trust is refused", result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
