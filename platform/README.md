@@ -48,6 +48,10 @@ remote pairing as ready until that deployment is configured and tested.
 
 Remaining work includes public hosting/domain setup, account recovery/email verification, multi-instance connection coordination, live integration tests against a deployed TLS endpoint, and physical Raspberry Pi 1 testing. The Pi-side three-second input watchdog remains the fallback if a release message is lost.
 
+## Deployment
+
+A single-host HTTPS deployment guide, systemd unit, and Caddy reverse-proxy template are provided in [`DEPLOYMENT.md`](DEPLOYMENT.md), [`opticraft-platform.service`](opticraft-platform.service), and [`Caddyfile.example`](Caddyfile.example). The first deployment must use one Uvicorn worker because the live WebSocket registry is process-local.
+
 ## Local tests
 
 From the repository root:
