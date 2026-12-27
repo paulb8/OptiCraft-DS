@@ -115,7 +115,7 @@ class TwoPiWebSocketTests(unittest.TestCase):
 
     def test_controller_disconnect_releases_inputs_on_its_own_pi(self):
         device = self.devices[0]
-        with self.client.websocket_connect("/v1/agent") as pi:
+        with self.client.websocket_connect("/v1/agent", headers={"Origin": "null"}) as pi:
             self.authenticate_agent(pi, device)
             with self.client.websocket_connect(
                 "/v1/controller/" + device["session"], headers=self.origin
