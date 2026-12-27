@@ -647,7 +647,7 @@ class ControllerTests(unittest.TestCase):
                 for item in sorted((package / "bin").rglob("*")):
                     if item.is_file():
                         digest = hashlib.sha256(item.read_bytes()).hexdigest()
-                        entries.append(f"{digest}  {item.relative_to(package).as_posix()}\\n")
+                        entries.append(f"{digest}  {item.relative_to(package).as_posix()}\n")
                 (package / "SHA256SUMS").write_text("".join(entries))
 
             write_sums(artifact)
