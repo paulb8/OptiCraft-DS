@@ -567,6 +567,7 @@ class ControllerTests(unittest.TestCase):
             try:
                 server.AGENT_CREDENTIAL_FILE = Path(tmp) / "credential"
                 server.AGENT_CREDENTIAL_FILE.write_text("device-secret")
+                server.AGENT_CREDENTIAL_FILE.chmod(0o600)
                 server.emit_key = lambda code, value: events.append((code, value))
                 server.release = lambda: events.append(("release", 0))
                 server.physical_devices = lambda: (False, False)
@@ -578,6 +579,10 @@ class ControllerTests(unittest.TestCase):
                 command = {"action": "down", "key": "w"}
                 self.assertEqual(server.apply_agent_input(sid, 1, command,
                     "127.0.0.1", "wrong-secret")[0], 401)
+                server.AGENT_CREDENTIAL_FILE.chmod(0o644)
+                self.assertEqual(server.apply_agent_input(sid, 1, command,
+                    "127.0.0.1", "device-secret")[0], 503)
+                server.AGENT_CREDENTIAL_FILE.chmod(0o600)
                 self.assertEqual(server.apply_agent_input(sid, 1, command,
                     "8.8.8.8", "device-secret")[0], 403)
                 self.assertEqual(server.apply_agent_input(sid, 1, command,
