@@ -215,6 +215,25 @@ class ControllerTests(unittest.TestCase):
                 thread.join(timeout=2)
                 server.SETTINGS_FILE = old_settings_file
 
+    def test_discovery_replies_require_valid_private_lan_device_data(self):
+        server = self.server
+        nonce = "test-nonce"
+        reply = {
+            "magic": server.DISCOVERY_MAGIC,
+            "nonce": nonce,
+            "deviceId": "12345678-1234-4234-8234-123456789abc",
+            "name": "Workshop Pi",
+            "port": 8080,
+        }
+        self.assertTrue(server.valid_discovery_reply(reply, "192.168.1.20", nonce))
+        self.assertFalse(server.valid_discovery_reply(reply, "8.8.8.8", nonce))
+        self.assertFalse(server.valid_discovery_reply(reply, "192.168.1.20", "wrong-nonce"))
+        self.assertFalse(server.valid_discovery_reply({**reply, "deviceId": "../../etc/passwd"}, "192.168.1.20", nonce))
+        self.assertFalse(server.valid_discovery_reply({**reply, "port": 70000}, "192.168.1.20", nonce))
+        self.assertFalse(server.valid_discovery_reply({**reply, "port": True}, "192.168.1.20", nonce))
+        self.assertFalse(server.valid_discovery_reply({**reply, "name": "x" * 33}, "192.168.1.20", nonce))
+        self.assertFalse(server.valid_discovery_reply({**reply, "name": ""}, "192.168.1.20", nonce))
+
     def test_login_rejects_external_redirect_targets(self):
         root = Path(__file__).resolve().parents[1]
         login = (root / "os/control/login.html").read_text()
