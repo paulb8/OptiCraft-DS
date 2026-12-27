@@ -12,17 +12,42 @@ DEVICE_ID_FILE=Path(os.getenv("OPTICRAFT_DEVICE_ID_FILE", "/var/lib/opticraft/de
 DEVICE_PORT=int(os.getenv("OPTICRAFT_WEB_PORT","8080"))
 DISCOVERY_MAGIC="OPTICRAFT_DISCOVER_V1"
 
-def device_id():
+def load_or_create_device_id(path):
+    """Load a stable UUID, creating it once without silently changing identity."""
+    path=Path(path)
     try:
-        DEVICE_ID_FILE.parent.mkdir(parents=True,exist_ok=True)
-        value=DEVICE_ID_FILE.read_text().strip()
-        if value: return value
+        path.parent.mkdir(parents=True,exist_ok=True)
+        try:
+            value=path.read_text().strip()
+        except FileNotFoundError:
+            value=""
+        if value:
+            parsed=uuid.UUID(value)
+            if str(parsed)!=value.lower():
+                raise ValueError("device identity is not a canonical UUID")
+            path.chmod(0o600)
+            return str(parsed)
         value=str(uuid.uuid4())
-        DEVICE_ID_FILE.write_text(value+"\n")
-        DEVICE_ID_FILE.chmod(0o600)
+        # O_EXCL prevents two simultaneous first boots from overwriting each other.
+        try:
+            fd=os.open(str(path),os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+        except FileExistsError:
+            existing=path.read_text().strip()
+            parsed=uuid.UUID(existing)
+            if str(parsed)!=existing.lower():
+                raise ValueError("device identity is not a canonical UUID")
+            path.chmod(0o600)
+            return str(parsed)
+        with os.fdopen(fd,"w") as identity_file:
+            identity_file.write(value+"\\n")
+            identity_file.flush()
+            os.fsync(identity_file.fileno())
         return value
-    except OSError:
-        return os.getenv("OPTICRAFT_DEVICE_ID") or str(uuid.uuid4())
+    except (OSError,ValueError) as ex:
+        raise RuntimeError("Cannot safely load or persist the OptiCraft device ID at "+str(path)) from ex
+
+def device_id():
+    return load_or_create_device_id(DEVICE_ID_FILE)
 
 DEVICE_ID=device_id()
 DEVICE_NAME=os.getenv("OPTICRAFT_DEVICE_NAME") or socket.gethostname()
