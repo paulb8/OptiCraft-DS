@@ -352,8 +352,9 @@ def emit_look(dx,dy):
         ui.syn()
         last_input_activity=time.monotonic()
 
-def process_is_game(pid, proc_root=Path("/proc"), executable=GAME_EXECUTABLE):
+def process_is_game(pid, proc_root=Path("/proc"), executable=None):
     """Reject reused/stale PID files unless /proc identifies the actual game binary."""
+    executable=GAME_EXECUTABLE if executable is None else executable
     try:
         actual=os.readlink(str(Path(proc_root)/str(pid)/"exe"))
     except OSError:
