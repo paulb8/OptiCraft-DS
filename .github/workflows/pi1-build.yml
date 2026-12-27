@@ -74,6 +74,9 @@ jobs:
           printf 'fixture-only-terrain' > "$package_test_dir/with-assets/assets/terrain.png"
           OPTICRAFT_GAME_BINARY="$package_test_dir/OptiCraft" OPTICRAFT_ASSET_ROOT="$package_test_dir/with-assets" bash os/package-pi1.sh "$package_test_dir/ready"
           grep -qx 'READY_FOR_HARDWARE_TEST' "$package_test_dir/ready/RUNTIME-STATUS.txt"
+          test -x "$package_test_dir/ready/bin/OptiCraft"
+          test -s "$package_test_dir/ready/bin/assets/terrain.png"
+          grep -q 'bin/assets/terrain.png' "$package_test_dir/ready/SHA256SUMS"
           OPTICRAFT_GAME_BINARY="$package_test_dir/OptiCraft" OPTICRAFT_ASSET_ROOT="$package_test_dir/without-assets" bash os/package-pi1.sh "$package_test_dir/incomplete"
           grep -qx 'INCOMPLETE_MISSING_ASSETS' "$package_test_dir/incomplete/RUNTIME-STATUS.txt"
           python3 - <<'PY'
