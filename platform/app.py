@@ -103,7 +103,7 @@ def platform_error(exc: PlatformError):
 # gateway instance per device connection or add a shared connection broker.
 _agent_lock = asyncio.Lock()
 _active_agents: dict[str, WebSocket] = {}
-_active_controllers: dict[str, WebSocket] = {}
+_active_controllers: dict[str, tuple[str, WebSocket]] = {}
 _allowed_keys = {
     "w", "a", "s", "d", "space", "shift", "ctrl", "e", "escape", "q",
     "1", "2", "3", "4", "5", "6", "7", "8", "9",
@@ -179,9 +179,10 @@ async def agent_socket(websocket: WebSocket):
                     _active_agents.pop(device, None)
                     store.disconnect_device(device, credential_value)
                     controller_sockets = [
-                        (sid, sock) for sid, sock in _active_controllers.items()
+                        sock for controller_device, sock in _active_controllers.values()
+                        if controller_device == device
                     ]
-                    for sid, sock in controller_sockets:
+                    for sock in controller_sockets:
                         try:
                             await sock.send_json({"type": "deviceDisconnected"})
                         except Exception:
@@ -221,7 +222,7 @@ async def controller_socket(websocket: WebSocket, session_id: str):
             return
         async with _agent_lock:
             agent = _active_agents.get(device_id)
-            _active_controllers[session_id] = websocket
+            _active_controllers[session_id] = (device_id, websocket)
         if agent is None:
             await websocket.send_json({"type": "deviceOffline"})
             await websocket.close(code=1013)
@@ -261,7 +262,7 @@ async def controller_socket(websocket: WebSocket, session_id: str):
         pass
     finally:
         async with _agent_lock:
-            if _active_controllers.get(session_id) is websocket:
+            if _active_controllers.get(session_id) == (device_id, websocket):
                 _active_controllers.pop(session_id, None)
             agent = _active_agents.get(device_id) if device_id else None
         if agent is not None:
