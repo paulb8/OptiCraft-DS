@@ -224,7 +224,7 @@ class ControllerTests(unittest.TestCase):
             self.assertEqual(first, second)
             self.assertEqual(str(__import__("uuid").UUID(first)), first)
             self.assertEqual(identity_file.stat().st_mode & 0o777, 0o600)
-            identity_file.write_text("not-a-uuid\\n")
+            identity_file.write_text("not-a-uuid\n")
             with self.assertRaises(RuntimeError):
                 self.server.load_or_create_device_id(identity_file)
 
