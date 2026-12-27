@@ -6,13 +6,15 @@ Host names in the environment. This module does not yet implement the WSS relay.
 """
 from __future__ import annotations
 
+import asyncio
+import json
 import os
 import threading
 import time
 from collections import OrderedDict
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field
 
@@ -48,10 +50,6 @@ class EnrollmentClaim(BaseModel):
 
 class RenameDevice(BaseModel):
     name: str = Field(min_length=1, max_length=32)
-
-
-class CreateControllerSession(BaseModel):
-    pass
 
 
 def client_key(request: Request) -> str:
@@ -99,6 +97,181 @@ def platform_error(exc: PlatformError):
     if message in ("device not found", "account not found"):
         raise HTTPException(status_code=404, detail=message)
     raise HTTPException(status_code=400, detail=message)
+
+
+# Active sockets are process-local. A production deployment must use one
+# gateway instance per device connection or add a shared connection broker.
+_agent_lock = asyncio.Lock()
+_active_agents: dict[str, WebSocket] = {}
+_active_controllers: dict[str, WebSocket] = {}
+_allowed_keys = {
+    "w", "a", "s", "d", "space", "shift", "ctrl", "e", "escape", "q",
+    "1", "2", "3", "4", "5", "6", "7", "8", "9",
+}
+_allowed_buttons = {"left", "right", "middle"}
+
+
+def validate_input(payload: dict) -> bool:
+    action = payload.get("action")
+    if action in ("down", "up"):
+        return payload.get("key") in _allowed_keys
+    if action in ("buttonDown", "buttonUp"):
+        return payload.get("button") in _allowed_buttons
+    if action == "look":
+        dx, dy = payload.get("dx"), payload.get("dy")
+        return (isinstance(dx, int) and not isinstance(dx, bool)
+                and isinstance(dy, int) and not isinstance(dy, bool)
+                and -120 <= dx <= 120 and -120 <= dy <= 120)
+    return action in ("heartbeat", "releaseAll")
+
+
+@app.websocket("/v1/agent")
+async def agent_socket(websocket: WebSocket):
+    # The TLS edge must preserve the secure scheme to the ASGI application.
+    if websocket.url.scheme != "wss":
+        await websocket.close(code=1008)
+        return
+    try:
+        raw_origin = websocket.headers.get("origin")
+        if raw_origin not in (None, "null"):
+            await websocket.close(code=1008)
+            return
+        await websocket.accept()
+        raw = await websocket.receive_text()
+        if len(raw) > 1024:
+            await websocket.close(code=1009)
+            return
+        auth = json.loads(raw)
+        if not isinstance(auth, dict) or auth.get("type") != "authenticate":
+            await websocket.close(code=1008)
+            return
+        device_id = str(auth.get("deviceId", ""))
+        credential = str(auth.get("credential", ""))
+        if len(credential) < 32 or not store.authenticate_device(device_id, credential):
+            await websocket.close(code=1008)
+            return
+        async with _agent_lock:
+            previous = _active_agents.get(device_id)
+            _active_agents[device_id] = websocket
+        if previous and previous is not websocket:
+            await previous.close(code=4001)
+        await websocket.send_json({"type": "authenticated", "deviceId": device_id})
+        while True:
+            raw = await websocket.receive_text()
+            if len(raw) > 1024:
+                await websocket.close(code=1009)
+                break
+            message = json.loads(raw)
+            if not isinstance(message, dict) or message.get("type") != "heartbeat":
+                await websocket.close(code=1008)
+                break
+            if not store.heartbeat(device_id, credential, bool(message.get("gameRunning", False))):
+                await websocket.close(code=4003)
+                break
+    except (WebSocketDisconnect, ValueError, TypeError, json.JSONDecodeError):
+        pass
+    finally:
+        device = locals().get("device_id")
+        credential_value = locals().get("credential")
+        if device and credential_value:
+            async with _agent_lock:
+                if _active_agents.get(device) is websocket:
+                    _active_agents.pop(device, None)
+                    store.disconnect_device(device, credential_value)
+                    controller_sockets = [
+                        (sid, sock) for sid, sock in _active_controllers.items()
+                    ]
+                    for sid, sock in controller_sockets:
+                        try:
+                            await sock.send_json({"type": "deviceDisconnected"})
+                        except Exception:
+                            pass
+
+
+@app.websocket("/v1/controller/{session_id}")
+async def controller_socket(websocket: WebSocket, session_id: str):
+    if websocket.url.scheme != "wss" or websocket.headers.get("origin") != PUBLIC_ORIGIN:
+        await websocket.close(code=1008)
+        return
+    browser_token = websocket.cookies.get(COOKIE_NAME, "")
+    try:
+        account_id = store.account_for_session(browser_token)
+    except PlatformError:
+        await websocket.close(code=1008)
+        return
+    await websocket.accept()
+    device_id = None
+    try:
+        raw = await websocket.receive_text()
+        if len(raw) > 1024:
+            await websocket.close(code=1009)
+            return
+        auth = json.loads(raw)
+        if not isinstance(auth, dict) or auth.get("type") != "authenticate":
+            await websocket.close(code=1008)
+            return
+        controller_token = str(auth.get("controllerToken", ""))
+        try:
+            device_id = store.controller_device_for_session(account_id, session_id, controller_token)
+        except PlatformError:
+            await websocket.close(code=1008)
+            return
+        if not allow_rate("controller-connect:" + session_id, 6, 60):
+            await websocket.close(code=1013)
+            return
+        async with _agent_lock:
+            agent = _active_agents.get(device_id)
+            _active_controllers[session_id] = websocket
+        if agent is None:
+            await websocket.send_json({"type": "deviceOffline"})
+            await websocket.close(code=1013)
+            return
+        await websocket.send_json({"type": "connected", "deviceId": device_id})
+        sequence = 0
+        while True:
+            raw = await websocket.receive_text()
+            if len(raw) > 1024:
+                await websocket.close(code=1009)
+                break
+            payload = json.loads(raw)
+            if not isinstance(payload, dict) or payload.get("type") != "input":
+                await websocket.close(code=1008)
+                break
+            number = payload.get("sequence")
+            command = payload.get("input")
+            if (not isinstance(number, int) or isinstance(number, bool)
+                    or number <= sequence or not isinstance(command, dict)
+                    or not validate_input(command)):
+                await websocket.close(code=1008)
+                break
+            if not allow_rate("controller-input:" + session_id, 120, 1):
+                await websocket.close(code=1013)
+                break
+            sequence = number
+            async with _agent_lock:
+                agent = _active_agents.get(device_id)
+            if agent is None:
+                await websocket.send_json({"type": "deviceDisconnected"})
+                break
+            await agent.send_json({
+                "type": "input", "sessionId": session_id,
+                "sequence": sequence, "input": command,
+            })
+    except (WebSocketDisconnect, ValueError, TypeError, json.JSONDecodeError):
+        pass
+    finally:
+        async with _agent_lock:
+            if _active_controllers.get(session_id) is websocket:
+                _active_controllers.pop(session_id, None)
+            agent = _active_agents.get(device_id) if device_id else None
+        if agent is not None:
+            try:
+                await agent.send_json({
+                    "type": "input", "sessionId": session_id,
+                    "sequence": 2**63 - 1, "input": {"action": "releaseAll"},
+                })
+            except Exception:
+                pass
 
 
 @app.get("/healthz")
