@@ -1,3 +1,4 @@
-# The image needs nothing from the tree (the tree is mounted at run time).
+# Docker build context only needs the cloud platform source.
 *
-!Dockerfile
+!platform/
+!platform/**
