@@ -23,6 +23,7 @@ class ASGIWebSocket:
 
     def __init__(self, path, headers):
         self.incoming = asyncio.Queue()
+        self.incoming.put_nowait({"type": "websocket.connect"})
         self.outgoing = asyncio.Queue()
         self.scope = {
             "type": "websocket",
