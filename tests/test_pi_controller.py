@@ -602,5 +602,21 @@ class ControllerTests(unittest.TestCase):
                 server.controller_lease_until = old_lease
 
 
+    def test_pi_image_installs_outbound_agent_and_enrollment_tool(self):
+        root = Path(__file__).resolve().parents[1]
+        build = (root / "os/build-image.sh").read_text()
+        stage = (root / "os/pi-gen/stage-opticraft/00-run.sh").read_text()
+        chroot = (root / "os/pi-gen/stage-opticraft/00-run-chroot.sh").read_text()
+        service = (root / "os/systemd/opticraft-agent.service").read_text()
+        self.assertIn('python3-websockets', chroot)
+        self.assertIn('files/pi_agent.py', build)
+        self.assertIn('files/enroll_pi.py', build)
+        self.assertIn('opticraft-agent.service', build)
+        self.assertIn('platform/pi_agent.py', stage)
+        self.assertIn('platform/enroll_pi.py', stage)
+        self.assertIn('ConditionPathExists=/var/lib/opticraft/device-credential', service)
+        self.assertIn('OPTICRAFT_PLATFORM_WSS_URL', (root / "platform/pi_agent.py").read_text())
+
+
 if __name__ == "__main__":
     unittest.main()
