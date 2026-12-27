@@ -71,7 +71,23 @@ jobs:
           printf '%s\\n' '#!/bin/sh' 'exit 0' > "$package_test_dir/OptiCraft"
           chmod 0755 "$package_test_dir/OptiCraft"
           mkdir -p "$package_test_dir/with-assets/assets" "$package_test_dir/without-assets/assets"
-          printf 'fixture-only-terrain' > "$package_test_dir/with-assets/assets/terrain.png"
+          required_assets=(
+            terrain.png font/default.png font/alternate.png
+            gui/gui.png gui/icons.png gui/items.png gui/background.png gui/inventory.png
+            gui/crafting.png gui/furnace.png gui/container.png gui/trap.png gui/alchemy.png gui/enchant.png gui/allitems.png
+            title/mojang.png title/mclogo.png title/splashes.txt
+            title/bg/panorama0.png title/bg/panorama1.png title/bg/panorama2.png
+            title/bg/panorama3.png title/bg/panorama4.png title/bg/panorama5.png
+            terrain/sun.png terrain/moon_phases.png
+            environment/clouds.png environment/rain.png environment/snow.png
+            misc/tunnel.png misc/pumpkinblur.png misc/vignette.png
+            item/xporb.png item/chest.png item/largechest.png item/arrows.png
+            mob/char.png armor/power.png achievement/bg.png
+          )
+          for asset in "${required_assets[@]}"; do
+            mkdir -p "$package_test_dir/with-assets/assets/$(dirname "$asset")"
+            printf 'fixture-only-asset' > "$package_test_dir/with-assets/assets/$asset"
+          done
           OPTICRAFT_GAME_BINARY="$package_test_dir/OptiCraft" OPTICRAFT_ASSET_ROOT="$package_test_dir/with-assets" bash os/package-pi1.sh "$package_test_dir/ready"
           grep -qx 'READY_FOR_HARDWARE_TEST' "$package_test_dir/ready/RUNTIME-STATUS.txt"
           test -x "$package_test_dir/ready/bin/OptiCraft"
@@ -79,6 +95,7 @@ jobs:
           grep -q 'bin/assets/terrain.png' "$package_test_dir/ready/SHA256SUMS"
           OPTICRAFT_GAME_BINARY="$package_test_dir/OptiCraft" OPTICRAFT_ASSET_ROOT="$package_test_dir/without-assets" bash os/package-pi1.sh "$package_test_dir/incomplete"
           grep -qx 'INCOMPLETE_MISSING_ASSETS' "$package_test_dir/incomplete/RUNTIME-STATUS.txt"
+          grep -qx 'font/default.png' "$package_test_dir/incomplete/MISSING-ASSETS.txt"
           python3 - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
