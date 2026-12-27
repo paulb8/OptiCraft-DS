@@ -104,6 +104,17 @@ class ControllerTests(unittest.TestCase):
         self.assertTrue(self.server.H.origin_allowed(
             SimpleNamespace(headers={"Host":"opticraft.local:8080"})))
 
+    def test_controller_lease_is_exclusive_and_expires(self):
+        server = self.server
+        self.assertTrue(server.claim_controller("browser-one", now=100.0))
+        self.assertFalse(server.claim_controller("browser-two", now=101.0))
+        self.assertTrue(server.claim_controller("browser-one", now=102.0))
+        self.assertTrue(server.claim_controller("browser-two",
+                                                now=102.0 + server.CONTROLLER_LEASE_SECONDS + 0.1))
+        self.assertFalse(server.release_controller("browser-one"))
+        self.assertTrue(server.release_controller("browser-two"))
+        self.assertTrue(server.claim_controller("browser-one", now=200.0))
+
     def test_key_state_and_release_all_are_consistent(self):
         code = self.server.KEYS["w"]
         self.server.emit_key(code, 1)
