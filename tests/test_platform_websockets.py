@@ -83,12 +83,12 @@ class TwoPiWebSocketTests(unittest.TestCase):
 
     def test_two_pis_receive_only_their_own_controller_input(self):
         first, second = self.devices
-        with self.client.websocket_connect("/v1/agent", headers={"Origin": "null"}) as pi_one, \
-             self.client.websocket_connect("/v1/agent", headers={"Origin": "null"}) as pi_two:
+        with self.client.websocket_connect("wss://opticraft.test/v1/agent", headers={"Origin": "null"}) as pi_one, \
+             self.client.websocket_connect("wss://opticraft.test/v1/agent", headers={"Origin": "null"}) as pi_two:
             self.authenticate_agent(pi_one, first)
             self.authenticate_agent(pi_two, second)
             with self.client.websocket_connect(
-                "/v1/controller/" + first["session"], headers=self.origin
+                "wss://opticraft.test/v1/controller/" + first["session"], headers=self.origin
             ) as controller_one, self.client.websocket_connect(
                 "/v1/controller/" + second["session"], headers=self.origin
             ) as controller_two:
@@ -115,7 +115,7 @@ class TwoPiWebSocketTests(unittest.TestCase):
 
     def test_controller_disconnect_releases_inputs_on_its_own_pi(self):
         device = self.devices[0]
-        with self.client.websocket_connect("/v1/agent", headers={"Origin": "null"}) as pi:
+        with self.client.websocket_connect("wss://opticraft.test/v1/agent", headers={"Origin": "null"}) as pi:
             self.authenticate_agent(pi, device)
             with self.client.websocket_connect(
                 "/v1/controller/" + device["session"], headers=self.origin
