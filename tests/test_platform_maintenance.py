@@ -73,7 +73,7 @@ class DatabaseMaintenanceTests(unittest.TestCase):
         start = root / "platform/start.sh"
         base_env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"),
                     "RAILWAY_PUBLIC_DOMAIN": "example.invalid"}
-        for forwarded in (None, "*"):
+        for forwarded in (None, "*", "10.0.0.1,*"):
             env = dict(base_env)
             if forwarded is not None:
                 env["OPTICRAFT_FORWARDED_ALLOW_IPS"] = forwarded
