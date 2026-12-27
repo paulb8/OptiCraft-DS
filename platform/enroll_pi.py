@@ -7,7 +7,6 @@ import getpass
 import json
 import os
 import socket
-import stat
 import subprocess
 import tempfile
 import urllib.error
