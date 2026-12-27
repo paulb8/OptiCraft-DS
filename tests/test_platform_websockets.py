@@ -230,5 +230,40 @@ class TwoPiWebSocketTests(unittest.TestCase):
             await socket.finish()
 
 
+
+    def test_agent_disconnect_notifies_its_controller(self):
+        asyncio.run(self._test_agent_disconnect_notifies_its_controller())
+
+    async def _test_agent_disconnect_notifies_its_controller(self):
+        device = self.devices[0]
+        pi = await self.connect_agent(device)
+        controller = await self.connect_controller(device)
+        try:
+            await pi.finish()
+            message = await controller.receive_json()
+            self.assertEqual(message, {"type": "deviceDisconnected"})
+            self.assertFalse(self.client.get("/v1/devices").json()["devices"][0]["connected"])
+        finally:
+            await controller.finish()
+            await pi.finish()
+
+    def test_replaced_agent_cannot_mark_new_connection_offline(self):
+        asyncio.run(self._test_replaced_agent_cannot_mark_new_connection_offline())
+
+    async def _test_replaced_agent_cannot_mark_new_connection_offline(self):
+        device = self.devices[0]
+        old_agent = await self.connect_agent(device)
+        new_agent = await self.connect_agent(device)
+        try:
+            closed = await old_agent.receive_close()
+            self.assertEqual(closed.get("code"), 4001)
+            await old_agent.finish()
+            self.assertTrue(self.client.get("/v1/devices").json()["devices"][0]["connected"])
+            await new_agent.send_json({"type": "heartbeat", "gameRunning": False})
+            self.assertTrue(self.client.get("/v1/devices").json()["devices"][0]["connected"])
+        finally:
+            await old_agent.finish()
+            await new_agent.finish()
+
 if __name__ == "__main__":
     unittest.main()
