@@ -1,5 +1,6 @@
 import importlib.util
 import http.client
+import hashlib
 import json
 import os
 import tempfile
@@ -640,6 +641,16 @@ class ControllerTests(unittest.TestCase):
             (artifact / "bin/assets/terrain.png").write_bytes(b"authorized-test-fixture")
             (artifact / "bin/resources/example.dat").write_bytes(b"resource-fixture")
             (artifact / "RUNTIME-STATUS.txt").write_text("READY_FOR_HARDWARE_TEST\n")
+
+            def write_sums(package):
+                entries = []
+                for item in sorted((package / "bin").rglob("*")):
+                    if item.is_file():
+                        digest = hashlib.sha256(item.read_bytes()).hexdigest()
+                        entries.append(f"{digest}  {item.relative_to(package).as_posix()}\\n")
+                (package / "SHA256SUMS").write_text("".join(entries))
+
+            write_sums(artifact)
             destination = base / "ready-repo"
             result = subprocess.run(
                 ["bash", str(helper), str(artifact), str(destination)],
@@ -662,6 +673,7 @@ class ControllerTests(unittest.TestCase):
             bad_game.write_bytes(b"fixture-game-binary")
             bad_game.chmod(0o755)
             (incomplete / "RUNTIME-STATUS.txt").write_text("INCOMPLETE_MISSING_ASSETS\n")
+            write_sums(incomplete)
             controller_only = base / "controller-only"
             result = subprocess.run(
                 ["bash", str(helper), str(incomplete), str(controller_only)],
@@ -676,6 +688,7 @@ class ControllerTests(unittest.TestCase):
             bad_ready_game.write_bytes(b"fixture-game-binary")
             bad_ready_game.chmod(0o755)
             (inconsistent / "RUNTIME-STATUS.txt").write_text("READY_FOR_HARDWARE_TEST\n")
+            write_sums(inconsistent)
             failed = subprocess.run(
                 ["bash", str(helper), str(inconsistent), str(base / "invalid-repo")],
                 capture_output=True, text=True
