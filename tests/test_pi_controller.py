@@ -234,6 +234,56 @@ class ControllerTests(unittest.TestCase):
         self.assertFalse(server.valid_discovery_reply({**reply, "name": "x" * 33}, "192.168.1.20", nonce))
         self.assertFalse(server.valid_discovery_reply({**reply, "name": ""}, "192.168.1.20", nonce))
 
+    def test_password_change_revokes_other_browser_sessions(self):
+        from tempfile import TemporaryDirectory
+        server = self.server
+        server.physical_devices = lambda: (False, False)
+        old_settings_file = server.SETTINGS_FILE
+        with TemporaryDirectory() as tmp:
+            server.SETTINGS_FILE = Path(tmp) / "settings.json"
+            salt = b"controller-test-salt"
+            server.save_settings({
+                "name":"Test Pi","passwordSalt":salt.hex(),
+                "passwordHash":server.password_hash("old-password-123",salt)
+            })
+            current_token = "current-browser-session"
+            other_token = "other-browser-session"
+            with server.auth_lock:
+                server.sessions[current_token] = server.time.time() + server.SESSION_TTL
+                server.sessions[other_token] = server.time.time() + server.SESSION_TTL
+            httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.H)
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                conn = http.client.HTTPConnection("127.0.0.1", httpd.server_port)
+                conn.request("POST", "/api/settings",
+                    body=json.dumps({"name":"Test Pi","newPassword":"new-password-456"}),
+                    headers={"Cookie":"opticraft_session="+current_token,
+                             "Content-Type":"application/json"})
+                changed = conn.getresponse()
+                self.assertEqual(changed.status, 200)
+                changed.read()
+                with server.auth_lock:
+                    self.assertIn(current_token, server.sessions)
+                    self.assertNotIn(other_token, server.sessions)
+                conn.request("GET", "/api/status",
+                    headers={"Cookie":"opticraft_session="+current_token})
+                self.assertEqual(conn.getresponse().status, 200)
+                conn.request("GET", "/api/status",
+                    headers={"Cookie":"opticraft_session="+other_token})
+                self.assertEqual(conn.getresponse().status, 401)
+                self.assertTrue(server.verify_password("new-password-456"))
+                self.assertFalse(server.verify_password("old-password-123"))
+                conn.close()
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+                thread.join(timeout=2)
+                with server.auth_lock:
+                    server.sessions.pop(current_token,None)
+                    server.sessions.pop(other_token,None)
+                server.SETTINGS_FILE = old_settings_file
+
     def test_login_rejects_external_redirect_targets(self):
         root = Path(__file__).resolve().parents[1]
         login = (root / "os/control/login.html").read_text()
