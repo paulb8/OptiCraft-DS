@@ -22,3 +22,7 @@ only for a trusted private network.
 The website contains no Minecraft game assets.
 
 The publishing workflow is configured to enable GitHub Pages automatically when repository permissions allow it.
+
+## Enable public publishing
+
+In the repository settings, open **Pages** and set **Build and deployment → Source** to **GitHub Actions**. The workflow in `.github/workflows/opticraft-website.yml` will then publish this folder on the next website change (or when manually run from Actions).
