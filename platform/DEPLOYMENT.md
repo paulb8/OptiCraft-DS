@@ -1,0 +1,108 @@
+# Single-server deployment (not yet deployed)
+
+The cloud API, WebSocket gateway, and static dashboard are designed to share one
+HTTPS origin. This keeps browser cookies same-site and avoids CORS. A small
+Linux server with a public DNS name can host the first version.
+
+## Requirements
+
+- A Linux server with a public IPv4/IPv6 address and ports 80/443 available.
+- A DNS A/AAAA record for a domain you control.
+- Python 3.11+ and Caddy.
+- The domain must be yours to administer. Do not use a made-up hostname or
+  publish credentials in this repository.
+
+The first version intentionally runs **one Uvicorn worker**. The active WSS
+connection registry and rate limits are process-local; multiple workers or
+multiple hosts would split device connections and are not supported yet.
+
+## Install the application
+
+From a checked-out copy of this repository, copy `platform/` to
+`/opt/opticraft-platform/` and `website/` to `/var/www/opticraft/`.
+Create a dedicated service account and durable database directory:
+
+```sh
+sudo useradd --system --home /opt/opticraft-platform --shell /usr/sbin/nologin opticraft
+sudo install -d -o opticraft -g opticraft /opt/opticraft-platform
+sudo install -d -o opticraft -g opticraft /var/lib/opticraft-platform
+sudo install -d -o root -g root -m 0755 /var/www/opticraft
+```
+
+Create a virtual environment and install the pinned-compatible runtime
+requirements:
+
+```sh
+sudo -u opticraft python3 -m venv /opt/opticraft-platform/venv
+sudo -u opticraft /opt/opticraft-platform/venv/bin/pip install -r /opt/opticraft-platform/requirements.txt
+```
+
+Create `/etc/opticraft-platform.env` as root, mode 0600. Replace the example
+host with your actual domain:
+
+```sh
+sudo install -m 0600 /dev/null /etc/opticraft-platform.env
+sudo sh -c 'cat > /etc/opticraft-platform.env' <<'EOF'
+OPTICRAFT_PUBLIC_ORIGIN=https://example.com
+OPTICRAFT_ALLOWED_HOSTS=example.com
+OPTICRAFT_PLATFORM_DATABASE=/var/lib/opticraft-platform/platform.sqlite3
+EOF
+```
+
+Install and start the service:
+
+```sh
+sudo install -m 0644 /opt/opticraft-platform/opticraft-platform.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now opticraft-platform.service
+sudo systemctl status opticraft-platform.service
+```
+
+## Configure Caddy and HTTPS
+
+Point the domain's DNS record at this server. Install Caddy using its official
+package instructions, then adapt `Caddyfile.example` to your domain and install
+it as `/etc/caddy/Caddyfile`. Caddy obtains and renews the TLS certificate
+automatically when DNS and ports 80/443 are correct.
+
+The Caddy configuration serves the static website and proxies only `/v1/*`
+and `/healthz` to Uvicorn. Uvicorn trusts forwarded scheme headers only from
+127.0.0.1, where Caddy connects. Do not expose port 8000 publicly.
+
+Copy the contents of `website/` into `/var/www/opticraft/`, then reload Caddy.
+Open `https://example.com/dashboard.html`. The dashboard and API must be on
+the same origin; the GitHub Pages preview by itself cannot call this private
+API without a separate, carefully configured same-origin proxy.
+
+## Enroll each Pi
+
+1. Create an account on the hosted dashboard and sign in.
+2. Choose **Add a Raspberry Pi** to create a one-time enrollment code.
+3. On the Pi, run:
+
+   ```sh
+   sudo python3 /opt/opticraft/platform/enroll_pi.py --platform-url https://example.com --name "Living Room Pi"
+   ```
+
+4. Enter the code when prompted. The Pi stores its unique credential in
+   `/var/lib/opticraft/device-credential` with mode 0600 and starts
+   `opticraft-agent.service`.
+5. The Pi opens an outbound WSS connection. No router port forwarding is
+   required. The game remains on the Pi's connected display.
+
+## Before inviting users
+
+This first deployment has no email verification, password reset, account
+recovery, or cross-instance connection coordination. Add edge rate limiting,
+monitoring, encrypted database backups, and an account recovery process before
+treating it as a public production service. Keep the database volume persistent.
+Do not enable additional Uvicorn workers. Never forward the Pi's local port
+8080 to the internet.
+
+Useful checks:
+
+```sh
+curl -fsS https://example.com/healthz
+sudo journalctl -u opticraft-platform.service -f
+sudo journalctl -u opticraft-agent.service -f
+```
