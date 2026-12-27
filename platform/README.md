@@ -1,9 +1,21 @@
 # OptiCraft cloud platform core
 
-This directory contains the first server-side building blocks for the unified multi-Pi
-platform. It is intentionally separate from the Pi's local HTTP controller.
+This directory contains the first cloud platform service and Raspberry Pi agent for the unified multi-Pi platform. It is intentionally separate from the Pi's local HTTP controller.
 
 ## What is implemented
+
+- HTTPS-edge FastAPI endpoints for account registration/login/logout, device
+  listing/rename/revocation, enrollment-code creation/claim, and controller
+  session creation/revocation.
+- A WSS gateway: a Pi authenticates with its unique credential, and a browser
+  authenticates with its secure account cookie plus a one-time controller token.
+  Input is allowlisted, bounded, sequenced, rate-limited, and routed only to the
+  device selected by that controller session.
+- A Pi agent that initiates outbound WSS (no router port forwarding), sends only
+  presence/game-running heartbeats, and relays controller input to the local
+  loopback-only agent bridge. It never streams the game screen, audio, or world.
+- A one-time Pi enrollment utility that stores the unique credential with mode
+  0600 and writes the WSS endpoint configuration.
 
 `store.py` provides transactional SQLite operations for:
 
@@ -25,27 +37,16 @@ bundle.
 
 ## What is not implemented yet
 
-The API is an early HTTPS-edge application, **not a running public platform**.
-It does not yet provide account recovery/email verification, a WebSocket
-gateway, outbound Pi agent, command relay, deployment configuration, or public
-hostname. It has exact Origin checks for browser mutations, secure/HttpOnly/
-SameSite cookies, host validation, request schema bounds, and basic in-process
-rate limits. Production still needs edge rate limiting, trusted TLS termination,
-CSRF review, persistent service supervision, backups, and multi-instance rate
-limit coordination. Do not expose the API directly to the internet without a
-proper TLS reverse proxy and deployment hardening.
+The service and agent are **not deployed**. The API currently uses in-process
+rate limits and a process-local WebSocket registry; a production deployment
+must either keep a single gateway instance or add a shared connection broker,
+coordinate rate limits across instances, configure a durable database, perform
+account recovery/email verification, and add operational monitoring and backups.
+It must run behind a trusted TLS reverse proxy that forwards secure scheme
+information to Uvicorn. Do not expose the API directly to the internet or treat
+remote pairing as ready until that deployment is configured and tested.
 
-The next layer must:
-1. expose the store through an HTTPS-only API with strict Origin checks,
-   secure/HttpOnly/SameSite cookies, login/enrollment rate limits, request-size
-   limits, and generic authentication errors;
-2. provide a WSS agent channel initiated outbound by each Pi, authenticate the
-   device credential before registration, and route only messages addressed to
-   the authorized device/session;
-3. release all held inputs on controller or agent disconnect and enforce a
-   separate Pi-side input watchdog;
-4. use a persistent database volume, backups, secret management, TLS, and
-   operational monitoring.
+Remaining work includes public hosting/domain setup, account recovery/email verification, multi-instance connection coordination, live integration tests against a deployed TLS endpoint, and physical Raspberry Pi 1 testing. The Pi-side three-second input watchdog remains the fallback if a release message is lost.
 
 ## Local tests
 
