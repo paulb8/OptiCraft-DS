@@ -18,15 +18,15 @@ fi
 status="$(tr -d '\r\n' < "$STATUS_FILE")"
 case "$status" in
   READY_FOR_HARDWARE_TEST)
-    if [[ ! -s "$ARTIFACT_DIR/assets/terrain.png" ]]; then
+    if [[ ! -s "$ARTIFACT_DIR/bin/assets/terrain.png" ]]; then
       echo "ARMv6 package claims required assets are ready, but terrain.png is missing." >&2
       exit 3
     fi
     mkdir -p "$REPO_ROOT/bin/pi1" "$REPO_ROOT/data/assets" "$REPO_ROOT/data/resources"
     install -m 0755 "$GAME_BINARY" "$REPO_ROOT/bin/pi1/OptiCraft"
-    cp -a "$ARTIFACT_DIR/assets/." "$REPO_ROOT/data/assets/"
-    if [[ -d "$ARTIFACT_DIR/resources" ]]; then
-      cp -a "$ARTIFACT_DIR/resources/." "$REPO_ROOT/data/resources/"
+    cp -a "$ARTIFACT_DIR/bin/assets/." "$REPO_ROOT/data/assets/"
+    if [[ -d "$ARTIFACT_DIR/bin/resources" ]]; then
+      cp -a "$ARTIFACT_DIR/bin/resources/." "$REPO_ROOT/data/resources/"
     fi
     echo "Staged game binary and authorized runtime assets."
     ;;
