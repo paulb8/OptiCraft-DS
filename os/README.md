@@ -8,16 +8,24 @@ compressed bootable disk image (`.img.xz`), written with Raspberry Pi Imager's
 
 ## Browser controller
 
-The LAN controller in `control/` creates a Linux uinput keyboard and mouse,
-so SDL receives browser input like physical keyboard/mouse input. It provides
-WASD, jump/sneak, look, mouse buttons, inventory and hotbar keys. The Pi serves
-it at `http://opticraft.local:8080/` (or `http://<pi-ip>:8080/` if mDNS is
-unavailable).
+The Pi controller service now has a local-network discovery page at
+`http://opticraft.local:8080/` (or `http://<pi-ip>:8080/`). It broadcasts a
+small UDP discovery request on port 45821, collects other OptiCraft Pis on the
+same LAN, and lists their unique device IDs and local addresses. Selecting a
+Pi opens that device's personal controller page at
+`http://<pi-ip>:8080/device/<device-id>`. Each Pi stores its own ID in
+`/var/lib/opticraft/device-id`.
 
-The service needs `python3-evdev` and root access to `/dev/uinput`. It is
-intended for a trusted home LAN only. Do not port-forward port 8080 or expose
-it to the public internet. The page sends controls live; it does not yet
-stream the Pi's HDMI video into the browser.
+The controller page creates a Linux uinput keyboard and mouse, so SDL receives
+phone input like physical keyboard/mouse input. The game remains on the Pi's
+HDMI display; the phone is only a controller and no video is streamed. The
+service needs `python3-evdev` and root access to `/dev/uinput`.
+
+**This is local-LAN discovery, not the public website or secure remote pairing
+yet.** It requires Wi-Fi devices to be allowed to communicate with each other;
+hotel guest networks with client isolation may block discovery. The existing
+controller endpoint is still unauthenticated and intended only for a trusted
+LAN. Do not port-forward port 8080 or expose it to the public internet.
 
 ## Keyboard and mouse controls
 
