@@ -57,31 +57,7 @@ jobs:
             rm -rf "$artifact_dir"
             mkdir -p "$artifact_dir"
             gh run download "$run_id" --name opticraft-pi1-armv6 --dir "$artifact_dir"
-            test -x "$artifact_dir/bin/OptiCraft"
-            test -s "$artifact_dir/RUNTIME-STATUS.txt"
-            package_status="$(tr -d '\r\n' < "$artifact_dir/RUNTIME-STATUS.txt")"
-            case "$package_status" in
-              READY_FOR_HARDWARE_TEST)
-                if [[ ! -s "$artifact_dir/assets/terrain.png" ]]; then
-                  echo "ARMv6 package claims required assets are ready, but terrain.png is missing." >&2
-                  exit 1
-                fi
-                mkdir -p bin/pi1 data/assets data/resources
-                install -m 0755 "$artifact_dir/bin/OptiCraft" bin/pi1/OptiCraft
-                cp -a "$artifact_dir/assets/." data/assets/
-                if [[ -d "$artifact_dir/resources" ]]; then
-                  cp -a "$artifact_dir/resources/." data/resources/
-                fi
-                echo "Staged game binary and authorized runtime assets from ARMv6 run $run_id ($run_sha)."
-                ;;
-              INCOMPLETE_MISSING_ASSETS)
-                echo "::warning::ARMv6 executable exists, but its package has no required terrain asset. Building a controller-only image; game assets were not staged."
-                ;;
-              *)
-                echo "Unrecognized ARMv6 runtime status: $package_status" >&2
-                exit 1
-                ;;
-            esac
+            bash os/stage-pi1-artifact.sh "$artifact_dir" "$GITHUB_WORKSPACE"
           else
             echo "No compatible successful ARMv6 build found; building controller-only image."
           fi
