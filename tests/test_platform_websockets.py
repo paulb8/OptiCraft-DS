@@ -40,6 +40,12 @@ class TwoPiWebSocketTests(unittest.TestCase):
             "password": "test-password-long-123",
         })
         self.assertEqual(registered.status_code, 201)
+        cloud_cookie = self.client.cookies.get("opticraft_cloud_session")
+        self.assertTrue(cloud_cookie)
+        self.controller_headers = {
+            "Origin": "https://opticraft.test",
+            "Cookie": "opticraft_cloud_session=" + cloud_cookie,
+        }
         self.devices = []
         for name in ("Living Room Pi", "Office Pi"):
             enrollment = self.client.post("/v1/enrollments", headers=self.origin)
@@ -88,9 +94,9 @@ class TwoPiWebSocketTests(unittest.TestCase):
             self.authenticate_agent(pi_one, first)
             self.authenticate_agent(pi_two, second)
             with self.client.websocket_connect(
-                "wss://opticraft.test/v1/controller/" + first["session"], headers=self.origin
+                "wss://opticraft.test/v1/controller/" + first["session"], headers=self.controller_headers
             ) as controller_one, self.client.websocket_connect(
-                "/v1/controller/" + second["session"], headers=self.origin
+                "/v1/controller/" + second["session"], headers=self.controller_headers
             ) as controller_two:
                 self.authenticate_controller(controller_one, first)
                 self.authenticate_controller(controller_two, second)
@@ -118,7 +124,7 @@ class TwoPiWebSocketTests(unittest.TestCase):
         with self.client.websocket_connect("wss://opticraft.test/v1/agent", headers={"Origin": "null"}) as pi:
             self.authenticate_agent(pi, device)
             with self.client.websocket_connect(
-                "/v1/controller/" + device["session"], headers=self.origin
+                "/v1/controller/" + device["session"], headers=self.controller_headers
             ) as controller:
                 self.authenticate_controller(controller, device)
                 controller.send_json({
@@ -140,7 +146,7 @@ class TwoPiWebSocketTests(unittest.TestCase):
         )
         self.assertEqual(replacement.status_code, 201)
         with self.client.websocket_connect(
-            "/v1/controller/" + device["session"], headers=self.origin
+            "/v1/controller/" + device["session"], headers=self.controller_headers
         ) as socket:
             socket.send_json({
                 "type": "authenticate", "controllerToken": device["token"]
