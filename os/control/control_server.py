@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """LAN browser controller; physical keyboard/mouse always take priority."""
-import json, os, time, threading, socket, uuid, hashlib, hmac, secrets
+import json, os, time, threading, socket, uuid, hashlib, hmac, secrets, ipaddress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -117,6 +117,30 @@ def discovery_responder():
         except (ValueError,UnicodeDecodeError,OSError,AttributeError):
             continue
 
+def valid_discovery_reply(item, peer_ip, nonce):
+    """Accept only well-formed replies from private IPv4 LAN peers."""
+    if not isinstance(item,dict): return False
+    if item.get("magic")!=DISCOVERY_MAGIC or item.get("nonce")!=nonce: return False
+    device=item.get("deviceId")
+    name=item.get("name")
+    port=item.get("port")
+    try:
+        parsed=uuid.UUID(device)
+        address=ipaddress.ip_address(peer_ip)
+    except (ValueError,TypeError,AttributeError):
+        return False
+    if str(parsed)!=device.lower() or address.version!=4: return False
+    private_ranges=(
+        ipaddress.ip_network("10.0.0.0/8"),
+        ipaddress.ip_network("172.16.0.0/12"),
+        ipaddress.ip_network("192.168.0.0/16"),
+        ipaddress.ip_network("169.254.0.0/16"),
+    )
+    if not any(address in network for network in private_ranges): return False
+    if not isinstance(name,str) or not name.strip() or len(name)>32: return False
+    if isinstance(port,bool) or not isinstance(port,int) or not 1<=port<=65535: return False
+    return True
+
 def discover_devices():
     nonce=str(uuid.uuid4())
     request={"magic":DISCOVERY_MAGIC,"nonce":nonce}
@@ -133,7 +157,7 @@ def discover_devices():
             except socket.timeout: break
             try:
                 item=json.loads(packet.decode("utf-8"))
-                if item.get("magic")==DISCOVERY_MAGIC and item.get("nonce")==nonce:
+                if valid_discovery_reply(item,peer[0],nonce):
                     item["ip"]=peer[0]
                     found[item["deviceId"]]=item
             except (ValueError,UnicodeDecodeError,KeyError):
