@@ -61,6 +61,6 @@ Controller input messages include a server-issued session ID, sequence number, a
 
 ## Current implementation boundary
 
-The repository currently has a local LAN controller, local device discovery, per-Pi name/password settings, browser sessions, password-change session revocation, and cross-origin POST rejection. The public website currently accepts a local Pi address. The central account API, cloud device registry, one-time enrollment, outbound WSS agent, and remote multi-Pi routing remain future work.
+The repository has a local LAN controller, local device discovery, per-Pi name/password settings, browser sessions, password-change session revocation, cross-origin POST rejection, and a single-controller lease. A new `platform/store.py` foundation now implements tested transactional account records, password hashes, expiring browser sessions, one-time enrollment codes, per-device credential hashes, account-scoped device ownership, presence, and controller-session authorization. This is a storage core only: the public website still accepts a local Pi address. The HTTPS API, WSS gateway, outbound Pi agent, browser-to-device command relay, account recovery, and remote multi-Pi routing remain future work.
 
 The LAN controller uses HTTP and is not safe to expose to the public internet. Do not port-forward its port 8080 or use its login over untrusted public Wi-Fi.
