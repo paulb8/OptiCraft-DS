@@ -551,5 +551,56 @@ class ControllerTests(unittest.TestCase):
                 server.SETTINGS_FILE = old_settings_file
 
 
+    def test_cloud_agent_bridge_requires_secret_loopback_and_monotonic_sequence(self):
+        from tempfile import TemporaryDirectory
+        server = self.server
+        old_file = server.AGENT_CREDENTIAL_FILE
+        old_emit = server.emit_key
+        old_release = server.release
+        old_physical = server.physical_devices
+        old_session = server.agent_session_id
+        old_sequence = server.agent_last_sequence
+        old_controller = server.controller_token
+        old_lease = server.controller_lease_until
+        events = []
+        with TemporaryDirectory() as tmp:
+            try:
+                server.AGENT_CREDENTIAL_FILE = Path(tmp) / "credential"
+                server.AGENT_CREDENTIAL_FILE.write_text("device-secret")
+                server.emit_key = lambda code, value: events.append((code, value))
+                server.release = lambda: events.append(("release", 0))
+                server.physical_devices = lambda: (False, False)
+                server.agent_session_id = None
+                server.agent_last_sequence = 0
+                server.controller_token = None
+                server.controller_lease_until = 0
+                sid = "12345678-1234-4234-8234-123456789abc"
+                command = {"action": "down", "key": "w"}
+                self.assertEqual(server.apply_agent_input(sid, 1, command,
+                    "127.0.0.1", "wrong-secret")[0], 401)
+                self.assertEqual(server.apply_agent_input(sid, 1, command,
+                    "8.8.8.8", "device-secret")[0], 403)
+                self.assertEqual(server.apply_agent_input(sid, 1, command,
+                    "127.0.0.1", "device-secret")[0], 200)
+                self.assertEqual(events[-1], (server.KEYS["w"], 1))
+                self.assertEqual(server.apply_agent_input(sid, 1, command,
+                    "127.0.0.1", "device-secret")[0], 409)
+                self.assertEqual(server.apply_agent_input(sid, 2,
+                    {"action": "releaseAll"}, "127.0.0.1", "device-secret")[0], 200)
+                self.assertIsNone(server.controller_token)
+                self.assertEqual(server.apply_agent_input(sid, 3,
+                    {"action": "look", "dx": 10000, "dy": 0},
+                    "127.0.0.1", "device-secret")[0], 400)
+            finally:
+                server.AGENT_CREDENTIAL_FILE = old_file
+                server.emit_key = old_emit
+                server.release = old_release
+                server.physical_devices = old_physical
+                server.agent_session_id = old_session
+                server.agent_last_sequence = old_sequence
+                server.controller_token = old_controller
+                server.controller_lease_until = old_lease
+
+
 if __name__ == "__main__":
     unittest.main()
