@@ -20,3 +20,5 @@ still require a real backend and HTTPS service. Do not expose the Pi's port
 only for a trusted private network.
 
 The website contains no Minecraft game assets.
+
+The publishing workflow is configured to enable GitHub Pages automatically when repository permissions allow it.
