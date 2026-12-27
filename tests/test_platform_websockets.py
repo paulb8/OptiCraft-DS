@@ -18,6 +18,19 @@ from fastapi.testclient import TestClient
 from app import app, _rate_buckets, _rate_lock
 
 
+class StaticWebsiteTests(unittest.TestCase):
+    def test_home_dashboard_and_controller_are_served(self):
+        client = TestClient(app, base_url="https://opticraft.test")
+        for path, expected in (
+            ("/", "OptiCraft"),
+            ("/dashboard.html", "Device Hub"),
+            ("/controller.html", "Controller"),
+        ):
+            response = client.get(path)
+            self.assertEqual(response.status_code, 200, path)
+            self.assertIn(expected.lower(), response.text.lower(), path)
+
+
 class ASGIWebSocket:
     """Small bounded-time ASGI WebSocket harness; no real network or TLS needed."""
 
