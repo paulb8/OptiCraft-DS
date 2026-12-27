@@ -56,7 +56,7 @@ The restore command writes to a new path; point a separate staging instance at t
 
 ## Attribution and asset rights
 
-Heritage OptiCraft created the original OptiCraft game. OptiCraft Pi Edition is an adaptation for Raspberry Pi. Keep that distinction in documentation and distribution. Only include game assets when the project owner has authorization to redistribute them; CI deliberately does not fetch or fabricate proprietary assets.
+Heritage OptiCraft created the original OptiCraft game. OptiCraft Pi Edition is an adaptation for Raspberry Pi. Keep that distinction in documentation and distribution. Only include game assets when the project owner has authorization to redistribute them; CI deliberately does not fetch or fabricate proprietary assets. Because this repository is public, its ARMv6 workflow excludes all game assets from downloadable artifacts by default. The repository owner must set the Actions secret `OPTICRAFT_ASSET_REDISTRIBUTION_ALLOWED` to the exact value `true` only after confirming redistribution permission; otherwise the artifact remains an incomplete executable-only package and the OS image workflow builds a controller-only image. Never commit proprietary assets to this public repository.
 
 ## Release status
 
