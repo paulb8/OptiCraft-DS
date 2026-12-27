@@ -37,6 +37,11 @@ class PlatformStoreTests(unittest.TestCase):
         credential = self.store.claim_device(code, device_id or self.device_id, name)
         return credential
 
+    def test_database_file_and_directory_are_private(self):
+        database = Path(self.store.database)
+        self.assertEqual(database.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(database.parent.stat().st_mode & 0o777, 0o700)
+
     def test_passwords_are_hashed_and_account_authentication_works(self):
         self.assertEqual(self.store.authenticate("ALICE@example.test", "a-long-test-password"), self.alice)
         with self.assertRaises(PlatformError):
