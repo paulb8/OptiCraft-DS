@@ -35,7 +35,7 @@ def load_identity() -> tuple[str, str]:
     device_id = DEVICE_ID_FILE.read_text(encoding="ascii").strip()
     credential = CREDENTIAL_FILE.read_text(encoding="ascii").strip()
     try:
-        if str(uuid.UUID(device_id)) != device_id.lower():
+        if str(uuid.UUID(device_id)) != device_id
             raise ValueError("non-canonical UUID")
     except (ValueError, TypeError, AttributeError) as exc:
         raise RuntimeError("OptiCraft device identity is invalid") from exc
@@ -54,7 +54,7 @@ def validate_local_agent_url(url: str) -> str:
             and parsed.username is None and parsed.password is None
             and parsed.path == "/internal/agent-input"
             and not parsed.query and not parsed.fragment
-            and parsed.port in (None, 8080)
+            and parsed.port == 8080
         )
     except (ValueError, TypeError):
         valid = False
