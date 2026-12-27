@@ -131,6 +131,9 @@ async def agent_socket(websocket: WebSocket):
     if websocket.url.scheme != "wss":
         await websocket.close(code=1008)
         return
+    if not allow_rate("agent-auth:" + (websocket.client.host if websocket.client else "unknown"), 10, 60):
+        await websocket.close(code=1013)
+        return
     try:
         raw_origin = websocket.headers.get("origin")
         if raw_origin not in (None, "null"):
@@ -237,6 +240,16 @@ async def controller_socket(websocket: WebSocket, session_id: str):
             payload = json.loads(raw)
             if not isinstance(payload, dict) or payload.get("type") != "input":
                 await websocket.close(code=1008)
+                break
+            try:
+                if (store.account_for_session(browser_token) != account_id
+                        or store.controller_device_for_session(
+                            account_id, session_id, controller_token
+                        ) != device_id):
+                    await websocket.close(code=4003)
+                    break
+            except PlatformError:
+                await websocket.close(code=4003)
                 break
             number = payload.get("sequence")
             command = payload.get("input")
@@ -369,24 +382,52 @@ def rename_device(device_id: str, payload: RenameDevice, request: Request):
 
 
 @app.delete("/v1/devices/{device_id}")
-def revoke_device(device_id: str, request: Request):
+async def revoke_device(device_id: str, request: Request):
     require_browser_origin(request)
     account_id = current_account(request)
     try:
         store.revoke_device(account_id, device_id)
     except PlatformError as exc:
         platform_error(exc)
+    async with _agent_lock:
+        agent = _active_agents.pop(device_id, None)
+        controllers = [
+            (sid, sock) for sid, (target_device, sock) in _active_controllers.items()
+            if target_device == device_id
+        ]
+        for sid, sock in controllers:
+            _active_controllers.pop(sid, None)
+    for sid, sock in controllers:
+        try:
+            await sock.close(code=4003)
+        except Exception:
+            pass
+    if agent is not None:
+        try:
+            await agent.close(code=4003)
+        except Exception:
+            pass
     return {"ok": True}
 
 
 @app.post("/v1/devices/{device_id}/sessions", status_code=201)
-def create_controller_session(device_id: str, request: Request):
+async def create_controller_session(device_id: str, request: Request):
     require_browser_origin(request)
     account_id = current_account(request)
+    previous_id = store.current_controller_session_id(account_id, device_id)
     try:
         session_id, token = store.create_controller_session(account_id, device_id)
     except PlatformError as exc:
         platform_error(exc)
+    # Creating a new lease deliberately hands off control from the old browser.
+    if previous_id:
+        async with _agent_lock:
+            previous = _active_controllers.pop(previous_id, None)
+        if previous:
+            try:
+                await previous[1].close(code=4001)
+            except Exception:
+                pass
     # The controller token is returned once and must remain in browser memory,
     # never in a URL, persistent storage, or application logs.
     return {"sessionId": session_id, "controllerToken": token}
