@@ -12,6 +12,6 @@ RestartSec=3
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
-ReadWritePaths=/run
+ReadWritePaths=/run /var/lib/opticraft
 [Install]
 WantedBy=multi-user.target
