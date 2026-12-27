@@ -369,16 +369,24 @@ def apply_agent_input(session_id, sequence, command, peer_ip, credential):
             return 400, "invalid session ID"
     except (ValueError,TypeError,AttributeError):
         return 400, "invalid session ID"
+    credential_fd=None
     try:
-        if AGENT_CREDENTIAL_FILE.is_symlink():
-            return 503, "agent credential file is not safe"
-        credential_info=AGENT_CREDENTIAL_FILE.stat()
+        credential_fd=os.open(
+            str(AGENT_CREDENTIAL_FILE),
+            os.O_RDONLY | getattr(os,"O_NOFOLLOW",0)
+        )
+        credential_info=os.fstat(credential_fd)
         if (not stat.S_ISREG(credential_info.st_mode)
                 or stat.S_IMODE(credential_info.st_mode) & 0o077):
             return 503, "agent credential file permissions are not safe"
-        expected=AGENT_CREDENTIAL_FILE.read_text().strip()
+        with os.fdopen(credential_fd,"r",encoding="utf-8") as credential_file:
+            credential_fd=None
+            expected=credential_file.read().strip()
     except OSError:
         return 503, "agent is not enrolled"
+    finally:
+        if credential_fd is not None:
+            os.close(credential_fd)
     if not expected or not hmac.compare_digest(expected,credential):
         return 401, "agent authentication failed"
     if isinstance(sequence,bool) or not isinstance(sequence,int) or sequence<1:
