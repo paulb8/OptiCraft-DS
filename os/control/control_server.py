@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """LAN browser controller; physical keyboard/mouse always take priority."""
-import json, os, time, threading, socket, uuid
+import json, os, time, threading, socket, uuid, hashlib, hmac, secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -26,6 +26,70 @@ def device_id():
 
 DEVICE_ID=device_id()
 DEVICE_NAME=os.getenv("OPTICRAFT_DEVICE_NAME") or socket.gethostname()
+
+SETTINGS_FILE=Path(os.getenv("OPTICRAFT_SETTINGS_FILE", "/var/lib/opticraft/settings.json"))
+SESSION_TTL=43200
+sessions={}
+login_attempts={}
+auth_lock=threading.RLock()
+
+def load_settings():
+    defaults={"name":device_name(),"passwordSalt":"","passwordHash":""}
+    try:
+        data=json.loads(SETTINGS_FILE.read_text())
+        if isinstance(data,dict):
+            for key in defaults:
+                if isinstance(data.get(key),str): defaults[key]=data[key]
+    except (OSError,ValueError,TypeError):
+        pass
+    return defaults
+
+def save_settings(settings):
+    SETTINGS_FILE.parent.mkdir(parents=True,exist_ok=True)
+    temp=SETTINGS_FILE.with_suffix(".tmp")
+    temp.write_text(json.dumps(settings))
+    temp.chmod(0o600)
+    os.replace(temp,SETTINGS_FILE)
+    SETTINGS_FILE.chmod(0o600)
+
+def device_name():
+    return load_settings()["name"] or DEVICE_NAME
+
+def password_hash(password,salt):
+    return hashlib.pbkdf2_hmac("sha256",password.encode("utf-8"),salt,240000).hex()
+
+def password_configured():
+    return bool(load_settings()["passwordHash"])
+
+def verify_password(password):
+    settings=load_settings()
+    if not settings["passwordHash"] or not settings["passwordSalt"]: return False
+    try: candidate=password_hash(password,bytes.fromhex(settings["passwordSalt"]))
+    except (ValueError,TypeError): return False
+    return hmac.compare_digest(candidate,settings["passwordHash"])
+
+def session_token(headers):
+    from http.cookies import SimpleCookie
+    cookie=SimpleCookie()
+    try: cookie.load(headers.get("Cookie",""))
+    except Exception: return None
+    morsel=cookie.get("opticraft_session")
+    token=morsel.value if morsel else None
+    if not token: return None
+    with auth_lock:
+        expiry=sessions.get(token,0)
+        if expiry<time.time():
+            sessions.pop(token,None)
+            return None
+        sessions[token]=time.time()+SESSION_TTL
+        return token
+
+def request_json(handler,limit=2048):
+    size=int(handler.headers.get("Content-Length","0"))
+    if size<2 or size>limit: raise ValueError("bad request size")
+    data=json.loads(handler.rfile.read(size))
+    if not isinstance(data,dict): raise ValueError("request must be an object")
+    return data
 
 def local_ip():
     probe=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
@@ -167,30 +231,93 @@ def running():
 
 class H(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
-    def reply(self,code,obj,ctype="application/json"):
+    def reply(self,code,obj,ctype="application/json",headers=None):
         b=obj if isinstance(obj,bytes) else json.dumps(obj).encode()
         self.send_response(code); self.send_header("Content-Type",ctype)
         self.send_header("Content-Length",str(len(b))); self.send_header("Cache-Control","no-store")
-        self.send_header("X-Content-Type-Options","nosniff"); self.end_headers(); self.wfile.write(b)
+        self.send_header("X-Content-Type-Options","nosniff")
+        for key,value in (headers or {}).items(): self.send_header(key,value)
+        self.end_headers(); self.wfile.write(b)
+    def authenticated(self):
+        return session_token(self.headers) is not None
+    def redirect(self,path):
+        return self.reply(303,b"","text/plain; charset=utf-8",{"Location":path})
     def do_GET(self):
         p=urlparse(self.path).path
-        if p=="/api/status":
-            return self.reply(200,{"ok":True,"deviceId":DEVICE_ID,"deviceName":DEVICE_NAME,
-                "gameRunning":running(),"uptimeSeconds":int(time.monotonic()-started),**input_status()})
-        if p=="/api/devices":
-            return self.reply(200,{"ok":True,"devices":discover_devices()})
         if p in ("/","/index.html","/connect"):
             return self.reply(200,(ROOT/"connect.html").read_bytes(),"text/html; charset=utf-8")
-        if p=="/controller" or p=="/device/"+DEVICE_ID:
+        if p=="/api/devices":
+            return self.reply(200,{"ok":True,"devices":discover_devices()})
+        if p=="/settings":
+            if password_configured() and not self.authenticated(): return self.redirect("/login?next=/settings")
+            return self.reply(200,(ROOT/"settings.html").read_bytes(),"text/html; charset=utf-8")
+        if p=="/login":
+            return self.reply(200,(ROOT/"login.html").read_bytes(),"text/html; charset=utf-8")
+        if p in ("/controller","/device/"+DEVICE_ID):
+            if not password_configured(): return self.redirect("/settings")
+            if not self.authenticated(): return self.redirect("/login")
             return self.reply(200,(ROOT/"index.html").read_bytes(),"text/html; charset=utf-8")
-        self.reply(404,{"error":"not found"})
+        if p in ("/api/status","/api/settings"):
+            if password_configured() and not self.authenticated():
+                return self.reply(401,{"ok":False,"error":"pairing required"})
+            if p=="/api/status":
+                return self.reply(200,{"ok":True,"deviceId":DEVICE_ID,"deviceName":device_name(),
+                    "gameRunning":running(),"uptimeSeconds":int(time.monotonic()-started),**input_status()})
+            settings=load_settings()
+            return self.reply(200,{"ok":True,"name":settings["name"],"passwordConfigured":bool(settings["passwordHash"])})
+        return self.reply(404,{"error":"not found"})
     def do_POST(self):
-        if urlparse(self.path).path!="/api/input": return self.reply(404,{"error":"not found"})
+        p=urlparse(self.path).path
+        if p=="/api/login":
+            try:
+                data=request_json(self)
+                address=self.client_address[0]
+                now=time.time()
+                recent=[stamp for stamp in login_attempts.get(address,[]) if now-stamp<60]
+                if len(recent)>=6: return self.reply(429,{"ok":False,"error":"too many attempts; wait one minute"})
+                login_attempts[address]=recent+[now]
+                if not verify_password(str(data.get("password",""))):
+                    return self.reply(401,{"ok":False,"error":"Incorrect password"})
+                token=secrets.token_urlsafe(32)
+                with auth_lock: sessions[token]=now+SESSION_TTL
+                login_attempts.pop(address,None)
+                cookie="opticraft_session="+token+"; HttpOnly; SameSite=Strict; Path=/; Max-Age="+str(SESSION_TTL)
+                return self.reply(200,{"ok":True},"application/json",{"Set-Cookie":cookie})
+            except (ValueError,TypeError,json.JSONDecodeError) as ex:
+                return self.reply(400,{"ok":False,"error":str(ex)})
+        if p=="/api/settings":
+            try:
+                data=request_json(self)
+                settings=load_settings()
+                if settings["passwordHash"] and not self.authenticated():
+                    return self.reply(401,{"ok":False,"error":"authentication required"})
+                name=str(data.get("name",settings["name"])).strip()
+                if not name or len(name)>32: raise ValueError("Pi name must be 1–32 characters")
+                settings["name"]=name
+                new_password=str(data.get("newPassword",""))
+                if new_password:
+                    if len(new_password)<8 or len(new_password)>128:
+                        raise ValueError("Password must be 8–128 characters")
+                    salt=secrets.token_bytes(16)
+                    settings["passwordSalt"]=salt.hex()
+                    settings["passwordHash"]=password_hash(new_password,salt)
+                elif not settings["passwordHash"]:
+                    raise ValueError("Set a password of at least 8 characters to finish setup")
+                save_settings(settings)
+                return self.reply(200,{"ok":True,"name":settings["name"],"passwordConfigured":True})
+            except (ValueError,TypeError,json.JSONDecodeError,OSError) as ex:
+                return self.reply(400,{"ok":False,"error":str(ex)})
+        if p=="/api/logout":
+            token=session_token(self.headers)
+            if token:
+                with auth_lock: sessions.pop(token,None)
+            return self.reply(200,{"ok":True},"application/json",
+                {"Set-Cookie":"opticraft_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"})
+        if p!="/api/input": return self.reply(404,{"error":"not found"})
+        if not password_configured() or not self.authenticated():
+            return self.reply(401,{"ok":False,"error":"pairing required"})
         try:
-            n=int(self.headers.get("Content-Length","0"))
-            if n<2 or n>1024: raise ValueError("bad request size")
-            d=json.loads(self.rfile.read(n))
-            if not isinstance(d,dict): raise ValueError("input must be an object")
+            d=request_json(self,1024)
             a=d.get("action"); name=d.get("key") or d.get("button")
             if a=="heartbeat":
                 physical_keyboard,physical_mouse=physical_devices()
