@@ -639,7 +639,7 @@ class ControllerTests(unittest.TestCase):
             game.chmod(0o755)
             (artifact / "assets/terrain.png").write_bytes(b"authorized-test-fixture")
             (artifact / "resources/example.dat").write_bytes(b"resource-fixture")
-            (artifact / "RUNTIME-STATUS.txt").write_text("READY_FOR_HARDWARE_TEST\\n")
+            (artifact / "RUNTIME-STATUS.txt").write_text("READY_FOR_HARDWARE_TEST\n")
             destination = base / "ready-repo"
             result = subprocess.run(
                 ["bash", str(helper), str(artifact), str(destination)],
@@ -661,7 +661,7 @@ class ControllerTests(unittest.TestCase):
             bad_game = incomplete / "bin/OptiCraft"
             bad_game.write_bytes(b"fixture-game-binary")
             bad_game.chmod(0o755)
-            (incomplete / "RUNTIME-STATUS.txt").write_text("INCOMPLETE_MISSING_ASSETS\\n")
+            (incomplete / "RUNTIME-STATUS.txt").write_text("INCOMPLETE_MISSING_ASSETS\n")
             controller_only = base / "controller-only"
             result = subprocess.run(
                 ["bash", str(helper), str(incomplete), str(controller_only)],
