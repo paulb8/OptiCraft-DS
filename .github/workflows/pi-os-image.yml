@@ -6,6 +6,8 @@ on:
     paths:
       - ".github/workflows/pi-os-image.yml"
       - "os/**"
+      - "platform/pi_agent.py"
+      - "platform/enroll_pi.py"
       - "src/**"
       - "cmake/**"
   workflow_dispatch:
