@@ -1,0 +1,21 @@
+[Unit]
+Description=OptiCraft cloud account and device platform
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=simple
+User=opticraft
+Group=opticraft
+WorkingDirectory=/opt/opticraft-platform
+EnvironmentFile=/etc/opticraft-platform.env
+ExecStart=/opt/opticraft-platform/venv/bin/uvicorn app:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips=127.0.0.1 --ws-max-size 1024 --ws-ping-interval 20 --ws-ping-timeout 20
+Restart=on-failure
+RestartSec=3
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/var/lib/opticraft-platform
+[Install]
+WantedBy=multi-user.target
