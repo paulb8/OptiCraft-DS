@@ -9,8 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "platform"))
 TEMP_DB = tempfile.TemporaryDirectory()
 os.environ["OPTICRAFT_PLATFORM_DATABASE"] = str(Path(TEMP_DB.name) / "websocket.sqlite3")
-os.environ["OPTICRAFT_PUBLIC_ORIGIN"] = "https://opticraft-ws.test"
-os.environ["OPTICRAFT_ALLOWED_HOSTS"] = "opticraft-ws.test"
+os.environ["OPTICRAFT_PUBLIC_ORIGIN"] = "https://opticraft.test"
+os.environ["OPTICRAFT_ALLOWED_HOSTS"] = "opticraft.test"
 
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
@@ -21,8 +21,8 @@ class TwoPiWebSocketTests(unittest.TestCase):
     def setUp(self):
         with _rate_lock:
             _rate_buckets.clear()
-        self.client = TestClient(app, base_url="https://opticraft-ws.test")
-        self.origin = {"Origin": "https://opticraft-ws.test"}
+        self.client = TestClient(app, base_url="https://opticraft.test")
+        self.origin = {"Origin": "https://opticraft.test"}
         registered = self.client.post("/v1/accounts", headers=self.origin, json={
             "email": "two-pi-" + str(uuid.uuid4()) + "@example.test",
             "password": "test-password-long-123",
@@ -33,7 +33,7 @@ class TwoPiWebSocketTests(unittest.TestCase):
             enrollment = self.client.post("/v1/enrollments", headers=self.origin)
             self.assertEqual(enrollment.status_code, 201)
             device_id = str(uuid.uuid4())
-            claim = TestClient(app, base_url="https://opticraft-ws.test").post(
+            claim = TestClient(app, base_url="https://opticraft.test").post(
                 "/v1/devices/claim", json={
                     "code": enrollment.json()["code"],
                     "deviceId": device_id,
