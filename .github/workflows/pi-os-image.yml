@@ -8,8 +8,6 @@ on:
       - "os/**"
       - "src/**"
       - "cmake/**"
-      - "tests/test_pi_os_manifest.py"
-      - "tests/test_pi_controller.py"
   workflow_dispatch:
 
 permissions:
