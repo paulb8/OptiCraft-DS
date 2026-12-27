@@ -5,3 +5,9 @@
 !Dockerfile
 platform/.env
 platform/.env.*
+platform/*.sqlite3
+platform/*.db
+platform/__pycache__/
+platform/**/*.pyc
+platform/*.pem
+platform/*.key
