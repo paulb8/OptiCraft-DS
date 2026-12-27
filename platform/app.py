@@ -230,7 +230,13 @@ async def controller_socket(websocket: WebSocket, session_id: str):
             return
         async with _agent_lock:
             agent = _active_agents.get(device_id)
+            previous_controller = _active_controllers.get(session_id)
             _active_controllers[session_id] = (device_id, websocket)
+        if previous_controller and previous_controller[1] is not websocket:
+            try:
+                await previous_controller[1].close(code=4001)
+            except Exception:
+                pass
         if agent is None:
             await websocket.send_json({"type": "deviceOffline"})
             await websocket.close(code=1013)
@@ -280,9 +286,10 @@ async def controller_socket(websocket: WebSocket, session_id: str):
         pass
     finally:
         async with _agent_lock:
-            if _active_controllers.get(session_id) == (device_id, websocket):
+            owns_lease = _active_controllers.get(session_id) == (device_id, websocket)
+            if owns_lease:
                 _active_controllers.pop(session_id, None)
-            agent = _active_agents.get(device_id) if device_id else None
+            agent = _active_agents.get(device_id) if device_id and owns_lease else None
         if agent is not None:
             try:
                 await agent.send_json({
@@ -437,7 +444,7 @@ async def create_controller_session(device_id: str, request: Request):
     # Creating a new lease deliberately hands off control from the old browser.
     if previous_id:
         async with _agent_lock:
-            previous = _active_controllers.pop(previous_id, None)
+            previous = _active_controllers.get(previous_id)
         if previous:
             try:
                 await previous[1].close(code=4001)
@@ -454,7 +461,7 @@ async def revoke_controller_session(session_id: str, request: Request):
     account_id = current_account(request)
     store.revoke_controller_session(account_id, session_id)
     async with _agent_lock:
-        active = _active_controllers.pop(session_id, None)
+        active = _active_controllers.get(session_id)
     if active:
         try:
             await active[1].close(code=4003)
