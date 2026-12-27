@@ -120,85 +120,100 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(self.server.physical_devices(), (False, False))
 
     def test_http_controller_serves_page_and_status(self):
+        from tempfile import TemporaryDirectory
         server = self.server
         server.physical_devices = lambda: (False, False)
-        httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.H)
-        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-        thread.start()
-        try:
-            conn = http.client.HTTPConnection("127.0.0.1", httpd.server_port)
-            conn.request("GET", "/")
-            page = conn.getresponse()
-            self.assertEqual(page.status, 200)
-            self.assertIn(b"OPTICRAFT", page.read())
+        old_settings_file = server.SETTINGS_FILE
+        with TemporaryDirectory() as tmp:
+            server.SETTINGS_FILE = Path(tmp) / "settings.json"
+            httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.H)
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                conn = http.client.HTTPConnection("127.0.0.1", httpd.server_port)
+                conn.request("GET", "/")
+                page = conn.getresponse()
+                self.assertEqual(page.status, 200)
+                self.assertIn(b"OPTICRAFT", page.read())
 
-            conn.request("GET", "/api/status")
-            status = conn.getresponse()
-            self.assertEqual(status.status, 200)
-            self.assertTrue(json.loads(status.read())["webKeyboardEnabled"])
+                server.discover_devices = lambda: [{
+                    "deviceId": server.DEVICE_ID, "name": "Living Room Pi",
+                    "ip": "127.0.0.1", "port": 8080
+                }]
+                conn.request("GET", "/api/devices")
+                devices = conn.getresponse()
+                self.assertEqual(devices.status, 200)
+                self.assertEqual(json.loads(devices.read())["devices"][0]["name"], "Living Room Pi")
 
-            server.discover_devices = lambda: [{
-                "deviceId": server.DEVICE_ID, "name": server.DEVICE_NAME,
-                "ip": "127.0.0.1", "port": 8080
-            }]
-            conn.request("GET", "/api/devices")
-            devices = conn.getresponse()
-            self.assertEqual(devices.status, 200)
-            self.assertEqual(json.loads(devices.read())["devices"][0]["deviceId"], server.DEVICE_ID)
+                conn.request("GET", "/device/" + server.DEVICE_ID)
+                personal_page = conn.getresponse()
+                self.assertEqual(personal_page.status, 303)
+                self.assertEqual(personal_page.getheader("Location"), "/settings")
 
-            conn.request("GET", "/device/" + server.DEVICE_ID)
-            personal_page = conn.getresponse()
-            self.assertEqual(personal_page.status, 303)
-            self.assertEqual(personal_page.getheader("Location"), "/settings")
+                conn.request("POST", "/api/settings",
+                    body=json.dumps({"name":"Living Room Pi","newPassword":"test-password-123"}),
+                    headers={"Content-Type":"application/json"})
+                configured = conn.getresponse()
+                self.assertEqual(configured.status, 200)
+                self.assertTrue(server.verify_password("test-password-123"))
+                self.assertFalse(server.verify_password("wrong-password"))
+                self.assertNotIn("test-password-123", server.SETTINGS_FILE.read_text())
 
-            from tempfile import TemporaryDirectory
-            with TemporaryDirectory() as tmp:
-                old_settings_file = server.SETTINGS_FILE
-                server.SETTINGS_FILE = Path(tmp) / "settings.json"
-                try:
-                    conn.request("POST", "/api/settings",
-                        body=json.dumps({"name":"Living Room Pi","newPassword":"test-password-123"}),
-                        headers={"Content-Type":"application/json"})
-                    configured = conn.getresponse()
-                    self.assertEqual(configured.status, 200)
-                    self.assertTrue(server.verify_password("test-password-123"))
-                    self.assertFalse(server.verify_password("wrong-password"))
-                    self.assertNotIn("test-password-123", server.SETTINGS_FILE.read_text())
-                finally:
-                    server.SETTINGS_FILE = old_settings_file
+                conn.request("GET", "/device/" + server.DEVICE_ID)
+                needs_login = conn.getresponse()
+                self.assertEqual(needs_login.status, 303)
+                self.assertEqual(needs_login.getheader("Location"), "/login")
 
+                conn.request("POST", "/api/login",
+                    body=json.dumps({"password":"test-password-123"}),
+                    headers={"Content-Type":"application/json"})
+                login = conn.getresponse()
+                self.assertEqual(login.status, 200)
+                cookie = login.getheader("Set-Cookie").split(";",1)[0]
+                auth_headers = {"Cookie":cookie}
 
-            conn.request("POST", "/api/input",
-                         body=json.dumps({"action": "down", "key": "w"}),
-                         headers={"Content-Type": "application/json"})
-            pressed = conn.getresponse()
-            self.assertEqual(pressed.status, 200)
-            self.assertIn(server.KEYS["w"], server.held)
+                conn.request("GET", "/device/" + server.DEVICE_ID, headers=auth_headers)
+                personal_page = conn.getresponse()
+                self.assertEqual(personal_page.status, 200)
+                self.assertIn(b"OPTICRAFT", personal_page.read())
 
-            conn.request("POST", "/api/input",
-                         body=json.dumps({"action": "heartbeat"}),
-                         headers={"Content-Type": "application/json"})
-            heartbeat = conn.getresponse()
-            self.assertEqual(heartbeat.status, 200)
-            self.assertIn(server.KEYS["w"], server.held)
+                conn.request("GET", "/api/status", headers=auth_headers)
+                status = conn.getresponse()
+                self.assertEqual(status.status, 200)
+                self.assertTrue(json.loads(status.read())["webKeyboardEnabled"])
 
-            conn.request("POST", "/api/input",
-                         body=json.dumps({"action": "releaseAll"}),
-                         headers={"Content-Type": "application/json"})
-            released = conn.getresponse()
-            self.assertEqual(released.status, 200)
-            self.assertNotIn(server.KEYS["w"], server.held)
+                conn.request("POST", "/api/input",
+                    body=json.dumps({"action":"down","key":"w"}),
+                    headers={**auth_headers,"Content-Type":"application/json"})
+                pressed = conn.getresponse()
+                self.assertEqual(pressed.status, 200)
+                self.assertIn(server.KEYS["w"], server.held)
 
-            conn.request("POST", "/api/input",
-                         body=json.dumps({"action": "down", "key": "not-a-key"}),
-                         headers={"Content-Type": "application/json"})
-            invalid = conn.getresponse()
-            self.assertEqual(invalid.status, 400)
-            conn.close()
-        finally:
-            httpd.shutdown()
-            httpd.server_close()
-            thread.join(timeout=2)
+                conn.request("POST", "/api/input",
+                    body=json.dumps({"action":"heartbeat"}),
+                    headers={**auth_headers,"Content-Type":"application/json"})
+                heartbeat = conn.getresponse()
+                self.assertEqual(heartbeat.status, 200)
+                self.assertIn(server.KEYS["w"], server.held)
+
+                conn.request("POST", "/api/input",
+                    body=json.dumps({"action":"releaseAll"}),
+                    headers={**auth_headers,"Content-Type":"application/json"})
+                released = conn.getresponse()
+                self.assertEqual(released.status, 200)
+                self.assertNotIn(server.KEYS["w"], server.held)
+
+                conn.request("POST", "/api/input",
+                    body=json.dumps({"action":"down","key":"not-a-key"}),
+                    headers={**auth_headers,"Content-Type":"application/json"})
+                invalid = conn.getresponse()
+                self.assertEqual(invalid.status, 400)
+                conn.close()
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+                thread.join(timeout=2)
+                server.SETTINGS_FILE = old_settings_file
 
     def test_pi_image_enforces_vc4_kms_boot_overlay(self):
         root = Path(__file__).resolve().parents[1]
