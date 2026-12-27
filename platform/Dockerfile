@@ -10,6 +10,8 @@ RUN pip install --no-cache-dir -r /app/requirements.txt \
     && chown opticraft:opticraft /data
 
 COPY platform/ /app/
+COPY website/ /app/website/
+RUN chmod 0755 /app/start.sh
 USER opticraft
 EXPOSE 8000
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips=172.30.0.0/24", "--ws-max-size", "1024", "--ws-ping-interval", "20", "--ws-ping-timeout", "20"]
+CMD ["/app/start.sh"]
