@@ -351,6 +351,11 @@ class ControllerTests(unittest.TestCase):
                 thread.join(timeout=2)
                 server.SETTINGS_FILE = old_settings_file
 
+    def test_controller_page_has_single_brand_header(self):
+        root = Path(__file__).resolve().parents[1]
+        page = (root / "os/control/index.html").read_text()
+        self.assertEqual(page.count("OPTICRAFT · CONTROLLER"), 1)
+
     def test_login_rejects_external_redirect_targets(self):
         root = Path(__file__).resolve().parents[1]
         login = (root / "os/control/login.html").read_text()
