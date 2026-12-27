@@ -57,6 +57,32 @@ SESSION_TTL=43200
 sessions={}
 login_attempts={}
 auth_lock=threading.RLock()
+# Only one browser may control this Pi at a time. The short lease expires
+# automatically if the controlling tab or network disappears.
+controller_token=None
+controller_lease_until=0.0
+CONTROLLER_LEASE_SECONDS=5.0
+
+def claim_controller(token, now=None):
+    global controller_token,controller_lease_until
+    current=time.time() if now is None else now
+    with auth_lock:
+        if controller_token and controller_lease_until<=current:
+            controller_token=None
+        if controller_token not in (None,token):
+            return False
+        controller_token=token
+        controller_lease_until=current+CONTROLLER_LEASE_SECONDS
+        return True
+
+def release_controller(token):
+    global controller_token,controller_lease_until
+    with auth_lock:
+        if token and controller_token==token:
+            controller_token=None
+            controller_lease_until=0.0
+            return True
+    return False
 
 def load_settings():
     defaults={"name":DEVICE_NAME,"passwordSalt":"","passwordHash":""}
@@ -413,13 +439,19 @@ class H(BaseHTTPRequestHandler):
             token=session_token(self.headers)
             if token:
                 with auth_lock: sessions.pop(token,None)
-                # Logging out must immediately release any held game controls.
-                release()
+                # End the exclusive controller lease and release its held keys.
+                if release_controller(token):
+                    release()
             return self.reply(200,{"ok":True},"application/json",
                 {"Set-Cookie":"opticraft_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"})
         if p!="/api/input": return self.reply(404,{"error":"not found"})
-        if not password_configured() or not self.authenticated():
+        if not password_configured():
             return self.reply(401,{"ok":False,"error":"pairing required"})
+        token=session_token(self.headers)
+        if not token:
+            return self.reply(401,{"ok":False,"error":"pairing required"})
+        if not claim_controller(token):
+            return self.reply(409,{"ok":False,"error":"another browser is controlling this Pi"})
         try:
             d=request_json(self,1024)
             a=d.get("action"); name=d.get("key") or d.get("button")
