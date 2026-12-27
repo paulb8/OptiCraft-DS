@@ -140,7 +140,7 @@ async def agent_socket(websocket: WebSocket):
             await websocket.close(code=1008)
             return
         await websocket.accept()
-        raw = await websocket.receive_text()
+        raw = await asyncio.wait_for(websocket.receive_text(), timeout=10)
         if len(raw) > 1024:
             await websocket.close(code=1009)
             return
@@ -160,7 +160,7 @@ async def agent_socket(websocket: WebSocket):
             await previous.close(code=4001)
         await websocket.send_json({"type": "authenticated", "deviceId": device_id})
         while True:
-            raw = await websocket.receive_text()
+            raw = await asyncio.wait_for(websocket.receive_text(), timeout=30)
             if len(raw) > 1024:
                 await websocket.close(code=1009)
                 break
@@ -171,7 +171,7 @@ async def agent_socket(websocket: WebSocket):
             if not store.heartbeat(device_id, credential, bool(message.get("gameRunning", False))):
                 await websocket.close(code=4003)
                 break
-    except (WebSocketDisconnect, ValueError, TypeError, json.JSONDecodeError):
+    except (WebSocketDisconnect, ValueError, TypeError, json.JSONDecodeError, TimeoutError):
         pass
     finally:
         device = locals().get("device_id")
@@ -210,7 +210,7 @@ async def controller_socket(websocket: WebSocket, session_id: str):
     await websocket.accept()
     device_id = None
     try:
-        raw = await websocket.receive_text()
+        raw = await asyncio.wait_for(websocket.receive_text(), timeout=10)
         if len(raw) > 1024:
             await websocket.close(code=1009)
             return
@@ -243,7 +243,7 @@ async def controller_socket(websocket: WebSocket, session_id: str):
         await websocket.send_json({"type": "connected", "deviceId": device_id})
         sequence = 0
         while True:
-            raw = await websocket.receive_text()
+            raw = await asyncio.wait_for(websocket.receive_text(), timeout=30)
             if len(raw) > 1024:
                 await websocket.close(code=1009)
                 break
@@ -281,7 +281,7 @@ async def controller_socket(websocket: WebSocket, session_id: str):
                 "type": "input", "sessionId": session_id,
                 "sequence": sequence, "input": command,
             })
-    except (WebSocketDisconnect, ValueError, TypeError, json.JSONDecodeError):
+    except (WebSocketDisconnect, ValueError, TypeError, json.JSONDecodeError, TimeoutError):
         pass
     finally:
         async with _agent_lock:
