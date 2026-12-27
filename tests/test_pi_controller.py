@@ -91,9 +91,13 @@ class ControllerTests(unittest.TestCase):
         self.assertFalse(check("http://evil.example"))
         self.assertFalse(check("http://opticraft.local:8080/extra"))
         self.assertFalse(check("http://opticraft.local:8080?next=evil"))
+        self.assertFalse(check("http://opticraft.local:8080?"))
+        self.assertFalse(check("http://opticraft.local:8080#"))
+        self.assertFalse(check("http://opticraft.local:8080", "other.local:8080"))
         self.assertFalse(check("http://user@opticraft.local:8080"))
         self.assertFalse(check("http://opticraft.local:99999"))
         self.assertFalse(check("null"))
+        self.assertFalse(check("http://opticraft.local:8080", ""))
         self.assertTrue(self.server.H.origin_allowed(
             SimpleNamespace(headers={"Host":"opticraft.local:8080"})))
 
