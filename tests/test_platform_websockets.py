@@ -45,7 +45,15 @@ class ASGIWebSocket:
     @classmethod
     async def connect(cls, path, headers):
         socket = cls(path, headers)
-        event = await asyncio.wait_for(socket.outgoing.get(), timeout=3)
+        event_task = asyncio.create_task(socket.outgoing.get())
+        done, _ = await asyncio.wait(
+            (event_task, socket.task), timeout=3,
+            return_when=asyncio.FIRST_COMPLETED,
+        )
+        if event_task not in done:
+            error = socket.task.exception() if socket.task.done() else None
+            raise AssertionError("WebSocket app did not accept; task error: " + repr(error))
+        event = event_task.result()
         if event["type"] != "websocket.accept":
             await socket.finish()
             raise AssertionError("WebSocket handshake rejected: " + repr(event))
