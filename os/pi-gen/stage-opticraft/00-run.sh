@@ -1,4 +1,6 @@
 #!/bin/bash -e
+install -d "${ROOTFS_DIR}/var/lib/opticraft"
+chmod 0700 "${ROOTFS_DIR}/var/lib/opticraft"
 install -d "${ROOTFS_DIR}/opt/opticraft/control"
 install -m 0644 "${STAGE_DIR}/files/control_server.py" "${ROOTFS_DIR}/opt/opticraft/control/control_server.py"
 install -m 0644 "${STAGE_DIR}/files/index.html" "${ROOTFS_DIR}/opt/opticraft/control/index.html"
