@@ -328,6 +328,13 @@ class H(BaseHTTPRequestHandler):
                     salt=secrets.token_bytes(16)
                     settings["passwordSalt"]=salt.hex()
                     settings["passwordHash"]=password_hash(new_password,salt)
+                    # A password change revokes every other browser session.
+                    # Keep only the session that performed the change.
+                    current_token=session_token(self.headers)
+                    with auth_lock:
+                        sessions.clear()
+                        if current_token:
+                            sessions[current_token]=time.time()+SESSION_TTL
                 elif not settings["passwordHash"]:
                     raise ValueError("Set a password of at least 8 characters to finish setup")
                 save_settings(settings)
