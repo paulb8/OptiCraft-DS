@@ -215,6 +215,13 @@ class ControllerTests(unittest.TestCase):
                 thread.join(timeout=2)
                 server.SETTINGS_FILE = old_settings_file
 
+    def test_login_rejects_external_redirect_targets(self):
+        root = Path(__file__).resolve().parents[1]
+        login = (root / "os/control/login.html").read_text()
+        self.assertIn("next==='/settings'", login)
+        self.assertIn("/^\\\\/device\\\\/[0-9a-f-]{36}$/i", login)
+        self.assertNotIn("next.startsWith('/')", login)
+
     def test_pi_image_enforces_vc4_kms_boot_overlay(self):
         root = Path(__file__).resolve().parents[1]
         stage = (root / "os/pi-gen/stage-opticraft/00-run.sh").read_text()
