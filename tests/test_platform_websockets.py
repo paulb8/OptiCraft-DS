@@ -100,6 +100,27 @@ class TwoPiWebSocketTests(unittest.TestCase):
                 self.assertEqual(routed_two["sessionId"], second["session"])
                 self.assertEqual(routed_two["input"], {"action": "down", "key": "d"})
 
+
+    def test_controller_disconnect_releases_inputs_on_its_own_pi(self):
+        device = self.devices[0]
+        with self.client.websocket_connect("/v1/agent") as pi:
+            self.authenticate_agent(pi, device)
+            with self.client.websocket_connect(
+                "/v1/controller/" + device["session"], headers=self.origin
+            ) as controller:
+                self.authenticate_controller(controller, device)
+                controller.send_json({
+                    "type": "input", "sequence": 1,
+                    "input": {"action": "down", "key": "w"},
+                })
+                pressed = pi.receive_json()
+                self.assertEqual(pressed["type"], "input")
+                self.assertEqual(pressed["input"], {"action": "down", "key": "w"})
+            released = pi.receive_json()
+            self.assertEqual(released["type"], "input")
+            self.assertEqual(released["sessionId"], device["session"])
+            self.assertEqual(released["input"], {"action": "releaseAll"})
+
     def test_replaced_controller_session_invalidates_old_token(self):
         device = self.devices[0]
         replacement = self.client.post(
