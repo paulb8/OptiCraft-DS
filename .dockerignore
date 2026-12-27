@@ -1,4 +1,4 @@
-# Docker build context only needs the cloud platform source.
+# Docker build context includes the API and its same-origin website assets.
 *
 !platform/
 !platform/**
