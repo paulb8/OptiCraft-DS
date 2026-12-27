@@ -12,17 +12,17 @@ if [[ ! -x "$GAME_BIN" ]]; then
 fi
 
 rm -rf "$OUT"
-mkdir -p "$OUT/bin" "$OUT/assets" "$OUT/resources"
+mkdir -p "$OUT/bin/assets" "$OUT/bin/resources"
 install -m 0755 "$GAME_BIN" "$OUT/bin/OptiCraft"
 
 for name in assets resources; do
   source_dir="$ASSET_ROOT/$name"
   if [[ -d "$source_dir" ]]; then
-    cp -a "$source_dir/." "$OUT/$name/"
+    cp -a "$source_dir/." "$OUT/bin/$name/"
   fi
 done
 
-if [[ -s "$OUT/assets/terrain.png" ]]; then
+if [[ -s "$OUT/bin/assets/terrain.png" ]]; then
   runtime_status="READY_FOR_HARDWARE_TEST"
   status_detail="Required terrain.png is present. Hardware launch and rendering are still unverified."
 else
@@ -38,11 +38,11 @@ $status_detail
 
 Contents:
 - bin/OptiCraft: ARMv6 hard-float game executable
-- assets/: game assets supplied at build time
-- resources/: optional game resources supplied at build time
+- bin/assets/: game assets supplied at build time
+- bin/resources/: optional game resources supplied at build time
 - SHA256SUMS: integrity hashes
 
-Install/copy the complete bin, assets, and resources directories together.
+Copy the complete bin/ directory to /opt/opticraft/bin/.
 The game service expects /opt/opticraft/bin/assets/terrain.png.
 Do not expose the local controller port 8080 to the public internet.
 
@@ -52,7 +52,7 @@ EOF
 
 (
   cd "$OUT"
-  find bin assets resources -type f -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+  find bin -type f -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
 )
 printf '%s\n' "$runtime_status" > "$OUT/RUNTIME-STATUS.txt"
 echo "Created package: $OUT ($runtime_status)"
