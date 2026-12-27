@@ -1,12 +1,83 @@
 #!/usr/bin/env python3
 """LAN browser controller; physical keyboard/mouse always take priority."""
-import json, os, time, threading
+import json, os, time, threading, socket, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 from evdev import UInput, InputDevice, list_devices, ecodes as e
 
 ROOT=Path(__file__).resolve().parent
+DISCOVERY_PORT=45821
+DEVICE_ID_FILE=Path(os.getenv("OPTICRAFT_DEVICE_ID_FILE", "/var/lib/opticraft/device-id"))
+DEVICE_PORT=int(os.getenv("OPTICRAFT_WEB_PORT","8080"))
+DISCOVERY_MAGIC="OPTICRAFT_DISCOVER_V1"
+
+def device_id():
+    try:
+        DEVICE_ID_FILE.parent.mkdir(parents=True,exist_ok=True)
+        value=DEVICE_ID_FILE.read_text().strip()
+        if value: return value
+        value=str(uuid.uuid4())
+        DEVICE_ID_FILE.write_text(value+"\\n")
+        DEVICE_ID_FILE.chmod(0o600)
+        return value
+    except OSError:
+        return os.getenv("OPTICRAFT_DEVICE_ID") or str(uuid.uuid4())
+
+DEVICE_ID=device_id()
+DEVICE_NAME=os.getenv("OPTICRAFT_DEVICE_NAME") or socket.gethostname()
+
+def local_ip():
+    probe=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+    try:
+        probe.connect(("255.255.255.255",DISCOVERY_PORT))
+        return probe.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+    finally:
+        probe.close()
+
+def discovery_responder():
+    sock=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+    sock.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+    sock.bind(("",DISCOVERY_PORT))
+    while True:
+        packet,peer=sock.recvfrom(512)
+        try:
+            request=json.loads(packet.decode("utf-8"))
+            if request.get("magic")!=DISCOVERY_MAGIC: continue
+            reply={"magic":DISCOVERY_MAGIC,"nonce":request.get("nonce"),
+                   "deviceId":DEVICE_ID,"name":DEVICE_NAME,
+                   "ip":local_ip(),"port":DEVICE_PORT}
+            sock.sendto(json.dumps(reply).encode("utf-8"),peer)
+        except (ValueError,UnicodeDecodeError,OSError,AttributeError):
+            continue
+
+def discover_devices():
+    nonce=str(uuid.uuid4())
+    request={"magic":DISCOVERY_MAGIC,"nonce":nonce}
+    found={DEVICE_ID:{"deviceId":DEVICE_ID,"name":DEVICE_NAME,
+                      "ip":local_ip(),"port":DEVICE_PORT}}
+    sock=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+    try:
+        sock.setsockopt(socket.SOL_SOCKET,socket.SO_BROADCAST,1)
+        sock.settimeout(0.18)
+        sock.sendto(json.dumps(request).encode("utf-8"),("255.255.255.255",DISCOVERY_PORT))
+        deadline=time.monotonic()+0.9
+        while time.monotonic()<deadline:
+            try: packet,peer=sock.recvfrom(1024)
+            except socket.timeout: break
+            try:
+                item=json.loads(packet.decode("utf-8"))
+                if item.get("magic")==DISCOVERY_MAGIC and item.get("nonce")==nonce:
+                    item["ip"]=peer[0]
+                    found[item["deviceId"]]=item
+            except (ValueError,UnicodeDecodeError,KeyError):
+                continue
+    finally:
+        sock.close()
+    return sorted(found.values(),key=lambda item:item["name"].lower())
+
 KEYS={"w":e.KEY_W,"a":e.KEY_A,"s":e.KEY_S,"d":e.KEY_D,"space":e.KEY_SPACE,
 "shift":e.KEY_LEFTSHIFT,"ctrl":e.KEY_LEFTCTRL,"e":e.KEY_E,"escape":e.KEY_ESC,
 "q":e.KEY_Q,
@@ -104,9 +175,13 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         p=urlparse(self.path).path
         if p=="/api/status":
-            return self.reply(200,{"ok":True,"gameRunning":running(),
-                "uptimeSeconds":int(time.monotonic()-started),**input_status()})
-        if p in ("/","/index.html"):
+            return self.reply(200,{"ok":True,"deviceId":DEVICE_ID,"deviceName":DEVICE_NAME,
+                "gameRunning":running(),"uptimeSeconds":int(time.monotonic()-started),**input_status()})
+        if p=="/api/devices":
+            return self.reply(200,{"ok":True,"devices":discover_devices()})
+        if p in ("/","/index.html","/connect"):
+            return self.reply(200,(ROOT/"connect.html").read_bytes(),"text/html; charset=utf-8")
+        if p=="/controller" or p=="/device/"+DEVICE_ID:
             return self.reply(200,(ROOT/"index.html").read_bytes(),"text/html; charset=utf-8")
         self.reply(404,{"error":"not found"})
     def do_POST(self):
@@ -146,7 +221,8 @@ class H(BaseHTTPRequestHandler):
 
 def main():
     threading.Thread(target=input_watchdog,daemon=True,name="input-watchdog").start()
-    server=ThreadingHTTPServer(("0.0.0.0",int(os.getenv("OPTICRAFT_WEB_PORT","8080"))),H)
+    threading.Thread(target=discovery_responder,daemon=True,name="lan-discovery").start()
+    server=ThreadingHTTPServer(("0.0.0.0",DEVICE_PORT),H)
     try:
         server.serve_forever()
     finally:
