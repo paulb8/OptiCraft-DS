@@ -67,6 +67,7 @@
 const $=id=>document.getElementById(id);
 const auth=$("auth"),dashboard=$("dashboard"),authForm=$("authForm");
 let authMode="login",socket=null,controllerToken=null,controllerSession=null,sequence=0,heartbeat=null,pressed=new Map();
+let controllerWindow=null,pendingControllerAuth=null,controllerWindowReady=false;
 function message(id,text){$(id).textContent=text||""}
 async function api(path,options={}){
  const response=await fetch(path,{...options,credentials:"same-origin",headers:{...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})}});
@@ -111,25 +112,33 @@ $("addDevice").addEventListener("click",async()=>{
 $("hideEnrollment").addEventListener("click",()=>$("enrollment").classList.add("hidden"));
 $("copyCommand").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("enrollmentCommand").textContent);message("dashboardMessage","Command copied. The enrollment code is shown above; enter it only on your Pi.")}catch(_){message("dashboardMessage","Copy is unavailable; select the command text to copy it.")}});
 async function connectDevice(device){
- stopController();message("dashboardMessage","Creating a secure controller session…");
+ if(location.protocol!=="https:"){message("dashboardMessage","The cloud controller requires HTTPS.");return}
+ const page="controller.html?deviceId="+encodeURIComponent(device.id)+"&name="+encodeURIComponent(device.name);
+ controllerWindow=window.open(page,"opticraft-"+device.id);
+ if(!controllerWindow){message("dashboardMessage","Your browser blocked the controller window. Allow pop-ups for this site and try again.");return}
+ controllerWindowReady=false;pendingControllerAuth=null;message("dashboardMessage","Creating a secure session for "+device.name+"…");
  try{
   const session=await api("/v1/devices/"+encodeURIComponent(device.id)+"/sessions",{method:"POST"});
-  controllerSession=session.sessionId;controllerToken=session.controllerToken;sequence=0;
-  if(location.protocol!=="https:")throw new Error("The cloud controller requires HTTPS.");
-  socket=new WebSocket("wss://"+location.host+"/v1/controller/"+encodeURIComponent(controllerSession));
-  $("controllerTitle").textContent=device.name+" · Controller";$("controllerPanel").classList.remove("hidden");$("controllerPanel").scrollIntoView({behavior:"smooth",block:"start"});
-  $("controllerStatus").textContent="Connecting…";
-  socket.addEventListener("open",()=>{socket.send(JSON.stringify({type:"authenticate",controllerToken}));});
-  socket.addEventListener("message",event=>{let data;try{data=JSON.parse(event.data)}catch(_){return}
-   if(data.type==="connected"){$("controllerStatus").textContent="Connected · Controls ready";controllerToken=null;startHeartbeat()}
-   else if(data.type==="deviceOffline")$("controllerStatus").textContent="Pi is offline.";
-   else if(data.type==="deviceDisconnected"){$("controllerStatus").textContent="Pi disconnected.";releaseAll();stopHeartbeat()}
-  });
-  socket.addEventListener("close",()=>{$("controllerStatus").textContent="Controller disconnected.";releaseAll();stopHeartbeat();});
-  socket.addEventListener("error",()=>{$("controllerStatus").textContent="Connection error. Check that the cloud service and Pi agent are online.";});
-  message("dashboardMessage","");
- }catch(error){message("dashboardMessage",error.message);stopController()}
+  controllerSession=session.sessionId;
+  pendingControllerAuth={type:"opticraft-controller-auth",deviceId:device.id,sessionId:session.sessionId,controllerToken:session.controllerToken};
+  deliverControllerAuth();
+  message("dashboardMessage","Opening the personal controller page for "+device.name+".");
+ }catch(error){message("dashboardMessage",error.message);if(controllerWindow&&!controllerWindow.closed)controllerWindow.close();controllerWindow=null;pendingControllerAuth=null}
 }
+function deliverControllerAuth(){
+ if(!controllerWindow||controllerWindow.closed||!controllerWindowReady||!pendingControllerAuth)return;
+ controllerWindow.postMessage(pendingControllerAuth,location.origin);
+ pendingControllerAuth=null;
+}
+window.addEventListener("message",event=>{
+ if(event.origin!==location.origin||event.source!==controllerWindow||!event.data)return;
+ if(event.data.type==="opticraft-controller-ready"){controllerWindowReady=true;deliverControllerAuth()}
+ if(event.data.type==="opticraft-controller-ended"){
+  const sessionId=event.data.sessionId||controllerSession;
+  if(sessionId)api("/v1/sessions/"+encodeURIComponent(sessionId),{method:"DELETE"}).catch(()=>{});
+  controllerWindow=null;controllerSession=null;controllerWindowReady=false;pendingControllerAuth=null;
+ }
+});
 function send(input){if(!socket||socket.readyState!==WebSocket.OPEN)return;sequence++;socket.send(JSON.stringify({type:"input",sequence,input}))}
 function startHeartbeat(){stopHeartbeat();heartbeat=setInterval(()=>send({action:"heartbeat"}),250)}
 function stopHeartbeat(){if(heartbeat!==null){clearInterval(heartbeat);heartbeat=null}}
