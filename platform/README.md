@@ -1,6 +1,6 @@
 # OptiCraft cloud platform core
 
-This directory is the first server-side building block for the unified multi-Pi
+This directory contains the first server-side building blocks for the unified multi-Pi
 platform. It is intentionally separate from the Pi's local HTTP controller.
 
 ## What is implemented
@@ -25,11 +25,15 @@ bundle.
 
 ## What is not implemented yet
 
-This is a storage/authorization core, **not a running public platform**. There
-is not yet an HTTP API, account recovery/email verification, CSRF/origin
-middleware, WebSocket gateway, outbound Pi agent, command relay, deployment
-configuration, or public hostname. Do not expose this module directly to the
-internet or describe remote pairing as working.
+The API is an early HTTPS-edge application, **not a running public platform**.
+It does not yet provide account recovery/email verification, a WebSocket
+gateway, outbound Pi agent, command relay, deployment configuration, or public
+hostname. It has exact Origin checks for browser mutations, secure/HttpOnly/
+SameSite cookies, host validation, request schema bounds, and basic in-process
+rate limits. Production still needs edge rate limiting, trusted TLS termination,
+CSRF review, persistent service supervision, backups, and multi-instance rate
+limit coordination. Do not expose the API directly to the internet without a
+proper TLS reverse proxy and deployment hardening.
 
 The next layer must:
 1. expose the store through an HTTPS-only API with strict Origin checks,
