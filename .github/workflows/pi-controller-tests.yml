@@ -44,17 +44,19 @@ jobs:
           python3 - <<'PY'
           import re
           from pathlib import Path
-          page = Path("os/control/index.html").read_text(encoding="utf-8")
-          match = re.search(r"<script>(.*?)</script>", page, re.S)
-          if not match:
-              raise SystemExit("controller page has no inline script")
-          Path("/tmp/opticraft-controller.js").write_text(match.group(1), encoding="utf-8")
           from html.parser import HTMLParser
           class PageCheck(HTMLParser):
               pass
-          PageCheck().feed(page)
+          pages = sorted(Path("os/control").glob("*.html"))
+          for page_path in pages:
+              page = page_path.read_text(encoding="utf-8")
+              PageCheck().feed(page)
+              for index, script in enumerate(re.findall(r"<script>(.*?)</script>", page, re.S)):
+                  target = Path("/tmp") / f"opticraft-{page_path.stem}-{index}.js"
+                  target.write_text(script, encoding="utf-8")
+                  print(f"Checking {page_path} script {index}")
           PY
-          node --check /tmp/opticraft-controller.js
+          for script in /tmp/opticraft-*.js; do node --check "$script"; done
       - name: Validate image and service scripts
         run: |
           bash -n os/build-image.sh
