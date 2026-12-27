@@ -3,3 +3,5 @@
 !platform/
 !platform/**
 !Dockerfile
+platform/.env
+platform/.env.*
