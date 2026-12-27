@@ -25,7 +25,8 @@ Create a dedicated service account and durable database directory:
 ```sh
 sudo useradd --system --home /opt/opticraft-platform --shell /usr/sbin/nologin opticraft
 sudo install -d -o opticraft -g opticraft /opt/opticraft-platform
-sudo install -d -o opticraft -g opticraft /var/lib/opticraft-platform
+sudo chown -R opticraft:opticraft /opt/opticraft-platform
+sudo install -d -o opticraft -g opticraft -m 0700 /var/lib/opticraft-platform
 sudo install -d -o root -g root -m 0755 /var/www/opticraft
 ```
 
