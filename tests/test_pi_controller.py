@@ -148,8 +148,25 @@ class ControllerTests(unittest.TestCase):
 
             conn.request("GET", "/device/" + server.DEVICE_ID)
             personal_page = conn.getresponse()
-            self.assertEqual(personal_page.status, 200)
-            self.assertIn(b"OPTICRAFT", personal_page.read())
+            self.assertEqual(personal_page.status, 303)
+            self.assertEqual(personal_page.getheader("Location"), "/settings")
+
+            from tempfile import TemporaryDirectory
+            with TemporaryDirectory() as tmp:
+                old_settings_file = server.SETTINGS_FILE
+                server.SETTINGS_FILE = Path(tmp) / "settings.json"
+                try:
+                    conn.request("POST", "/api/settings",
+                        body=json.dumps({"name":"Living Room Pi","newPassword":"test-password-123"}),
+                        headers={"Content-Type":"application/json"})
+                    configured = conn.getresponse()
+                    self.assertEqual(configured.status, 200)
+                    self.assertTrue(server.verify_password("test-password-123"))
+                    self.assertFalse(server.verify_password("wrong-password"))
+                    self.assertNotIn("test-password-123", server.SETTINGS_FILE.read_text())
+                finally:
+                    server.SETTINGS_FILE = old_settings_file
+
 
             conn.request("POST", "/api/input",
                          body=json.dumps({"action": "down", "key": "w"}),
