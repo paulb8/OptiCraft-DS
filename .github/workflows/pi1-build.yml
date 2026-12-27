@@ -11,6 +11,8 @@ on:
       - "tests/GLES2*.cpp"
       - "tests/PiTerrainStagingTests.cpp"
       - "tests/armv6_qemu_smoke.cpp"
+      - "os/**"
+      - "platform/PI_FIELD_TEST.md"
       - ".github/workflows/pi1-build.yml"
   pull_request:
     paths:
@@ -64,10 +66,10 @@ jobs:
           mkdir -p "$package_test_dir/with-assets/assets" "$package_test_dir/without-assets/assets"
           printf 'fixture-only-terrain' > "$package_test_dir/with-assets/assets/terrain.png"
           OPTICRAFT_GAME_BINARY="$package_test_dir/OptiCraft" OPTICRAFT_ASSET_ROOT="$package_test_dir/with-assets" \\
-            os/package-pi1.sh "$package_test_dir/ready"
+            bash os/package-pi1.sh "$package_test_dir/ready"
           grep -qx 'READY_FOR_HARDWARE_TEST' "$package_test_dir/ready/RUNTIME-STATUS.txt"
           OPTICRAFT_GAME_BINARY="$package_test_dir/OptiCraft" OPTICRAFT_ASSET_ROOT="$package_test_dir/without-assets" \\
-            os/package-pi1.sh "$package_test_dir/incomplete"
+            bash os/package-pi1.sh "$package_test_dir/incomplete"
           grep -qx 'INCOMPLETE_MISSING_ASSETS' "$package_test_dir/incomplete/RUNTIME-STATUS.txt"
           python3 - <<'PY'
           from html.parser import HTMLParser
@@ -191,7 +193,7 @@ jobs:
         run: |
           cmake --build build/pi1 --target pi1-data
           bash -n os/package-pi1.sh
-          os/package-pi1.sh "$GITHUB_WORKSPACE/dist/opticraft-pi1-armv6"
+          bash os/package-pi1.sh "$GITHUB_WORKSPACE/dist/opticraft-pi1-armv6"
           cat dist/opticraft-pi1-armv6/RUNTIME-STATUS.txt
           cat dist/opticraft-pi1-armv6/README-FIRST.txt >> "$GITHUB_STEP_SUMMARY"
           if grep -q '^INCOMPLETE_' dist/opticraft-pi1-armv6/RUNTIME-STATUS.txt; then
