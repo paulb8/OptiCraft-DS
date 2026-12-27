@@ -297,8 +297,20 @@ class H(BaseHTTPRequestHandler):
         # controller origin. Missing Origin remains supported for CLI clients.
         origin=self.headers.get("Origin")
         if not origin: return True
-        parsed=urlparse(origin)
-        return parsed.scheme=="http" and parsed.netloc==self.headers.get("Host","") and not parsed.username and not parsed.password
+        host=self.headers.get("Host","")
+        try:
+            parsed=urlparse(origin)
+            # An Origin is an origin tuple, never a URL with a path, query,
+            # fragment, credentials, or an invalid port.
+            if parsed.port is not None and not 1<=parsed.port<=65535:
+                return False
+            return (parsed.scheme=="http" and bool(host) and
+                    parsed.netloc.casefold()==host.casefold() and
+                    not parsed.username and not parsed.password and
+                    not parsed.path and not parsed.params and
+                    not parsed.query and not parsed.fragment)
+        except ValueError:
+            return False
     def redirect(self,path):
         return self.reply(303,b"","text/plain; charset=utf-8",{"Location":path})
     def do_GET(self):
