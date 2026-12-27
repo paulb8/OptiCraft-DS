@@ -8,24 +8,33 @@ compressed bootable disk image (`.img.xz`), written with Raspberry Pi Imager's
 
 ## Browser controller
 
-The Pi controller service now has a local-network discovery page at
+The Pi controller service has a local-network discovery page at
 `http://opticraft.local:8080/` (or `http://<pi-ip>:8080/`). It broadcasts a
 small UDP discovery request on port 45821, collects other OptiCraft Pis on the
-same LAN, and lists their unique device IDs and local addresses. Selecting a
-Pi opens that device's personal controller page at
-`http://<pi-ip>:8080/device/<device-id>`. Each Pi stores its own ID in
-`/var/lib/opticraft/device-id`.
+same LAN, and lists them by their customizable device names. Each Pi stores
+its unique ID in `/var/lib/opticraft/device-id` and its name/password hash in
+`/var/lib/opticraft/settings.json`.
+
+On first use, open `/settings` to name the Pi and set a password of at least
+8 characters. Selecting a Pi from discovery opens its password pairing page;
+after authentication it opens that Pi's personal controller page. The
+controller also has a **Pi Settings** link. Passwords are stored using salted
+PBKDF2-HMAC-SHA256 hashes, not plaintext, and login attempts are rate-limited.
+The browser session uses an HttpOnly, SameSite cookie.
 
 The controller page creates a Linux uinput keyboard and mouse, so SDL receives
 phone input like physical keyboard/mouse input. The game remains on the Pi's
 HDMI display; the phone is only a controller and no video is streamed. The
 service needs `python3-evdev` and root access to `/dev/uinput`.
 
-**This is local-LAN discovery, not the public website or secure remote pairing
-yet.** It requires Wi-Fi devices to be allowed to communicate with each other;
-hotel guest networks with client isolation may block discovery. The existing
-controller endpoint is still unauthenticated and intended only for a trusted
-LAN. Do not port-forward port 8080 or expose it to the public internet.
+**This is local-LAN discovery and password pairing, not the finished public
+OptiCraft website or remote device service.** It requires Wi-Fi devices to be
+allowed to communicate with each other; hotel guest networks with client
+isolation may block discovery. The local controller currently uses HTTP, not
+TLS, so use it only on a trusted private network; do not use the password over
+untrusted/public Wi-Fi, port-forward port 8080, or expose it to the internet.
+The eventual public platform must use HTTPS and authenticated per-device
+connections.
 
 ## Keyboard and mouse controls
 
@@ -148,5 +157,7 @@ renderer source changes:
 
     python3 -m unittest discover -s tests -p 'test_pi_*.py' -v
 
-The controller service requires a trusted local network. It has no login or
-TLS; do not expose port 8080 to the public internet.
+The controller service now requires per-Pi password authentication and stores
+only salted password hashes. Its local HTTP connection does not provide TLS;
+use it only on a trusted private LAN and never expose port 8080 to the public
+internet. The public platform still needs HTTPS and remote per-device auth.
