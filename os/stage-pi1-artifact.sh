@@ -14,6 +14,17 @@ if [[ ! -s "$STATUS_FILE" ]]; then
   echo "ARMv6 artifact is missing RUNTIME-STATUS.txt" >&2
   exit 2
 fi
+if [[ ! -s "$ARTIFACT_DIR/SHA256SUMS" ]]; then
+  echo "ARMv6 artifact is missing SHA256SUMS" >&2
+  exit 2
+fi
+(
+  cd "$ARTIFACT_DIR"
+  sha256sum --check --status SHA256SUMS || {
+    echo "ARMv6 artifact checksum verification failed" >&2
+    exit 4
+  }
+)
 
 status="$(tr -d '\r\n' < "$STATUS_FILE")"
 case "$status" in
