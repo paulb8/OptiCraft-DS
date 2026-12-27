@@ -193,10 +193,21 @@ jobs:
           readelf -h bin/pi1/OptiCraft | grep -E 'Class:|Machine:'
           readelf -A bin/pi1/OptiCraft | grep -E 'Tag_CPU_arch:|Tag_ABI_VFP_args:'
       - name: Stage and package the complete Pi 1 runtime layout
+        env:
+          OPTICRAFT_ASSET_REDISTRIBUTION_ALLOWED: ${{ secrets.OPTICRAFT_ASSET_REDISTRIBUTION_ALLOWED }}
         run: |
           cmake --build build/pi1 --target pi1-data
           bash -n os/package-pi1.sh
-          bash os/package-pi1.sh "$GITHUB_WORKSPACE/dist/opticraft-pi1-armv6"
+          bash -n os/stage-pi1-artifact.sh
+          if [[ "$OPTICRAFT_ASSET_REDISTRIBUTION_ALLOWED" == "true" ]]; then
+            echo "Repository owner explicitly enabled packaging of authorized game assets."
+            bash os/package-pi1.sh "$GITHUB_WORKSPACE/dist/opticraft-pi1-armv6"
+          else
+            echo "::warning::Game assets are excluded from public CI artifacts unless the repository owner explicitly confirms redistribution permission."
+            mkdir -p "$RUNNER_TEMP/opticraft-empty-assets"
+            OPTICRAFT_ASSET_ROOT="$RUNNER_TEMP/opticraft-empty-assets" \\
+              bash os/package-pi1.sh "$GITHUB_WORKSPACE/dist/opticraft-pi1-armv6"
+          fi
           cat dist/opticraft-pi1-armv6/RUNTIME-STATUS.txt
           cat dist/opticraft-pi1-armv6/README-FIRST.txt >> "$GITHUB_STEP_SUMMARY"
           if grep -q '^INCOMPLETE_' dist/opticraft-pi1-armv6/RUNTIME-STATUS.txt; then
