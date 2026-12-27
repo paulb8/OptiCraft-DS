@@ -684,5 +684,39 @@ class ControllerTests(unittest.TestCase):
             self.assertFalse((base / "invalid-repo/bin/pi1/OptiCraft").exists())
 
 
+    def test_game_status_rejects_stale_or_reused_pid_files(self):
+        server = self.server
+        old_pid_file = server.GAME_PID_FILE
+        old_executable = server.GAME_EXECUTABLE
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            game = base / "OptiCraft"
+            other = base / "other-process"
+            game.write_bytes(b"game")
+            other.write_bytes(b"other")
+            proc_root = base / "proc"
+            proc_entry = proc_root / "4242"
+            proc_entry.mkdir(parents=True)
+            exe_link = proc_entry / "exe"
+            exe_link.symlink_to(game)
+            try:
+                server.GAME_EXECUTABLE = game
+                self.assertTrue(server.process_is_game(4242, proc_root))
+                exe_link.unlink()
+                exe_link.symlink_to(other)
+                self.assertFalse(server.process_is_game(4242, proc_root))
+                exe_link.unlink()
+                self.assertFalse(server.process_is_game(4242, proc_root))
+
+                server.GAME_PID_FILE = base / "game.pid"
+                server.GAME_PID_FILE.write_text(str(os.getpid()))
+                self.assertFalse(server.running())
+                server.GAME_PID_FILE.write_text("1")
+                self.assertFalse(server.running())
+            finally:
+                server.GAME_PID_FILE = old_pid_file
+                server.GAME_EXECUTABLE = old_executable
+
+
 if __name__ == "__main__":
     unittest.main()
