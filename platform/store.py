@@ -146,9 +146,14 @@ class PlatformStore:
             """)
 
     def create_account(self, email: str, password: str) -> str:
-        if not isinstance(email, str) or len(email) > 254 or "@" not in email:
+        if not isinstance(email, str) or len(email) > 254:
             raise PlatformError("a valid email address is required")
         email = email.strip().lower()
+        local, separator, domain = email.rpartition("@")
+        if (not separator or not local or not domain or "." not in domain
+                or domain.startswith(".") or domain.endswith(".")
+                or any(char.isspace() for char in email)):
+            raise PlatformError("a valid email address is required")
         if not isinstance(password, str) or not 12 <= len(password) <= 128:
             raise PlatformError("password must be 12–128 characters")
         account_id = str(uuid.uuid4())
