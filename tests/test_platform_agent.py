@@ -20,8 +20,8 @@ class PiAgentSecurityTests(unittest.TestCase):
         self.identity = self.root / "device-id"
         self.credential = self.root / "device-credential"
         self.device_id = str(uuid.uuid4())
-        self.identity.write_text(self.device_id + "\\n", encoding="ascii")
-        self.credential.write_text("c" * 64 + "\\n", encoding="ascii")
+        self.identity.write_text(self.device_id + "\n", encoding="ascii")
+        self.credential.write_text("c" * 64 + "\n", encoding="ascii")
         self.identity.chmod(0o600)
         self.credential.chmod(0o600)
 
