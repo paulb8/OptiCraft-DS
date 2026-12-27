@@ -321,6 +321,7 @@ class PlatformStore:
         token = secrets.token_urlsafe(32)
         now = self.clock()
         with self._transaction() as db:
+            db.execute("DELETE FROM controller_sessions WHERE expires_at<=?", (now,))
             device = db.execute(
                 "SELECT id FROM devices WHERE id=? AND account_id=?",
                 (device_id, account_id),
