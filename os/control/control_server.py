@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """LAN browser controller; physical keyboard/mouse always take priority."""
-import json, os, time, threading, socket, uuid, hashlib, hmac, secrets, ipaddress, tempfile
+import json, os, time, threading, socket, uuid, hashlib, hmac, secrets, ipaddress, tempfile, stat
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -16,8 +16,16 @@ def load_or_create_device_id(path):
     """Load a stable UUID, creating it once without silently changing identity."""
     path=Path(path)
     try:
-        path.parent.mkdir(parents=True,exist_ok=True)
+        path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+        if path.parent.is_symlink():
+            raise RuntimeError("device identity directory must not be a symbolic link")
+        path.parent.chmod(0o700)
+        if path.is_symlink():
+            raise RuntimeError("device identity file must not be a symbolic link")
         try:
+            info=path.lstat()
+            if not stat.S_ISREG(info.st_mode):
+                raise RuntimeError("device identity must be a regular file")
             value=path.read_text().strip()
         except FileNotFoundError:
             value=""
@@ -362,6 +370,12 @@ def apply_agent_input(session_id, sequence, command, peer_ip, credential):
     except (ValueError,TypeError,AttributeError):
         return 400, "invalid session ID"
     try:
+        if AGENT_CREDENTIAL_FILE.is_symlink():
+            return 503, "agent credential file is not safe"
+        credential_info=AGENT_CREDENTIAL_FILE.stat()
+        if (not stat.S_ISREG(credential_info.st_mode)
+                or stat.S_IMODE(credential_info.st_mode) & 0o077):
+            return 503, "agent credential file permissions are not safe"
         expected=AGENT_CREDENTIAL_FILE.read_text().strip()
     except OSError:
         return 503, "agent is not enrolled"
