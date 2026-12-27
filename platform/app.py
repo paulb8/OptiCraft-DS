@@ -12,7 +12,6 @@ import os
 import threading
 import time
 from collections import OrderedDict
-from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
