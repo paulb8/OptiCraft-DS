@@ -14,6 +14,7 @@ on:
       - "tests/test_pi_controller.py"
       - "tests/test_pi_os_manifest.py"
       - "os/**"
+      - "data/**"
       - "platform/PI_FIELD_TEST.md"
       - ".github/workflows/pi1-build.yml"
   pull_request:
@@ -26,6 +27,7 @@ on:
       - "tests/PiTerrainStagingTests.cpp"
       - "tests/armv6_qemu_smoke.cpp"
       - "os/**"
+      - "data/**"
       - "platform/PI_FIELD_TEST.md"
       - ".github/workflows/pi1-build.yml"
   workflow_dispatch: {}
