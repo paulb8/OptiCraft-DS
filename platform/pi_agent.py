@@ -6,9 +6,11 @@ import asyncio
 import json
 import logging
 import os
-import signal
 import stat
+import uuid
+import ipaddress
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -22,14 +24,43 @@ LOCAL_URL = os.environ.get("OPTICRAFT_LOCAL_AGENT_URL", "http://127.0.0.1:8080/i
 
 
 def load_identity() -> tuple[str, str]:
-    device_id = DEVICE_ID_FILE.read_text(encoding="ascii").strip()
+    if DEVICE_ID_FILE.is_symlink() or CREDENTIAL_FILE.is_symlink():
+        raise RuntimeError("OptiCraft identity files must not be symbolic links")
+    identity_stat = DEVICE_ID_FILE.stat()
     credential_stat = CREDENTIAL_FILE.stat()
+    if not stat.S_ISREG(identity_stat.st_mode) or not stat.S_ISREG(credential_stat.st_mode):
+        raise RuntimeError("OptiCraft identity files must be regular files")
     if stat.S_IMODE(credential_stat.st_mode) & 0o077:
         raise RuntimeError("device credential file permissions must be 0600")
+    device_id = DEVICE_ID_FILE.read_text(encoding="ascii").strip()
     credential = CREDENTIAL_FILE.read_text(encoding="ascii").strip()
-    if len(credential) < 32 or len(device_id) != 36:
+    try:
+        if str(uuid.UUID(device_id)) != device_id.lower():
+            raise ValueError("non-canonical UUID")
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise RuntimeError("OptiCraft device identity is invalid") from exc
+    if len(credential) < 32:
         raise RuntimeError("OptiCraft device is not enrolled")
     return device_id, credential
+
+
+def validate_local_agent_url(url: str) -> str:
+    """Only send the device credential to the local loopback controller bridge."""
+    try:
+        parsed = urllib.parse.urlsplit(url)
+        address = ipaddress.ip_address(parsed.hostname or "")
+        valid = (
+            parsed.scheme == "http" and address.is_loopback
+            and parsed.username is None and parsed.password is None
+            and parsed.path == "/internal/agent-input"
+            and not parsed.query and not parsed.fragment
+            and parsed.port in (None, 8080)
+        )
+    except (ValueError, TypeError):
+        valid = False
+    if not valid:
+        raise RuntimeError("local agent URL must be the Pi loopback bridge on port 8080")
+    return url
 
 
 def game_running() -> bool:
@@ -42,13 +73,14 @@ def game_running() -> bool:
 
 
 def post_local(credential: str, session_id: str, sequence: int, command: dict) -> None:
+    local_url = validate_local_agent_url(LOCAL_URL)
     body = json.dumps({
         "sessionId": session_id,
         "sequence": sequence,
         "input": command,
     }).encode("utf-8")
     request = urllib.request.Request(
-        LOCAL_URL, data=body, method="POST",
+        local_url, data=body, method="POST",
         headers={
             "Content-Type": "application/json",
             "X-OptiCraft-Agent-Token": credential,
