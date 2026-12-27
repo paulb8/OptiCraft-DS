@@ -215,6 +215,19 @@ class ControllerTests(unittest.TestCase):
                 thread.join(timeout=2)
                 server.SETTINGS_FILE = old_settings_file
 
+    def test_device_identity_is_persisted_and_rejects_corruption(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as tmp:
+            identity_file = Path(tmp) / "state" / "device-id"
+            first = self.server.load_or_create_device_id(identity_file)
+            second = self.server.load_or_create_device_id(identity_file)
+            self.assertEqual(first, second)
+            self.assertEqual(str(__import__("uuid").UUID(first)), first)
+            self.assertEqual(identity_file.stat().st_mode & 0o777, 0o600)
+            identity_file.write_text("not-a-uuid\\n")
+            with self.assertRaises(RuntimeError):
+                self.server.load_or_create_device_id(identity_file)
+
     def test_discovery_replies_require_valid_private_lan_device_data(self):
         server = self.server
         nonce = "test-nonce"
