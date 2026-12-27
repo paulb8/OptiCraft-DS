@@ -1,0 +1,53 @@
+services:
+  opticraft-api:
+    build:
+      context: ..
+      dockerfile: platform/Dockerfile
+    restart: unless-stopped
+    environment:
+      OPTICRAFT_PUBLIC_ORIGIN: "https://${OPTICRAFT_DOMAIN:?Set OPTICRAFT_DOMAIN in .env}"
+      OPTICRAFT_ALLOWED_HOSTS: "${OPTICRAFT_DOMAIN:?Set OPTICRAFT_DOMAIN in .env}"
+      OPTICRAFT_PLATFORM_DATABASE: /data/platform.sqlite3
+    volumes:
+      - platform_data:/data
+    networks:
+      opticraft:
+        ipv4_address: 172.30.0.10
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  opticraft-web:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on:
+      opticraft-api:
+        condition: service_healthy
+    environment:
+      OPTICRAFT_DOMAIN: "${OPTICRAFT_DOMAIN:?Set OPTICRAFT_DOMAIN in .env}"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile.docker:/etc/caddy/Caddyfile:ro
+      - ../website:/srv/opticraft:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - opticraft
+
+networks:
+  opticraft:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  platform_data:
+  caddy_data:
+  caddy_config:
