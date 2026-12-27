@@ -173,16 +173,22 @@ jobs:
           file bin/pi1/OptiCraft
           readelf -h bin/pi1/OptiCraft | grep -E 'Class:|Machine:'
           readelf -A bin/pi1/OptiCraft | grep -E 'Tag_CPU_arch:|Tag_ABI_VFP_args:'
-      - name: Verify Pi runtime asset staging paths
+      - name: Stage and package the complete Pi 1 runtime layout
         run: |
           cmake --build build/pi1 --target pi1-data
-          test -d bin/pi1/assets
-          test -d bin/pi1/resources
-      - name: Upload ARMv6 hard-float executable
+          bash -n os/package-pi1.sh
+          os/package-pi1.sh "$GITHUB_WORKSPACE/dist/opticraft-pi1-armv6"
+          cat dist/opticraft-pi1-armv6/RUNTIME-STATUS.txt
+          cat dist/opticraft-pi1-armv6/README-FIRST.txt >> "$GITHUB_STEP_SUMMARY"
+          if grep -q '^INCOMPLETE_' dist/opticraft-pi1-armv6/RUNTIME-STATUS.txt; then
+            echo "::warning::Pi package is missing required proprietary game assets; it is not ready to launch."
+          fi
+      - name: Upload ARMv6 hard-float runtime package
         uses: actions/upload-artifact@v4
+        if: always() && hashFiles('dist/opticraft-pi1-armv6/bin/OptiCraft') != ''
         with:
           name: opticraft-pi1-armv6
-          path: bin/pi1/OptiCraft
+          path: dist/opticraft-pi1-armv6/
           if-no-files-found: error
           retention-days: 14
 
