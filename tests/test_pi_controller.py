@@ -269,6 +269,25 @@ class ControllerTests(unittest.TestCase):
                 thread.join(timeout=2)
                 server.SETTINGS_FILE = old_settings_file
 
+    def test_settings_writes_are_atomic_private_and_clean(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as tmp:
+            original = self.server.SETTINGS_FILE
+            self.server.SETTINGS_FILE = Path(tmp) / "state" / "settings.json"
+            try:
+                self.server.save_settings({
+                    "name": "Workshop Pi",
+                    "passwordSalt": "abcd",
+                    "passwordHash": "1234",
+                })
+                self.assertEqual(json.loads(self.server.SETTINGS_FILE.read_text())["name"],
+                                 "Workshop Pi")
+                self.assertEqual(self.server.SETTINGS_FILE.stat().st_mode & 0o777, 0o600)
+                self.assertEqual(list(self.server.SETTINGS_FILE.parent.iterdir()),
+                                 [self.server.SETTINGS_FILE])
+            finally:
+                self.server.SETTINGS_FILE = original
+
     def test_device_identity_is_persisted_and_rejects_corruption(self):
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as tmp:
