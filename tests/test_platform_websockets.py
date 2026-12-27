@@ -17,11 +17,23 @@ from starlette.websockets import WebSocketDisconnect
 from app import app, _rate_buckets, _rate_lock
 
 
+class SecureWebSocketTestApp:
+    """Simulate the trusted TLS proxy's forwarded WSS scheme in TestClient."""
+    def __init__(self, wrapped):
+        self.wrapped = wrapped
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "websocket":
+            scope = dict(scope)
+            scope["scheme"] = "wss"
+        await self.wrapped(scope, receive, send)
+
+
 class TwoPiWebSocketTests(unittest.TestCase):
     def setUp(self):
         with _rate_lock:
             _rate_buckets.clear()
-        self.client = TestClient(app, base_url="https://opticraft.test")
+        self.client = TestClient(SecureWebSocketTestApp(app), base_url="https://opticraft.test")
         self.origin = {"Origin": "https://opticraft.test"}
         registered = self.client.post("/v1/accounts", headers=self.origin, json={
             "email": "two-pi-" + str(uuid.uuid4()) + "@example.test",
@@ -71,8 +83,8 @@ class TwoPiWebSocketTests(unittest.TestCase):
 
     def test_two_pis_receive_only_their_own_controller_input(self):
         first, second = self.devices
-        with self.client.websocket_connect("/v1/agent") as pi_one, \
-             self.client.websocket_connect("/v1/agent") as pi_two:
+        with self.client.websocket_connect("/v1/agent", headers={"Origin": "null"}) as pi_one, \
+             self.client.websocket_connect("/v1/agent", headers={"Origin": "null"}) as pi_two:
             self.authenticate_agent(pi_one, first)
             self.authenticate_agent(pi_two, second)
             with self.client.websocket_connect(
