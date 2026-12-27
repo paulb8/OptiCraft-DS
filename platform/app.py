@@ -2,7 +2,7 @@
 
 Run behind a reverse proxy that terminates TLS. The proxy must forward traffic
 only from trusted local peers; configure the exact browser origin and allowed
-Host names in the environment. This module does not yet implement the WSS relay.
+Host names in the environment. The WSS relay is process-local and requires one worker.
 """
 from __future__ import annotations
 
@@ -132,7 +132,7 @@ async def agent_socket(websocket: WebSocket):
     if websocket.url.scheme != "wss":
         await websocket.close(code=1008)
         return
-    if not allow_rate("agent-auth:" + (websocket.client.host if websocket.client else "unknown"), 10, 60):
+    if not allow_rate("agent-auth:" + (websocket.client.host if websocket.client else "unknown"), 60, 60):
         await websocket.close(code=1013)
         return
     try:
