@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0e13">
+<meta name="description" content="OptiCraft brings block-building adventure to Raspberry Pi. Play on your Pi display and use your phone as a controller.">
+<title>OptiCraft — Your world. Your Pi.</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0e13;--panel:#121821;--panel2:#18212c;--line:#293545;--text:#f3f6fa;--muted:#9ba9b9;--mint:#9de6c4;--blue:#8ebcff;--max:1120px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 78% 0%,#1b2b35 0,transparent 38%),var(--bg);color:var(--text);font:16px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:inherit}button,input{font:inherit}.wrap{width:min(calc(100% - 40px),var(--max));margin:auto}
+header{height:76px;border-bottom:1px solid #ffffff12;display:flex;align-items:center}.nav{display:flex;align-items:center;justify-content:space-between;gap:20px}.logo{display:flex;align-items:center;gap:11px;font-weight:850;letter-spacing:.12em;font-size:13px}.mark{width:32px;height:32px;border:1px solid #9de6c488;border-radius:9px;display:grid;place-items:center;color:var(--mint);font-size:19px}.navlinks{display:flex;gap:25px;color:var(--muted);font-size:13px}.navlinks a{text-decoration:none}.navlinks a:hover{color:white}
+.hero{padding:92px 0 76px;display:grid;grid-template-columns:1.05fr .95fr;gap:50px;align-items:center}.eyebrow{color:var(--mint);font-size:11px;font-weight:800;letter-spacing:.22em;text-transform:uppercase}.hero h1{font-size:clamp(48px,7vw,82px);line-height:.98;letter-spacing:-.065em;margin:18px 0 22px;max-width:650px}.hero h1 span{color:var(--mint)}.lead{color:#b1bdca;font-size:18px;max-width:560px;line-height:1.65}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 19px;border-radius:11px;text-decoration:none;font-weight:750;font-size:14px;border:1px solid transparent;cursor:pointer;transition:.18s}.primary{background:var(--mint);color:#0c1713}.primary:hover{background:#b7f2d6;transform:translateY(-1px)}.secondary{border-color:#455365;background:#151d27;color:#edf3f8}.secondary:hover{border-color:#8295a9;background:#1c2936}.note{color:#8290a0;font-size:12px;margin-top:16px}
+.scene{position:relative;min-height:390px;border:1px solid #3a4a59;border-radius:26px;overflow:hidden;background:linear-gradient(145deg,#1c2b36,#10171f 65%);box-shadow:0 28px 90px #0008}.scene:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 58%,#0b0e13 100%),repeating-linear-gradient(90deg,transparent 0 49px,#ffffff08 50px),repeating-linear-gradient(0deg,transparent 0 49px,#ffffff08 50px)}.scene-label{position:absolute;top:22px;left:24px;color:#b7c7d5;font-size:10px;letter-spacing:.18em;font-weight:800}.blocks{position:absolute;inset:0;display:grid;place-items:center;perspective:700px}.cube{position:absolute;width:120px;height:120px;transform-style:preserve-3d;transform:rotateX(-28deg) rotateY(42deg)}.face{position:absolute;width:120px;height:120px;border:1px solid #101b19;background:linear-gradient(135deg,#78ad79,#3e7657);box-shadow:inset 0 0 0 9px #ffffff0a}.front{transform:translateZ(60px)}.right{transform:rotateY(90deg) translateZ(60px);background:linear-gradient(135deg,#477c5d,#28513f)}.topface{transform:rotateX(90deg) translateZ(60px);background:linear-gradient(135deg,#a4d18b,#6f9c69)}.cube.one{left:25%;top:36%;transform:rotateX(-28deg) rotateY(42deg) scale(.85)}.cube.two{left:51%;top:54%;transform:rotateX(-28deg) rotateY(42deg) scale(.55)}.cube.three{left:61%;top:20%;transform:rotateX(-28deg) rotateY(42deg) scale(.38)}.scene-caption{position:absolute;left:24px;right:24px;bottom:20px;display:flex;justify-content:space-between;align-items:end;color:#dbe6ed;font-size:12px}.scene-caption strong{display:block;font-size:17px}.tag{border:1px solid #a1e5c355;color:var(--mint);padding:5px 9px;border-radius:999px;font-size:10px;letter-spacing:.1em}
+section{scroll-margin-top:30px}.section{padding:72px 0}.section-head{max-width:620px;margin-bottom:30px}.section h2{font-size:clamp(30px,4vw,45px);line-height:1.1;letter-spacing:-.045em;margin:9px 0 12px}.section-head p,.muted{color:var(--muted)}
+.connect{display:grid;grid-template-columns:1fr .85fr;gap:24px;align-items:stretch}.card{background:linear-gradient(145deg,#151e29,#10161e);border:1px solid var(--line);border-radius:20px;padding:26px}.card h3{margin:0 0 8px;font-size:20px}.card p{color:var(--muted);margin:0 0 20px;font-size:14px}.field{display:flex;gap:10px}.field input{min-width:0;flex:1;background:#0b1118;border:1px solid #3b4a5c;border-radius:10px;color:white;padding:13px 14px;outline:none}.field input:focus{border-color:var(--mint);box-shadow:0 0 0 3px #9de6c422}.field button{white-space:nowrap}.hint{font-size:12px;color:#8796a7;margin-top:10px}.message{min-height:22px;color:#ffcc91;font-size:12px;margin-top:8px}.steps{display:grid;gap:15px}.step{display:flex;gap:14px;align-items:flex-start}.num{flex:0 0 30px;height:30px;border-radius:9px;background:#263c37;color:var(--mint);display:grid;place-items:center;font-weight:800;font-size:13px}.step strong{display:block;font-size:14px}.step span{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.feature{background:#111821;border:1px solid var(--line);border-radius:16px;padding:22px}.glyph{font-size:22px;color:var(--mint)}.feature h3{font-size:16px;margin:12px 0 5px}.feature p{font-size:13px;color:var(--muted);margin:0}
+.notice{border:1px solid #806a3d66;background:#211d15;border-radius:15px;padding:18px 20px;color:#d6c7a5;font-size:13px}.notice strong{color:#f3dfb6}
+footer{border-top:1px solid #ffffff14;padding:28px 0 40px;color:#8492a2;font-size:12px}.foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}.foot a{color:#b4c2d1}
+@media(max-width:800px){.hero{grid-template-columns:1fr;padding:65px 0 55px;gap:30px}.scene{min-height:310px}.connect{grid-template-columns:1fr}.features{grid-template-columns:1fr 1fr}.navlinks{gap:13px}}
+@media(max-width:520px){.wrap{width:min(calc(100% - 28px),var(--max))}.navlinks a:not(:last-child){display:none}.hero h1{font-size:53px}.lead{font-size:16px}.scene{min-height:270px}.field{flex-direction:column}.field button{width:100%}.features{grid-template-columns:1fr}.section{padding:54px 0}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav"><a class="logo" href="#" aria-label="OptiCraft home"><span class="mark">▦</span> OPTICRAFT</a><nav class="navlinks" aria-label="Main navigation"><a href="#features">Features</a><a href="#connect">Connect</a><a href="https://github.com/paulb8/OptiCraft-DS" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav></div></header>
+<main>
+<section class="wrap hero">
+ <div><div class="eyebrow">Raspberry Pi edition · In development</div><h1>Your world.<br><span>Your Pi.</span></h1><p class="lead">A block-building adventure built for Raspberry Pi. The game runs on the screen connected to your Pi, while your phone becomes a comfortable touch controller.</p><div class="actions"><a class="btn primary" href="#connect">Connect a Raspberry Pi <span aria-hidden="true">→</span></a><a class="btn secondary" href="https://github.com/paulb8/OptiCraft-DS" target="_blank" rel="noopener noreferrer">Explore the project ↗</a></div><div class="note">Experimental build · Raspberry Pi 1 is the performance target · Hardware testing is still in progress.</div></div>
+ <div class="scene" role="img" aria-label="Stylized green voxel blocks representing the OptiCraft world"><div class="scene-label">OPTICRAFT / WORLD VIEW</div><div class="blocks"><div class="cube one"><div class="face front"></div><div class="face right"></div><div class="face topface"></div></div><div class="cube two"><div class="face front"></div><div class="face right"></div><div class="face topface"></div></div><div class="cube three"><div class="face front"></div><div class="face right"></div><div class="face topface"></div></div></div><div class="scene-caption"><div><strong>Built for the little computer.</strong>Play on your Pi's display.</div><span class="tag">PI EDITION</span></div></div>
+</section>
+<section class="section" id="connect"><div class="wrap"><div class="section-head"><div class="eyebrow">Get connected</div><h2>Connect to your Pi.</h2><p>Connect from a phone or computer on the same trusted Wi-Fi network. Your game stays on the Pi's HDMI display—this website does not stream gameplay.</p></div>
+<div class="connect"><div class="card"><h3>Open your OptiCraft device</h3><p>Enter the Pi's local address. You can find it on your network or use <strong>opticraft.local</strong> if your device supports local network names.</p><form id="connect-form" novalidate><label for="host" class="muted" style="display:block;font-size:12px;margin-bottom:7px">Raspberry Pi address</label><div class="field"><input id="host" name="host" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="opticraft.local or 192.168.1.42" required maxlength="253"><button class="btn primary" type="submit">Connect →</button></div><div class="message" id="message" role="status" aria-live="polite"></div></form><div class="hint">The Pi controller opens on port 8080. You'll set or enter that Pi's password on its own login page.</div></div>
+<div class="card"><h3>First-time setup</h3><div class="steps"><div class="step"><div class="num">1</div><div><strong>Start your OptiCraft Pi</strong><span>Connect it to your monitor or TV and join the same Wi-Fi as your phone.</span></div></div><div class="step"><div class="num">2</div><div><strong>Open its local page</strong><span>Use the address above. On first setup, choose a device name and password.</span></div></div><div class="step"><div class="num">3</div><div><strong>Use your personal controller</strong><span>Sign in to open the controller for that Pi. Each Pi has its own settings and password.</span></div></div></div></div></div>
+<div class="notice" style="margin-top:18px"><strong>Local connection only right now.</strong> This website currently connects to a Pi on your private local network. The central account system, automatic registration across networks, and secure remote connections are not implemented yet. Don't expose port 8080 to the internet or use the local HTTP login on public Wi-Fi.</div>
+</div></section>
+<section class="section" id="features"><div class="wrap"><div class="section-head"><div class="eyebrow">Made for play</div><h2>Simple setup. Real controls.</h2><p>OptiCraft is being adapted for the limits and possibilities of Raspberry Pi hardware.</p></div><div class="features"><article class="feature"><div class="glyph">▣</div><h3>Pi-powered gameplay</h3><p>The game renders on the Pi and appears on the display connected to it. No phone video stream is required.</p></article><article class="feature"><div class="glyph">⌖</div><h3>Phone as controller</h3><p>Touch controls send movement, looking, jumping, and action inputs to your selected Pi.</p></article><article class="feature"><div class="glyph">◈</div><h3>Per-device settings</h3><p>Give each Pi its own name and password, then sign in to its own controller page.</p></article></div></div></section>
+</main>
+<footer><div class="wrap foot"><span>© OptiCraft community project · Not affiliated with Mojang, Microsoft, or Nintendo.</span><span><a href="https://github.com/paulb8/OptiCraft-DS" target="_blank" rel="noopener noreferrer">Source code on GitHub ↗</a></span></div></footer>
+<script>
+(function(){
+ const form=document.getElementById('connect-form');
+ const input=document.getElementById('host');
+ const message=document.getElementById('message');
+ function isPrivateIPv4(host){
+  const parts=host.split('.');
+  if(parts.length!==4||parts.some(p=>!/^\\d{1,3}$/.test(p)||Number(p)>255))return false;
+  const a=Number(parts[0]),b=Number(parts[1]);
+  return a===10||(a===172&&b>=16&&b<=31)||(a===192&&b===168)||(a===169&&b===254);
+ }
+ function validHost(value){
+  const host=value.trim().toLowerCase();
+  if(host==='opticraft'||host==='opticraft.local')return host;
+  if(isPrivateIPv4(host))return host;
+  if(host.endsWith('.local')&&/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\\.local$/.test(host))return host;
+  return null;
+ }
+ form.addEventListener('submit',function(event){
+  event.preventDefault();
+  const host=validHost(input.value);
+  if(!host){message.textContent='Enter a private IPv4 address (for example 192.168.1.42) or a .local device name.';input.focus();return;}
+  message.textContent='Opening your Pi controller…';
+  window.location.assign('http://'+host+':8080/');
+ });
+})();
+</script>
+</body></html>
