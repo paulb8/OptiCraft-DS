@@ -5,5 +5,49 @@
 </style></head><body><main><div class="brand">OPTICRAFT · RASPBERRY PI</div><h1>Connect to your Pi.</h1><p>Find OptiCraft devices on this Wi-Fi network, then open the personal controller page for the Pi connected to your TV or monitor.</p><section class="panel"><div class="top"><strong>Nearby Raspberry Pis</strong><button class="refresh" id="refresh" type="button">Refresh</button></div><div class="muted" id="updated" aria-live="polite">Searching this local network…</div><div class="devices" id="devices"><div class="state">Looking for OptiCraft devices…</div></div><div class="hint">Your game stays on the Pi's HDMI display. This phone is only the controller.</div></section></main>
 <script>
 const list=document.querySelector('#devices'),updated=document.querySelector('#updated'),refresh=document.querySelector('#refresh');
-async function scan(){refresh.disabled=true;refresh.textContent='Searching…';updated.textContent='Searching this local network…';try{const response=await fetch('/api/devices',{cache:'no-store'});if(!response.ok)throw Error('Discovery unavailable');const data=await response.json();list.replaceChildren();if(!data.devices.length){const empty=document.createElement('div');empty.className='state';empty.textContent='No OptiCraft Raspberry Pis found. Make sure they are powered on and connected to this Wi-Fi.';list.append(empty)}for(const pi of data.devices){const a=document.createElement('a');a.className='device';a.href='http://'+pi.ip+':'+pi.port+'/device/'+encodeURIComponent(pi.deviceId);const icon=document.createElement('span');icon.className='pi';icon.textContent='◉';const details=document.createElement('span');details.className='details';const name=document.createElement('div');name.className='name';name.textContent=pi.name||'OptiCraft Raspberry Pi';const meta=document.createElement('div');meta.className='meta';meta.textContent=pi.ip+' · '+pi.deviceId.slice(0,8);const arrow=document.createElement('span');arrow.className='arrow';arrow.textContent='›';details.append(name,meta);a.append(icon,details,arrow);list.append(a)}updated.textContent='Found '+data.devices.length+' device'+(data.devices.length===1?'':'s')+'.'}catch(e){list.innerHTML='<div class="state">Could not search for nearby Pis from this page. Open the OptiCraft connect page on a Pi on the same Wi-Fi network.</div>';updated.textContent='Discovery failed.'}finally{refresh.disabled=false;refresh.textContent='Refresh'}}refresh.addEventListener('click',scan);scan();setInterval(scan,10000);
+function isLanIPv4(value){
+ if(typeof value!=='string')return false;
+ const parts=value.split('.');
+ if(parts.length!==4||parts.some(part=>!/^\d{1,3}$/.test(part)||Number(part)>255))return false;
+ const [a,b]=parts.map(Number);
+ return a===10||(a===172&&b>=16&&b<=31)||(a===192&&b===168)||(a===169&&b===254);
+}
+function validDevice(pi){
+ return pi&&typeof pi==='object'&&
+  typeof pi.deviceId==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(pi.deviceId)&&
+  isLanIPv4(pi.ip)&&Number.isInteger(pi.port)&&pi.port>=1&&pi.port<=65535;
+}
+async function scan(){
+ refresh.disabled=true;refresh.textContent='Searching…';updated.textContent='Searching this local network…';
+ try{
+  const response=await fetch('/api/devices',{cache:'no-store'});
+  if(!response.ok)throw Error('Discovery unavailable');
+  const data=await response.json();
+  if(!data||!Array.isArray(data.devices))throw Error('Invalid discovery response');
+  list.replaceChildren();
+  const devices=data.devices.filter(validDevice);
+  if(!devices.length){
+   const empty=document.createElement('div');empty.className='state';
+   empty.textContent='No valid OptiCraft Raspberry Pis found. Make sure they are powered on and connected to this Wi-Fi.';
+   list.append(empty);
+  }
+  for(const pi of devices){
+   const a=document.createElement('a');a.className='device';
+   a.href=new URL('/device/'+encodeURIComponent(pi.deviceId),'http://'+pi.ip+':'+pi.port).href;
+   const icon=document.createElement('span');icon.className='pi';icon.textContent='◉';
+   const details=document.createElement('span');details.className='details';
+   const name=document.createElement('div');name.className='name';
+   name.textContent=typeof pi.name==='string'&&pi.name.trim()?pi.name:'OptiCraft Raspberry Pi';
+   const meta=document.createElement('div');meta.className='meta';meta.textContent=pi.ip+' · '+pi.deviceId.slice(0,8);
+   const arrow=document.createElement('span');arrow.className='arrow';arrow.textContent='›';
+   details.append(name,meta);a.append(icon,details,arrow);list.append(a);
+  }
+  updated.textContent='Found '+devices.length+' device'+(devices.length===1?'':'s')+'.';
+ }catch(e){
+  list.replaceChildren();const error=document.createElement('div');error.className='state';
+  error.textContent='Could not search for nearby Pis. Open the OptiCraft connect page on a Pi on the same Wi-Fi network.';
+  list.append(error);updated.textContent='Discovery failed.';
+ }finally{refresh.disabled=false;refresh.textContent='Refresh'}
+}
+refresh.addEventListener('click',scan);scan();setInterval(scan,10000);
 </script></body></html>
