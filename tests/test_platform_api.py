@@ -101,6 +101,9 @@ class PlatformApiTests(unittest.TestCase):
             {"action": "look", "dx": 121, "dy": 0},
             {"action": "look", "dx": True, "dy": 0},
             {"action": "exec", "command": "bad"},
+            {"action": "down", "key": []},
+            {"action": "buttonUp", "button": {}},
+            [],
         ):
             self.assertFalse(validate_input(invalid))
 
