@@ -328,6 +328,14 @@ class ControllerTests(unittest.TestCase):
                 thread.join(timeout=2)
                 server.SETTINGS_FILE = old_settings_file
 
+    def test_image_allows_controller_to_write_private_state(self):
+        root = Path(__file__).resolve().parents[1]
+        service = (root / "os/systemd/opticraft-web.service").read_text()
+        stage = (root / "os/pi-gen/stage-opticraft/00-run.sh").read_text()
+        self.assertIn("ReadWritePaths=/run /var/lib/opticraft", service)
+        self.assertIn('install -d "${ROOTFS_DIR}/var/lib/opticraft"', stage)
+        self.assertIn('chmod 0700 "${ROOTFS_DIR}/var/lib/opticraft"', stage)
+
     def test_settings_writes_are_atomic_private_and_clean(self):
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as tmp:
