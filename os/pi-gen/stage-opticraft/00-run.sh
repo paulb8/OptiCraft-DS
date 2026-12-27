@@ -26,9 +26,13 @@ if ! grep -Eq '^dtoverlay=vc4-kms-v3d([,[:space:]]|$)' "$BOOT_CONFIG"; then
     printf '\n# OptiCraft requires the VC4 KMS/V3D driver\ndtoverlay=vc4-kms-v3d\n' >> "$BOOT_CONFIG"
 fi
 
-# A binary is optional for a controller-only base image. If supplied, install
-# it with user-provided assets so the game service can start it at boot.
+# A binary is optional for a controller-only base image. Never install a game
+# binary without the required terrain asset: systemd would silently skip it.
 if [ -f "${STAGE_DIR}/files/OptiCraft" ]; then
+    if [ ! -s "${STAGE_DIR}/files/assets/terrain.png" ]; then
+        echo "Game binary supplied without required assets/terrain.png" >&2
+        exit 1
+    fi
     install -d "${ROOTFS_DIR}/opt/opticraft/bin"
     install -m 0755 "${STAGE_DIR}/files/OptiCraft" "${ROOTFS_DIR}/opt/opticraft/bin/OptiCraft"
 fi
