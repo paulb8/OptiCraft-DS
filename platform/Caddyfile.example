@@ -1,0 +1,15 @@
+# Replace example.com with the domain configured in DNS.
+example.com {
+    encode zstd gzip
+    root * /var/www/opticraft
+
+    @platform path /v1/* /healthz
+    handle @platform {
+        reverse_proxy 127.0.0.1:8000
+    }
+
+    handle {
+        try_files {path} {path}/ /index.html
+        file_server
+    }
+}
