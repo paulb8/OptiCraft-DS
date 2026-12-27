@@ -123,6 +123,11 @@ async def run_connection(device_id: str, credential: str) -> None:
                 if message.get("type") == "controllerDisconnected":
                     async with state_lock:
                         if message.get("sessionId") == active_session:
+                            local_sequence += 1
+                            await asyncio.to_thread(
+                                post_local, credential, active_session, local_sequence,
+                                {"action": "releaseAll"}
+                            )
                             active_session = None
                             local_sequence = 0
                             cloud_sequence = 0
