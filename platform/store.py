@@ -198,15 +198,14 @@ class PlatformStore:
         if not token:
             raise PlatformError("sign-in required")
         now = self.clock()
-        with self._transaction() as db:
+        with self._connection() as db:
             row = db.execute(
                 "SELECT account_id FROM browser_sessions WHERE token_hash=? AND expires_at>?",
                 (self._digest(token), now),
             ).fetchone()
-            if row is None:
-                db.execute("DELETE FROM browser_sessions WHERE token_hash=?", (self._digest(token),))
-                raise PlatformError("sign-in required")
-            return row["account_id"]
+        if row is None:
+            raise PlatformError("sign-in required")
+        return row["account_id"]
 
     def revoke_browser_session(self, token: str):
         with self._transaction() as db:
