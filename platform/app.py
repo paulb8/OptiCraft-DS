@@ -198,6 +198,10 @@ async def controller_socket(websocket: WebSocket, session_id: str):
     if websocket.url.scheme != "wss" or websocket.headers.get("origin") != PUBLIC_ORIGIN:
         await websocket.close(code=1008)
         return
+    peer = websocket.client.host if websocket.client else "unknown"
+    if not allow_rate("controller-auth:" + peer, 30, 60):
+        await websocket.close(code=1013)
+        return
     browser_token = websocket.cookies.get(COOKIE_NAME, "")
     try:
         account_id = store.account_for_session(browser_token)
