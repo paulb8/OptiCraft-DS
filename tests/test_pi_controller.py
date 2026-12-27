@@ -675,12 +675,12 @@ class ControllerTests(unittest.TestCase):
             bad_ready_game = inconsistent / "bin/OptiCraft"
             bad_ready_game.write_bytes(b"fixture-game-binary")
             bad_ready_game.chmod(0o755)
-            (inconsistent / "RUNTIME-STATUS.txt").write_text("READY_FOR_HARDWARE_TEST\\n")
+            (inconsistent / "RUNTIME-STATUS.txt").write_text("READY_FOR_HARDWARE_TEST\n")
             failed = subprocess.run(
                 ["bash", str(helper), str(inconsistent), str(base / "invalid-repo")],
                 capture_output=True, text=True
             )
-            self.assertEqual(failed.returncode, 3)
+            self.assertEqual(failed.returncode, 3, failed.stderr)
             self.assertFalse((base / "invalid-repo/bin/pi1/OptiCraft").exists())
 
 
