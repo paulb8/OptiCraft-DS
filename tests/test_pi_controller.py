@@ -718,5 +718,14 @@ class ControllerTests(unittest.TestCase):
                 server.GAME_EXECUTABLE = old_executable
 
 
+    def test_public_ci_excludes_game_assets_without_redistribution_authorization(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github/workflows/pi1-build.yml").read_text()
+        self.assertIn("OPTICRAFT_ASSET_REDISTRIBUTION_ALLOWED", workflow)
+        self.assertIn('OPTICRAFT_ASSET_ROOT="$RUNNER_TEMP/opticraft-empty-assets"', workflow)
+        self.assertIn('      - "data/**"', workflow)
+        self.assertIn("Game assets are excluded from public CI artifacts", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()
