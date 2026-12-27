@@ -379,6 +379,8 @@ class H(BaseHTTPRequestHandler):
             token=session_token(self.headers)
             if token:
                 with auth_lock: sessions.pop(token,None)
+                # Logging out must immediately release any held game controls.
+                release()
             return self.reply(200,{"ok":True},"application/json",
                 {"Set-Cookie":"opticraft_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"})
         if p!="/api/input": return self.reply(404,{"error":"not found"})
