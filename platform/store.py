@@ -47,6 +47,14 @@ class PlatformStore:
         return db
 
     @contextmanager
+    def _connection(self) -> Iterator[sqlite3.Connection]:
+        db = self._connect()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    @contextmanager
     def _transaction(self) -> Iterator[sqlite3.Connection]:
         db = self._connect()
         try:
@@ -79,7 +87,7 @@ class PlatformStore:
         return name
 
     def _initialize(self):
-        with self._connect() as db:
+        with self._connection() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS accounts (
                     id TEXT PRIMARY KEY,
