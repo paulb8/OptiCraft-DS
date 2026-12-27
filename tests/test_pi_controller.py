@@ -247,34 +247,48 @@ class ControllerTests(unittest.TestCase):
         self.assertIn("systemctl enable avahi-daemon.service", stage)
 
     def test_http_input_refuses_to_override_physical_keyboard(self):
+        from tempfile import TemporaryDirectory
         server = self.server
         server.physical_devices = lambda: (True, False)
-        httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.H)
-        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-        thread.start()
-        try:
-            conn = http.client.HTTPConnection("127.0.0.1", httpd.server_port)
-            conn.request("POST", "/api/input",
-                         body=json.dumps({"action": "down", "key": "w"}),
-                         headers={"Content-Type": "application/json"})
-            response = conn.getresponse()
-            self.assertEqual(response.status, 409)
-            self.assertNotIn(server.KEYS["w"], server.held)
+        old_settings_file = server.SETTINGS_FILE
+        with TemporaryDirectory() as tmp:
+            server.SETTINGS_FILE = Path(tmp) / "settings.json"
+            salt = b"controller-test-salt"
+            server.save_settings({
+                "name":"Test Pi","passwordSalt":salt.hex(),
+                "passwordHash":server.password_hash("test-password-123",salt)
+            })
+            token = "controller-test-session"
+            server.sessions[token] = server.time.time() + server.SESSION_TTL
+            httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.H)
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                conn = http.client.HTTPConnection("127.0.0.1", httpd.server_port)
+                auth = {"Cookie":"opticraft_session="+token}
+                conn.request("POST", "/api/input",
+                    body=json.dumps({"action":"down","key":"w"}),
+                    headers={**auth,"Content-Type":"application/json"})
+                response = conn.getresponse()
+                self.assertEqual(response.status, 409)
+                self.assertNotIn(server.KEYS["w"], server.held)
 
-            server.physical_devices = lambda: (False, False)
-            server.emit_key(server.KEYS["w"], 1)
-            server.physical_devices = lambda: (True, False)
-            conn.request("POST", "/api/input",
-                         body=json.dumps({"action": "heartbeat"}),
-                         headers={"Content-Type": "application/json"})
-            heartbeat = conn.getresponse()
-            self.assertEqual(heartbeat.status, 200)
-            self.assertNotIn(server.KEYS["w"], server.held)
-            conn.close()
-        finally:
-            httpd.shutdown()
-            httpd.server_close()
-            thread.join(timeout=2)
+                server.physical_devices = lambda: (False, False)
+                server.emit_key(server.KEYS["w"], 1)
+                server.physical_devices = lambda: (True, False)
+                conn.request("POST", "/api/input",
+                    body=json.dumps({"action":"heartbeat"}),
+                    headers={**auth,"Content-Type":"application/json"})
+                heartbeat = conn.getresponse()
+                self.assertEqual(heartbeat.status, 200)
+                self.assertNotIn(server.KEYS["w"], server.held)
+                conn.close()
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+                thread.join(timeout=2)
+                server.sessions.pop(token,None)
+                server.SETTINGS_FILE = old_settings_file
 
 
 if __name__ == "__main__":
