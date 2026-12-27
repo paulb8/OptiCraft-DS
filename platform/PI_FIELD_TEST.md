@@ -8,7 +8,7 @@ Before copying the package to the Pi:
 
 - [ ] Download the full `opticraft-pi1-armv6` artifact and extract the entire folder; do not copy only `bin/OptiCraft`.
 - [ ] Read `RUNTIME-STATUS.txt` and `README-FIRST.txt`. Do not expect the game service to launch when the status is `INCOMPLETE_MISSING_ASSETS`.
-- [ ] Confirm `assets/terrain.png` exists and is non-empty. Game assets are not redistributed by CI; supply them from an authorized OptiCraft installation.
+- [ ] Confirm `bin/assets/terrain.png` exists and is non-empty. Game assets are not redistributed by CI; supply them from an authorized OptiCraft installation.
 - [ ] Verify package files with `sha256sum -c SHA256SUMS` from the extracted package directory.
 
 - [ ] Confirm the Pi boots reliably and the game starts on its attached display.
