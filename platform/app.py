@@ -16,6 +16,7 @@ from collections import OrderedDict
 from fastapi import FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from store import PlatformError, PlatformStore
@@ -471,4 +472,9 @@ async def revoke_controller_session(session_id: str, request: Request):
             await active[1].close(code=4003)
         except Exception:
             pass
+
+
+# Serve the dashboard and controller from the same HTTPS origin as the API.
+# The reverse proxy terminates TLS; no cross-origin API configuration is needed.
+app.mount("/", StaticFiles(directory=os.environ.get("OPTICRAFT_WEB_ROOT", "/app/website"), html=True), name="website")
     return {"ok": True}
