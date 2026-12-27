@@ -12,16 +12,20 @@ opens that Pi's local controller at port 8080. The Pi login and personal
 controller remain served by the Pi itself. The game remains on the Pi's own
 display; the website does not stream video.
 
-This is deliberately a local-network connection page, not a pretend cloud
-account system. Automatic cross-network discovery, central user accounts,
-device registration, secure remote sessions, and hosted per-device pages
-still require a real backend and HTTPS service. Do not expose the Pi's port
-8080 to the internet; the current local controller uses HTTP and is intended
-only for a trusted private network.
+The Device Hub and separate personal controller page are also included as
+static frontend files. The repository now contains the cloud account/device API,
+one-time Pi enrollment, outbound WSS agent, and per-device input routing. These
+components are **not hosted or deployed yet**. The Device Hub needs to be served
+from the same HTTPS origin as the API; a standalone GitHub Pages copy cannot
+reach the private API by itself.
+
+Until a cloud host/domain is configured, use the Connect form above for a Pi
+on a trusted private LAN. The local controller uses HTTP and is not suitable
+for untrusted public Wi-Fi. Do not expose the Pi's port 8080 to the internet.
 
 The website contains no Minecraft game assets.
 
-The publishing workflow is configured to enable GitHub Pages automatically when repository permissions allow it.
+The publishing workflow uses GitHub Actions, but the repository owner must first enable Pages with the source set to GitHub Actions.
 
 ## Enable public publishing
 
