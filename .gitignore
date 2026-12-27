@@ -404,3 +404,8 @@ assets/
 /input/*
 !/input/README.txt
 /out/
+
+# Local cloud deployment configuration (never commit credentials).
+/platform/.env
+/platform/.env.*
+!/platform/.env.example
