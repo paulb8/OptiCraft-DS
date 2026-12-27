@@ -267,6 +267,13 @@ class H(BaseHTTPRequestHandler):
         self.end_headers(); self.wfile.write(b)
     def authenticated(self):
         return session_token(self.headers) is not None
+    def origin_allowed(self):
+        # Browser state-changing requests must originate from this exact local
+        # controller origin. Missing Origin remains supported for CLI clients.
+        origin=self.headers.get("Origin")
+        if not origin: return True
+        parsed=urlparse(origin)
+        return parsed.scheme=="http" and parsed.netloc==self.headers.get("Host","") and not parsed.username and not parsed.password
     def redirect(self,path):
         return self.reply(303,b"","text/plain; charset=utf-8",{"Location":path})
     def do_GET(self):
@@ -295,6 +302,8 @@ class H(BaseHTTPRequestHandler):
         return self.reply(404,{"error":"not found"})
     def do_POST(self):
         p=urlparse(self.path).path
+        if not self.origin_allowed():
+            return self.reply(403,{"ok":False,"error":"cross-origin request blocked"})
         if p=="/api/login":
             try:
                 data=request_json(self)
