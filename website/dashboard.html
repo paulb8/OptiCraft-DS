@@ -16,7 +16,7 @@
 <section id="auth" class="panel">
 <h1>Your OptiCraft devices</h1>
 <p class="muted">Sign in to register and control your Raspberry Pis. The game stays on the display connected to each Pi; this page sends controller input only.</p>
-<div class="notice">Preview only: the cloud API and secure Pi gateway are in the repository but are not hosted yet, so sign-in and pairing will not work until the platform is deployed on this site's HTTPS origin.</div>
+<div class="notice" id="platformNotice">Checking the OptiCraft cloud service…</div>
 <div class="tabs"><button class="btn" id="loginTab" aria-pressed="true" type="button">Sign in</button><button class="btn" id="registerTab" aria-pressed="false" type="button">Create account</button></div>
 <form id="authForm" class="stack">
 <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" maxlength="254" required></div>
@@ -70,6 +70,7 @@ const auth=$("auth"),dashboard=$("dashboard"),authForm=$("authForm");
 let authMode="login",socket=null,controllerToken=null,controllerSession=null,sequence=0,heartbeat=null,pressed=new Map();
 let controllerWindow=null,pendingControllerAuth=null,controllerWindowReady=false;
 function message(id,text){$(id).textContent=text||""}
+async function checkPlatform(){const notice=$("platformNotice");try{const response=await fetch("/healthz",{cache:"no-store"});if(!response.ok)throw new Error("unavailable");const data=await response.json();if(data.ok===true){notice.classList.add("hidden");return}}catch(_){}notice.textContent="Cloud pairing is unavailable at this address. This page needs to be served from the deployed OptiCraft platform over HTTPS; a static preview cannot sign in or pair devices.";}
 async function api(path,options={}){
  const response=await fetch(path,{...options,credentials:"same-origin",headers:{...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})}});
  let data={};try{data=await response.json()}catch(_){}
@@ -164,6 +165,7 @@ window.addEventListener("keydown",event=>{if(!$("controllerPanel").classList.con
 window.addEventListener("keyup",event=>{const key=keyMap[event.key]||(/^[1-9]$/.test(event.key)?event.key:null);const id="kbd:"+key;if(key&&pressed.has(id)){pressed.delete(id);send({action:"up",key})}});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&socket){releaseAll()}});
 window.addEventListener("pagehide",()=>{if(socket){releaseAll();socket.close()}});
+checkPlatform();
 checkSession();
 })();
 </script>
