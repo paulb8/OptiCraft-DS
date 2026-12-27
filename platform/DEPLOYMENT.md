@@ -18,24 +18,19 @@ multiple hosts would split device connections and are not supported yet.
 
 ## Install the application
 
-From a checked-out copy of this repository, install Python virtual-environment support and copy `platform/` to
-`/opt/opticraft-platform/` and `website/` to `/var/www/opticraft/`:
+From a checked-out copy of this repository, install Python virtual-environment
+support, create the service account and directories, then copy the application
+and static website:
 
 ```sh
 sudo apt install python3-venv
-sudo cp -a platform/. /opt/opticraft-platform/
-sudo cp -a website/. /var/www/opticraft/
-``
-
-Then create the service account and set ownership:
-Create a dedicated service account and durable database directory:
-
-```sh
 sudo useradd --system --home /opt/opticraft-platform --shell /usr/sbin/nologin opticraft
-sudo install -d -o opticraft -g opticraft /opt/opticraft-platform
-sudo chown -R opticraft:opticraft /opt/opticraft-platform
+sudo install -d -o opticraft -g opticraft -m 0755 /opt/opticraft-platform
 sudo install -d -o opticraft -g opticraft -m 0700 /var/lib/opticraft-platform
 sudo install -d -o root -g root -m 0755 /var/www/opticraft
+sudo cp -a platform/. /opt/opticraft-platform/
+sudo chown -R opticraft:opticraft /opt/opticraft-platform
+sudo cp -a website/. /var/www/opticraft/
 ```
 
 Create a virtual environment and install the pinned-compatible runtime
