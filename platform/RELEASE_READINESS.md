@@ -29,7 +29,8 @@ Before enabling real users:
 2. Terminate TLS at a trusted edge and use HTTPS/WSS only. Do not expose the Pi's port 8080 to the public internet.
 3. Keep one Uvicorn worker for the current process-local WebSocket registry. Multi-worker or multi-host operation is unsupported until a shared connection broker is implemented and tested.
 4. Configure a persistent volume mounted at `/data`; verify `OPTICRAFT_PLATFORM_DATABASE=/data/platform.sqlite3`.
-5. Confirm allowed host and public origin match the actual HTTPS hostname.
+5. Set `OPTICRAFT_FORWARDED_ALLOW_IPS` to the exact trusted Railway ingress proxy IP/CIDR. Startup now refuses an unset or wildcard (`*`) trusted-proxy list on Railway; do not guess the CIDR.
+6. Confirm allowed host and public origin match the actual HTTPS hostname.
 6. Keep secrets out of source control, deployment logs, screenshots, and support messages.
 7. Test account isolation, two-device routing, credential revocation, disconnect release-all, server restart, database persistence, and backup restoration.
 8. Monitor service health and disk space. Keep a known-good image and a tested rollback path.
