@@ -170,6 +170,12 @@ class ControllerTests(unittest.TestCase):
                 page = conn.getresponse()
                 self.assertEqual(page.status, 200)
                 self.assertIn(b"OPTICRAFT", page.read())
+                self.assertEqual(page.getheader("X-Frame-Options"), "DENY")
+                csp = page.getheader("Content-Security-Policy")
+                self.assertIn("default-src 'self'", csp)
+                self.assertIn("frame-ancestors 'none'", csp)
+                self.assertIn("form-action 'self'", csp)
+                self.assertEqual(page.getheader("X-Content-Type-Options"), "nosniff")
 
                 server.discover_devices = lambda: [{
                     "deviceId": server.DEVICE_ID, "name": "Living Room Pi",
