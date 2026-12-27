@@ -137,6 +137,20 @@ class ControllerTests(unittest.TestCase):
             self.assertEqual(status.status, 200)
             self.assertTrue(json.loads(status.read())["webKeyboardEnabled"])
 
+            server.discover_devices = lambda: [{
+                "deviceId": server.DEVICE_ID, "name": server.DEVICE_NAME,
+                "ip": "127.0.0.1", "port": 8080
+            }]
+            conn.request("GET", "/api/devices")
+            devices = conn.getresponse()
+            self.assertEqual(devices.status, 200)
+            self.assertEqual(json.loads(devices.read())["devices"][0]["deviceId"], server.DEVICE_ID)
+
+            conn.request("GET", "/device/" + server.DEVICE_ID)
+            personal_page = conn.getresponse()
+            self.assertEqual(personal_page.status, 200)
+            self.assertIn(b"OPTICRAFT", personal_page.read())
+
             conn.request("POST", "/api/input",
                          body=json.dumps({"action": "down", "key": "w"}),
                          headers={"Content-Type": "application/json"})
