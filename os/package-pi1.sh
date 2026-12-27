@@ -6,6 +6,27 @@ OUT="${1:-$ROOT/dist/opticraft-pi1-armv6}"
 GAME_BIN="${OPTICRAFT_GAME_BINARY:-$ROOT/bin/pi1/OptiCraft}"
 ASSET_ROOT="${OPTICRAFT_ASSET_ROOT:-$ROOT/data}"
 
+# Runtime assets referenced by the current Pi game's boot, menu, HUD,
+# inventory, weather, world-rendering and entity paths. Keep this list in
+# sync with source resource paths. Missing optional-looking textures still
+# produce checkerboard/missing-texture output in normal gameplay.
+REQUIRED_RUNTIME_ASSETS=(
+  "terrain.png"
+  "font/default.png" "font/alternate.png"
+  "gui/gui.png" "gui/icons.png" "gui/items.png" "gui/background.png"
+  "gui/inventory.png" "gui/crafting.png" "gui/furnace.png"
+  "gui/container.png" "gui/trap.png" "gui/alchemy.png" "gui/enchant.png"
+  "gui/allitems.png"
+  "title/mojang.png" "title/mclogo.png" "title/splashes.txt"
+  "title/bg/panorama0.png" "title/bg/panorama1.png" "title/bg/panorama2.png"
+  "title/bg/panorama3.png" "title/bg/panorama4.png" "title/bg/panorama5.png"
+  "terrain/sun.png" "terrain/moon_phases.png"
+  "environment/clouds.png" "environment/rain.png" "environment/snow.png"
+  "misc/tunnel.png" "misc/pumpkinblur.png" "misc/vignette.png"
+  "item/xporb.png" "item/chest.png" "item/largechest.png" "item/arrows.png"
+  "mob/char.png" "armor/power.png" "achievement/bg.png"
+)
+
 if [[ ! -x "$GAME_BIN" ]]; then
   echo "Missing executable Pi 1 game binary: $GAME_BIN" >&2
   exit 2
@@ -22,12 +43,21 @@ for name in assets resources; do
   fi
 done
 
-if [[ -s "$OUT/bin/assets/terrain.png" ]]; then
+missing_assets=()
+for relative_path in "${REQUIRED_RUNTIME_ASSETS[@]}"; do
+  if [[ ! -s "$OUT/bin/assets/$relative_path" ]]; then
+    missing_assets+=("$relative_path")
+  fi
+done
+
+if [[ "${#missing_assets[@]}" -eq 0 ]]; then
   runtime_status="READY_FOR_HARDWARE_TEST"
-  status_detail="Required terrain.png is present. Hardware launch and rendering are still unverified."
+  status_detail="All currently enumerated runtime assets are present. Physical hardware behavior is still unverified."
+  : > "$OUT/MISSING-ASSETS.txt"
 else
   runtime_status="INCOMPLETE_MISSING_ASSETS"
-  status_detail="Required file assets/terrain.png is missing. The executable can be inspected, but the game service will not start. Supply the game assets from an authorized OptiCraft installation."
+  status_detail="Missing ${#missing_assets[@]} referenced runtime assets. See MISSING-ASSETS.txt; do not treat this package as complete."
+  printf '%s\n' "${missing_assets[@]}" > "$OUT/MISSING-ASSETS.txt"
 fi
 
 cat > "$OUT/README-FIRST.txt" <<EOF
@@ -40,14 +70,13 @@ Contents:
 - bin/OptiCraft: ARMv6 hard-float game executable
 - bin/assets/: game assets supplied at build time
 - bin/resources/: optional game resources supplied at build time
-- SHA256SUMS: integrity hashes
+- MISSING-ASSETS.txt: referenced runtime files absent from this package
+- SHA256SUMS: integrity hashes for all files in bin/
 
-Copy the complete bin/ directory to /opt/opticraft/bin/.
-The game service expects /opt/opticraft/bin/assets/terrain.png.
+Copy the complete bin/ directory to /opt/opticraft/bin/ only after reviewing
+the status and missing-asset report. The package status does not prove that
+the game launches or renders correctly on physical Raspberry Pi hardware.
 Do not expose the local controller port 8080 to the public internet.
-
-A READY_FOR_HARDWARE_TEST status only means the required terrain asset was
-found; it does not mean a physical Raspberry Pi has been tested.
 EOF
 
 (
@@ -56,3 +85,7 @@ EOF
 )
 printf '%s\n' "$runtime_status" > "$OUT/RUNTIME-STATUS.txt"
 echo "Created package: $OUT ($runtime_status)"
+if [[ "${#missing_assets[@]}" -gt 0 ]]; then
+  printf 'Missing referenced runtime assets (%s):\n' "${#missing_assets[@]}"
+  printf ' - %s\n' "${missing_assets[@]}"
+fi
