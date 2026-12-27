@@ -1,6 +1,8 @@
 import importlib.util
 import http.client
 import json
+import os
+import tempfile
 import threading
 import sys
 import types
@@ -50,14 +52,27 @@ class ControllerTests(unittest.TestCase):
         fake.list_devices = lambda: []
         fake.ecodes = codes
         sys.modules["evdev"] = fake
+        # The controller persists its identity under /var/lib on a Pi;
+        # tests must use an isolated writable directory instead.
+        cls.device_id_tmp = tempfile.TemporaryDirectory()
+        previous_device_id_file = os.environ.get("OPTICRAFT_DEVICE_ID_FILE")
+        os.environ["OPTICRAFT_DEVICE_ID_FILE"] = str(Path(cls.device_id_tmp.name) / "device-id")
         path = Path(__file__).resolve().parents[1] / "os/control/control_server.py"
         spec = importlib.util.spec_from_file_location("opticraft_control_server", path)
         cls.server = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.server)
+        if previous_device_id_file is None:
+            os.environ.pop("OPTICRAFT_DEVICE_ID_FILE", None)
+        else:
+            os.environ["OPTICRAFT_DEVICE_ID_FILE"] = previous_device_id_file
         # Module-level functions are plain functions, not bound methods.
         cls.original_physical_devices = cls.server.physical_devices
         cls.original_input_device = cls.server.InputDevice
         cls.original_list_devices = cls.server.list_devices
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.device_id_tmp.cleanup()
 
     def setUp(self):
         self.server.physical_devices = type(self).original_physical_devices
