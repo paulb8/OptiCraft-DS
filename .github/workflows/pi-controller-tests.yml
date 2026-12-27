@@ -5,6 +5,10 @@ on:
     branches: [pi-gles2-graphics]
     paths:
       - "os/control/**"
+      - "platform/**"
+      - "tests/test_platform_*.py"
+      - "platform/**"
+      - "tests/test_platform_*.py"
       - "website/**"
       - "os/systemd/**"
       - "os/pi-gen/**"
@@ -40,6 +44,7 @@ jobs:
         run: |
           python3 -m py_compile os/control/control_server.py os/create-imager-manifest.py
           python3 -m unittest discover -s tests -p 'test_pi_*.py' -v
+          python3 -m unittest discover -s tests -p 'test_platform_*.py' -v
       - name: Validate browser controller JavaScript and HTML
         run: |
           python3 - <<'PY'
