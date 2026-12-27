@@ -219,7 +219,7 @@ class ControllerTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         login = (root / "os/control/login.html").read_text()
         self.assertIn("next==='/settings'", login)
-        self.assertIn("/^\\\\/device\\\\/[0-9a-f-]{36}$/i", login)
+        self.assertIn(r"/^\\/device\\/[0-9a-f-]{36}$/i", login)
         self.assertNotIn("next.startsWith('/')", login)
 
     def test_pi_image_enforces_vc4_kms_boot_overlay(self):
