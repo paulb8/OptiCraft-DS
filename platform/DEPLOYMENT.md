@@ -8,7 +8,7 @@ Linux server with a public DNS name can host the first version.
 
 - A Linux server with a public IPv4/IPv6 address and ports 80/443 available.
 - A DNS A/AAAA record for a domain you control.
-- Python 3.11+ and Caddy.
+- Python 3.11+, the `python3-venv` package, and Caddy.
 - The domain must be yours to administer. Do not use a made-up hostname or
   publish credentials in this repository.
 
@@ -18,8 +18,16 @@ multiple hosts would split device connections and are not supported yet.
 
 ## Install the application
 
-From a checked-out copy of this repository, copy `platform/` to
-`/opt/opticraft-platform/` and `website/` to `/var/www/opticraft/`.
+From a checked-out copy of this repository, install Python virtual-environment support and copy `platform/` to
+`/opt/opticraft-platform/` and `website/` to `/var/www/opticraft/`:
+
+```sh
+sudo apt install python3-venv
+sudo cp -a platform/. /opt/opticraft-platform/
+sudo cp -a website/. /var/www/opticraft/
+``
+
+Then create the service account and set ownership:
 Create a dedicated service account and durable database directory:
 
 ```sh
