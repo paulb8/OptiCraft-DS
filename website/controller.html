@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0e13">
+<title>OptiCraft Personal Controller</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0e13;--panel:#141c26;--line:#304052;--text:#f3f6fa;--muted:#9eacbb;--mint:#9de6c4;--red:#ff9d9d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#1b2b35 0,transparent 36%),var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{width:min(100% - 32px,760px);margin:auto}header{border-bottom:1px solid #ffffff18;padding:17px 0}.nav{display:flex;justify-content:space-between;align-items:center}.brand{font-weight:850;letter-spacing:.13em;font-size:13px}.brand span{color:var(--mint)}a{color:var(--mint)}.panel{background:linear-gradient(145deg,#151f2a,#101720);border:1px solid var(--line);border-radius:17px;padding:19px;margin:18px 0}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:25px;line-height:1.15;margin:0 0 5px}.muted{color:var(--muted)}.status{color:var(--mint);font-size:13px}.btn{border:1px solid var(--line);background:#1b2733;color:var(--text);border-radius:10px;padding:10px 14px;font:700 14px system-ui;cursor:pointer}.danger{border-color:#714949;color:#ffc1c1}.controller{display:grid;grid-template-columns:1fr 1fr;gap:13px}.pad{border:1px solid var(--line);background:#0c131b;border-radius:14px;padding:13px;touch-action:none;user-select:none}.pad h2{font-size:12px;color:var(--muted);letter-spacing:.12em;margin:0 0 10px}.dpad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-width:245px;margin:auto}.key{min-height:55px;border:1px solid #42566a;background:#1a2936;color:#edf5fb;border-radius:12px;font-weight:800;font-size:17px;touch-action:none;user-select:none}.key:active,.key.down{background:#315647;border-color:#85d8b1}.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.look{min-height:155px;display:grid;place-items:center;color:#8496a8;font-size:13px;text-align:center}.notice{border-left:3px solid var(--mint);padding:10px 13px;background:#14251e;color:#cbe9d9;font-size:13px;border-radius:0 8px 8px 0}.footer{color:#7f8d9d;font-size:12px;padding:10px 0 30px}@media(max-width:560px){.controller{grid-template-columns:1fr}.pad{padding:12px}.key{min-height:58px}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav"><a class="brand" href="dashboard.html" style="text-decoration:none;color:inherit">OPTICRAFT <span>· PERSONAL CONTROLLER</span></a><a href="dashboard.html">Device Hub</a></div></header>
+<main class="wrap">
+<section class="panel">
+<div class="row"><div><h1 id="deviceName">OptiCraft Controller</h1><div id="status" class="status" role="status" aria-live="polite">Waiting for a secure session…</div></div><button class="btn danger" id="disconnect" type="button">Disconnect</button></div>
+<p class="muted" style="font-size:13px;margin:12px 0 0">The game runs on this Pi's own monitor or TV. Your phone sends controls only—no gameplay video or audio is streamed.</p>
+</section>
+<section id="controls" class="panel hidden">
+<div class="controller">
+<div class="pad"><h2>MOVE</h2><div class="dpad">
+<span></span><button class="key" data-key="w" aria-label="Move forward">▲</button><span></span>
+<button class="key" data-key="a" aria-label="Move left">◀</button><button class="key" data-key="s" aria-label="Move backward">▼</button><button class="key" data-key="d" aria-label="Move right">▶</button>
+</div><div class="actions" style="margin-top:11px"><button class="key" data-key="shift">Sprint</button><button class="key" data-key="ctrl">Sneak</button></div></div>
+<div class="pad"><h2>ACTIONS</h2><div class="actions">
+<button class="key" data-key="space">Jump</button><button class="key" data-key="e">Inventory</button>
+<button class="key" data-button="left">Break / Attack</button><button class="key" data-button="right">Place / Use</button>
+<button class="key" data-key="q">Drop</button><button class="key" data-key="escape">Pause</button>
+</div></div>
+<div class="pad" style="grid-column:1/-1"><h2>LOOK AROUND · DRAG</h2><div id="lookPad" class="look">Drag here to look around</div></div>
+</div>
+</section>
+<div id="waiting" class="panel">
+<h2>Waiting for the dashboard</h2>
+<p class="muted">Open this personal controller by choosing a Pi from your OptiCraft Device Hub. The secure session token is sent directly from that page and is never placed in this page's URL.</p>
+</div>
+<div class="notice">Keep this controller tab open while playing. If it disconnects, held inputs are released automatically by the Pi's local watchdog.</div>
+</main>
+<footer class="wrap footer">OptiCraft community project · Personal controller page · No gameplay streaming.</footer>
+<script>
+(function(){
+"use strict";
+const params=new URLSearchParams(location.search),deviceId=params.get("deviceId"),name=params.get("name")||"OptiCraft Pi";
+const $=id=>document.getElementById(id);$("deviceName").textContent=name;
+let socket=null,sessionId=null,controllerToken=null,sequence=0,heartbeat=null,pressed=new Map(),ready=false;
+function status(value){$("status").textContent=value}
+function send(input){if(!socket||socket.readyState!==WebSocket.OPEN)return;sequence++;socket.send(JSON.stringify({type:"input",sequence,input}))}
+function startHeartbeat(){stopHeartbeat();heartbeat=setInterval(()=>send({action:"heartbeat"}),250)}
+function stopHeartbeat(){if(heartbeat!==null){clearInterval(heartbeat);heartbeat=null}}
+function releaseAll(){for(const [id,entry] of pressed){send(entry.release);entry.button&&entry.button.classList.remove("down")}pressed.clear();send({action:"releaseAll"})}
+function disconnect(){
+ stopHeartbeat();if(socket){try{releaseAll();socket.close()}catch(_){}socket=null}
+ if(window.opener)window.opener.postMessage({type:"opticraft-controller-ended",sessionId},location.origin);
+ $("controls").classList.add("hidden");status("Disconnected · Inputs released");
+}
+function connect(data){
+ if(ready||!deviceId||data.deviceId!==deviceId||typeof data.sessionId!=="string"||typeof data.controllerToken!=="string")return;
+ if(!/^[0-9a-f-]{36}$/i.test(data.sessionId)||data.controllerToken.length<32)return;
+ ready=true;sessionId=data.sessionId;controllerToken=data.controllerToken;
+ if(location.protocol!=="https:"){status("HTTPS is required for the cloud controller.");return}
+ socket=new WebSocket("wss://"+location.host+"/v1/controller/"+encodeURIComponent(sessionId));
+ status("Connecting securely…");
+ socket.addEventListener("open",()=>{socket.send(JSON.stringify({type:"authenticate",controllerToken}));controllerToken=null});
+ socket.addEventListener("message",event=>{
+  let message;try{message=JSON.parse(event.data)}catch(_){return}
+  if(message.type==="connected"){status("Connected · "+name);$("waiting").classList.add("hidden");$("controls").classList.remove("hidden");startHeartbeat()}
+  else if(message.type==="deviceOffline")status("This Pi is offline.");
+  else if(message.type==="deviceDisconnected"){status("Pi disconnected.");releaseAll();stopHeartbeat()}
+ });
+ socket.addEventListener("close",()=>{stopHeartbeat();releaseAll();status("Connection closed · Inputs released")});
+ socket.addEventListener("error",()=>status("Connection error. Check the cloud service and Pi agent."));
+}
+window.addEventListener("message",event=>{
+ if(event.origin!==location.origin||event.source!==window.opener||!event.data)return;
+ if(event.data.type==="opticraft-controller-auth")connect(event.data);
+});
+if(window.opener){window.opener.postMessage({type:"opticraft-controller-ready"},location.origin)}
+else{status("Open this page from your OptiCraft Device Hub.")}
+$("disconnect").addEventListener("click",disconnect);
+document.querySelectorAll("[data-key],[data-button]").forEach(button=>{
+ const isKey=button.hasAttribute("data-key"),name=button.getAttribute(isKey?"data-key":"data-button");
+ const down={action:isKey?"down":"buttonDown",[isKey?"key":"button"]:name};
+ const up={action:isKey?"up":"buttonUp",[isKey?"key":"button"]:name};
+ const id="touch:"+name+":"+isKey;
+ button.addEventListener("pointerdown",event=>{event.preventDefault();button.setPointerCapture(event.pointerId);button.classList.add("down");if(!pressed.has(id)){pressed.set(id,{release:up,button});send(down)}});
+ function finish(){if(pressed.has(id)){pressed.delete(id);button.classList.remove("down");send(up)}}
+ button.addEventListener("pointerup",finish);button.addEventListener("pointercancel",finish);button.addEventListener("lostpointercapture",finish);
+});
+const look=$("lookPad");let point=null;
+look.addEventListener("pointerdown",event=>{event.preventDefault();look.setPointerCapture(event.pointerId);point={x:event.clientX,y:event.clientY}});
+look.addEventListener("pointermove",event=>{if(!point)return;const dx=Math.round((event.clientX-point.x)*1.8),dy=Math.round((event.clientY-point.y)*1.8);point={x:event.clientX,y:event.clientY};if(dx||dy)send({action:"look",dx:Math.max(-120,Math.min(120,dx)),dy:Math.max(-120,Math.min(120,dy))})});
+function endLook(){point=null}look.addEventListener("pointerup",endLook);look.addEventListener("pointercancel",endLook);look.addEventListener("lostpointercapture",endLook);
+const keyMap={w:"w",a:"a",s:"s",d:"d"," ":"space",Shift:"shift",Control:"ctrl",e:"e",Escape:"escape",q:"q"};
+window.addEventListener("keydown",event=>{if(!$("controls").classList.contains("hidden")&&!event.repeat){const key=keyMap[event.key]||(/^[1-9]$/.test(event.key)?event.key:null);if(key){event.preventDefault();const id="key:"+key;if(!pressed.has(id)){pressed.set(id,{release:{action:"up",key}});send({action:"down",key})}}}});
+window.addEventListener("keyup",event=>{const key=keyMap[event.key]||(/^[1-9]$/.test(event.key)?event.key:null);const id="key:"+key;if(key&&pressed.has(id)){pressed.delete(id);send({action:"up",key})}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&socket)releaseAll()});
+window.addEventListener("pagehide",()=>{if(socket){releaseAll();socket.close()}if(window.opener)window.opener.postMessage({type:"opticraft-controller-ended",sessionId},location.origin)});
+})();
+</script>
+</body>
+</html>
