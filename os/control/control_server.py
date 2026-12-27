@@ -136,6 +136,29 @@ def verify_password(password):
     except (ValueError,TypeError): return False
     return hmac.compare_digest(candidate,settings["passwordHash"])
 
+def record_login_attempt(address, now=None):
+    """Rate-limit by source IP while bounding memory under address churn."""
+    current=time.time() if now is None else now
+    with auth_lock:
+        for key, stamps in tuple(login_attempts.items()):
+            fresh=[stamp for stamp in stamps if current-stamp<60]
+            if fresh:
+                login_attempts[key]=fresh
+            else:
+                login_attempts.pop(key,None)
+        recent=login_attempts.get(address,[])
+        if len(recent)>=6:
+            return False
+        if address not in login_attempts and len(login_attempts)>=1024:
+            # Ordered dictionaries make this a deterministic oldest-entry eviction.
+            login_attempts.pop(next(iter(login_attempts)))
+        login_attempts[address]=recent+[current]
+        return True
+
+def clear_login_attempts(address):
+    with auth_lock:
+        login_attempts.pop(address,None)
+
 def session_token(headers):
     from http.cookies import SimpleCookie
     cookie=SimpleCookie()
@@ -394,14 +417,13 @@ class H(BaseHTTPRequestHandler):
                 data=request_json(self)
                 address=self.client_address[0]
                 now=time.time()
-                recent=[stamp for stamp in login_attempts.get(address,[]) if now-stamp<60]
-                if len(recent)>=6: return self.reply(429,{"ok":False,"error":"too many attempts; wait one minute"})
-                login_attempts[address]=recent+[now]
+                if not record_login_attempt(address,now):
+                    return self.reply(429,{"ok":False,"error":"too many attempts; wait one minute"})
                 if not verify_password(str(data.get("password",""))):
                     return self.reply(401,{"ok":False,"error":"Incorrect password"})
                 token=secrets.token_urlsafe(32)
                 with auth_lock: sessions[token]=now+SESSION_TTL
-                login_attempts.pop(address,None)
+                clear_login_attempts(address)
                 cookie="opticraft_session="+token+"; HttpOnly; SameSite=Strict; Path=/; Max-Age="+str(SESSION_TTL)
                 return self.reply(200,{"ok":True},"application/json",{"Set-Cookie":cookie})
             except (ValueError,TypeError,json.JSONDecodeError) as ex:
