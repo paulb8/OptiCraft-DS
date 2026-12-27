@@ -31,14 +31,27 @@ phone input like physical keyboard/mouse input. The game remains on the Pi's
 HDMI display; the phone is only a controller and no video is streamed. The
 service needs `python3-evdev` and root access to `/dev/uinput`.
 
-**This is local-LAN discovery and password pairing, not the finished public
-OptiCraft website or remote device service.** It requires Wi-Fi devices to be
-allowed to communicate with each other; hotel guest networks with client
-isolation may block discovery. The local controller currently uses HTTP, not
-TLS, so use it only on a trusted private network; do not use the password over
-untrusted/public Wi-Fi, port-forward port 8080, or expose it to the internet.
-The eventual public platform must use HTTPS and authenticated per-device
-connections.
+**The local controller and the cloud platform are separate paths.** Local
+discovery requires Wi-Fi devices to be allowed to communicate with each other;
+hotel guest networks with client isolation may block discovery. The local
+controller currently uses HTTP, not TLS, so use it only on a trusted private
+network; do not use the password over untrusted/public Wi-Fi, port-forward
+port 8080, or expose it to the internet.
+
+The repository now includes the cloud account/device API, WSS gateway, one-time
+enrollment utility, and outbound Pi agent under `platform/`. These components
+are not hosted yet. After a cloud domain is deployed, the Device Hub will issue
+a one-time code; on an enrolled Pi the command is:
+
+```sh
+sudo python3 /opt/opticraft/platform/enroll_pi.py --platform-url https://your-domain.example --name "Living Room Pi"
+```
+
+The code is entered interactively. The Pi stores its unique credential with
+mode 0600 and starts `opticraft-agent.service`, which connects outbound over
+WSS. No router port forwarding is needed, and the cloud service relays control
+input only—not gameplay video or audio. See [the cloud deployment guide](../platform/DEPLOYMENT.md).
+Do not run this enrollment command until the real cloud service is deployed.
 
 ## Keyboard and mouse controls
 
@@ -164,4 +177,4 @@ renderer source changes:
 The controller service now requires per-Pi password authentication and stores
 only salted password hashes. Its local HTTP connection does not provide TLS;
 use it only on a trusted private LAN and never expose port 8080 to the public
-internet. The public platform still needs HTTPS and remote per-device auth.
+internet. The cloud platform code exists but is not deployed; remote use still requires a configured HTTPS host and live end-to-end tests.
