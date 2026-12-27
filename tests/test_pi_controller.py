@@ -1,6 +1,7 @@
 import importlib.util
 import http.client
 import hashlib
+import shutil
 import json
 import os
 import tempfile
@@ -666,6 +667,16 @@ class ControllerTests(unittest.TestCase):
                 b"resource-fixture"
             )
             self.assertIn("Staged game binary", result.stdout)
+
+            tampered = base / "tampered"
+            shutil.copytree(artifact, tampered)
+            (tampered / "bin/assets/terrain.png").write_bytes(b"tampered-fixture")
+            rejected = subprocess.run(
+                ["bash", str(helper), str(tampered), str(base / "tampered-repo")],
+                capture_output=True, text=True
+            )
+            self.assertEqual(rejected.returncode, 4)
+            self.assertIn("checksum verification failed", rejected.stderr)
 
             incomplete = base / "incomplete"
             (incomplete / "bin").mkdir(parents=True)
