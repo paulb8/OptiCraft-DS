@@ -11,6 +11,8 @@ DISCOVERY_PORT=45821
 DEVICE_ID_FILE=Path(os.getenv("OPTICRAFT_DEVICE_ID_FILE", "/var/lib/opticraft/device-id"))
 DEVICE_PORT=int(os.getenv("OPTICRAFT_WEB_PORT","8080"))
 DISCOVERY_MAGIC="OPTICRAFT_DISCOVER_V1"
+GAME_PID_FILE=Path(os.getenv("OPTICRAFT_GAME_PID_FILE","/run/opticraft/game.pid"))
+GAME_EXECUTABLE=Path(os.getenv("OPTICRAFT_GAME_EXECUTABLE","/opt/opticraft/bin/OptiCraft"))
 
 def load_or_create_device_id(path):
     """Load a stable UUID, creating it once without silently changing identity."""
@@ -350,11 +352,25 @@ def emit_look(dx,dy):
         ui.syn()
         last_input_activity=time.monotonic()
 
+def process_is_game(pid, proc_root=Path("/proc"), executable=GAME_EXECUTABLE):
+    """Reject reused/stale PID files unless /proc identifies the actual game binary."""
+    try:
+        actual=os.readlink(str(Path(proc_root)/str(pid)/"exe"))
+    except OSError:
+        return False
+    if actual.endswith(" (deleted)"):
+        return False
+    return os.path.realpath(actual)==os.path.realpath(str(executable))
+
 def running():
     try:
-        pid=int(Path("/run/opticraft/game.pid").read_text().strip())
-        os.kill(pid,0); return True
-    except (OSError,ValueError): return False
+        pid=int(GAME_PID_FILE.read_text().strip())
+        if pid<=1:
+            return False
+        os.kill(pid,0)
+        return process_is_game(pid)
+    except (OSError,ValueError):
+        return False
 
 def apply_agent_input(session_id, sequence, command, peer_ip, credential):
     """Accept only authenticated loopback-agent input with monotonic sequencing."""
