@@ -478,4 +478,9 @@ async def revoke_controller_session(session_id: str, request: Request):
 
 # Serve the dashboard and controller from the same HTTPS origin as the API.
 # The reverse proxy terminates TLS; no cross-origin API configuration is needed.
-app.mount("/", StaticFiles(directory=os.environ.get("OPTICRAFT_WEB_ROOT", "/app/website"), html=True), name="website")
+_web_root = os.environ.get("OPTICRAFT_WEB_ROOT")
+if not _web_root:
+    _web_root = os.path.join(os.path.dirname(__file__), "website")
+    if not os.path.isdir(_web_root):
+        _web_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "website"))
+app.mount("/", StaticFiles(directory=_web_root, html=True), name="website")
