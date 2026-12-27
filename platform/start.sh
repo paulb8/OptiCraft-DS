@@ -7,10 +7,12 @@ if [ -n "${RAILWAY_PUBLIC_DOMAIN:-}" ]; then
   : "${OPTICRAFT_PUBLIC_ORIGIN:=https://${RAILWAY_PUBLIC_DOMAIN}}"
   : "${OPTICRAFT_ALLOWED_HOSTS:=${RAILWAY_PUBLIC_DOMAIN}}"
   : "${OPTICRAFT_PLATFORM_DATABASE:=/data/platform.sqlite3}"
-  if [ -z "${OPTICRAFT_FORWARDED_ALLOW_IPS:-}" ] || [ "$OPTICRAFT_FORWARDED_ALLOW_IPS" = "*" ]; then
-    echo "Set OPTICRAFT_FORWARDED_ALLOW_IPS to the exact trusted Railway proxy IP/CIDR; wildcard proxy trust is refused." >&2
-    exit 78
-  fi
+  case "${OPTICRAFT_FORWARDED_ALLOW_IPS:-}" in
+    ""|*'*'*)
+      echo "Set OPTICRAFT_FORWARDED_ALLOW_IPS to exact trusted Railway proxy IP/CIDR values; wildcard proxy trust is refused." >&2
+      exit 78
+      ;;
+  esac
 else
   : "${OPTICRAFT_FORWARDED_ALLOW_IPS:=172.30.0.0/24}"
 fi
