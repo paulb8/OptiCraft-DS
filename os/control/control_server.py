@@ -120,7 +120,7 @@ def discovery_responder():
 def discover_devices():
     nonce=str(uuid.uuid4())
     request={"magic":DISCOVERY_MAGIC,"nonce":nonce}
-    found={DEVICE_ID:{"deviceId":DEVICE_ID,"name":DEVICE_NAME,
+    found={DEVICE_ID:{"deviceId":DEVICE_ID,"name":device_name(),
                       "ip":local_ip(),"port":DEVICE_PORT}}
     sock=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
     try:
