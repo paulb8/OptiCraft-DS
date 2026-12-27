@@ -632,13 +632,13 @@ class ControllerTests(unittest.TestCase):
             base = Path(tmp)
             artifact = base / "artifact"
             (artifact / "bin").mkdir(parents=True)
-            (artifact / "assets").mkdir()
-            (artifact / "resources").mkdir()
+            (artifact / "bin/assets").mkdir()
+            (artifact / "bin/resources").mkdir()
             game = artifact / "bin/OptiCraft"
             game.write_bytes(b"fixture-game-binary")
             game.chmod(0o755)
-            (artifact / "assets/terrain.png").write_bytes(b"authorized-test-fixture")
-            (artifact / "resources/example.dat").write_bytes(b"resource-fixture")
+            (artifact / "bin/assets/terrain.png").write_bytes(b"authorized-test-fixture")
+            (artifact / "bin/resources/example.dat").write_bytes(b"resource-fixture")
             (artifact / "RUNTIME-STATUS.txt").write_text("READY_FOR_HARDWARE_TEST\n")
             destination = base / "ready-repo"
             result = subprocess.run(
