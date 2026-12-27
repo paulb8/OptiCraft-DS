@@ -185,3 +185,5 @@ jobs:
           path: bin/pi1/OptiCraft
           if-no-files-found: error
           retention-days: 14
+
+# Rebuild trigger: publish a fresh ARMv6 artifact from the current branch head.
