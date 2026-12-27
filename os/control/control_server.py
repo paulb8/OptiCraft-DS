@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """LAN browser controller; physical keyboard/mouse always take priority."""
-import json, os, time, threading, socket, uuid, hashlib, hmac, secrets, ipaddress
+import json, os, time, threading, socket, uuid, hashlib, hmac, secrets, ipaddress, tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -70,12 +70,29 @@ def load_settings():
     return defaults
 
 def save_settings(settings):
+    """Atomically persist settings without sharing a predictable temp filename."""
     SETTINGS_FILE.parent.mkdir(parents=True,exist_ok=True)
-    temp=SETTINGS_FILE.with_suffix(".tmp")
-    temp.write_text(json.dumps(settings))
-    temp.chmod(0o600)
-    os.replace(temp,SETTINGS_FILE)
-    SETTINGS_FILE.chmod(0o600)
+    fd,temp_name=tempfile.mkstemp(prefix=SETTINGS_FILE.name+".",suffix=".tmp",
+                                  dir=str(SETTINGS_FILE.parent))
+    try:
+        os.fchmod(fd,0o600)
+        with os.fdopen(fd,"w",encoding="utf-8") as temp:
+            temp.write(json.dumps(settings))
+            temp.flush()
+            os.fsync(temp.fileno())
+        os.replace(temp_name,SETTINGS_FILE)
+        SETTINGS_FILE.chmod(0o600)
+        # Persist the directory entry too, so a power loss cannot lose the rename.
+        directory_fd=os.open(str(SETTINGS_FILE.parent),os.O_RDONLY)
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+    finally:
+        try:
+            os.unlink(temp_name)
+        except FileNotFoundError:
+            pass
 
 def device_name():
     return load_settings()["name"] or DEVICE_NAME
