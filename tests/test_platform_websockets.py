@@ -278,5 +278,46 @@ class TwoPiWebSocketTests(unittest.TestCase):
             await old_agent.finish()
             await new_agent.finish()
 
+
+class InputValidationTests(unittest.TestCase):
+    def test_accepts_only_supported_control_payloads(self):
+        from app import validate_input
+        valid = (
+            {"action": "down", "key": "w"},
+            {"action": "up", "key": "space"},
+            {"action": "buttonDown", "button": "left"},
+            {"action": "buttonUp", "button": "right"},
+            {"action": "look", "dx": -120, "dy": 120},
+            {"action": "heartbeat"},
+            {"action": "releaseAll"},
+        )
+        for payload in valid:
+            with self.subTest(payload=payload):
+                self.assertTrue(validate_input(payload))
+
+    def test_rejects_unknown_keys_buttons_and_actions(self):
+        from app import validate_input
+        invalid = (
+            {"action": "down", "key": "Alt"},
+            {"action": "down", "key": "w; import os"},
+            {"action": "buttonDown", "button": "extra"},
+            {"action": "teleport"},
+            {"action": "look", "dx": 121, "dy": 0},
+            {"action": "look", "dx": 0, "dy": -121},
+            {"action": "look", "dx": True, "dy": 0},
+            {"action": "look", "dx": 0.5, "dy": 0},
+            None,
+            [],
+            "down",
+        )
+        for payload in invalid:
+            with self.subTest(payload=payload):
+                self.assertFalse(validate_input(payload))
+
+    def test_input_validation_does_not_coerce_types(self):
+        from app import validate_input
+        self.assertFalse(validate_input({"action": "down", "key": 1}))
+        self.assertFalse(validate_input({"action": "buttonUp", "button": None}))
+
 if __name__ == "__main__":
     unittest.main()
