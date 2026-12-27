@@ -40,9 +40,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Test Python controller and input watchdog
+      - name: Install platform API test dependencies
+        run: python3 -m pip install -r platform/requirements-dev.txt
+      - name: Test Python controller and cloud platform
         run: |
-          python3 -m py_compile os/control/control_server.py os/create-imager-manifest.py platform/store.py platform/app.py
+          python3 -m py_compile os/control/control_server.py os/create-imager-manifest.py platform/store.py platform/app.py platform/pi_agent.py platform/enroll_pi.py
           python3 -m unittest discover -s tests -p 'test_pi_*.py' -v
           python3 -m unittest discover -s tests -p 'test_platform_*.py' -v
       - name: Validate browser controller JavaScript and HTML
