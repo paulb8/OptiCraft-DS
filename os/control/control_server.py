@@ -18,7 +18,7 @@ def device_id():
         value=DEVICE_ID_FILE.read_text().strip()
         if value: return value
         value=str(uuid.uuid4())
-        DEVICE_ID_FILE.write_text(value+"\\n")
+        DEVICE_ID_FILE.write_text(value+"\n")
         DEVICE_ID_FILE.chmod(0o600)
         return value
     except OSError:
