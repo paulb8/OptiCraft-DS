@@ -7,8 +7,9 @@ This directory contains the first cloud platform service and Raspberry Pi agent 
 - HTTPS-edge FastAPI endpoints for account registration/login/logout, device
   listing/rename/revocation, enrollment-code creation/claim, and controller
   session creation/revocation.
-- A WSS gateway: a Pi authenticates with its unique credential, and a browser
-  authenticates with its secure account cookie plus a one-time controller token.
+- A WSS gateway: a Pi authenticates with its unique credential, and a separate
+  per-device controller page authenticates with its secure account cookie plus
+  a one-time controller token passed in memory from the dashboard.
   Input is allowlisted, bounded, sequenced, rate-limited, and routed only to the
   device selected by that controller session.
 - A Pi agent that initiates outbound WSS (no router port forwarding), sends only
