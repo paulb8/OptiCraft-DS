@@ -5,6 +5,7 @@ on:
     branches: [pi-gles2-graphics]
     paths:
       - "os/control/**"
+      - "website/**"
       - "os/systemd/**"
       - "os/pi-gen/**"
       - "os/build-image.sh"
@@ -47,7 +48,7 @@ jobs:
           from html.parser import HTMLParser
           class PageCheck(HTMLParser):
               pass
-          pages = sorted(Path("os/control").glob("*.html"))
+          pages = sorted(Path("os/control").glob("*.html")) + sorted(Path("website").glob("*.html"))
           for page_path in pages:
               page = page_path.read_text(encoding="utf-8")
               PageCheck().feed(page)
