@@ -60,6 +60,7 @@ jobs:
           node --check /tmp/opticraft-controller.js
           bash -n os/build-image.sh
           bash -n os/package-pi1.sh
+          bash -n os/stage-pi1-artifact.sh
           bash -n os/pi-gen/stage-opticraft/00-run.sh
           bash -n os/pi-gen/stage-opticraft/00-run-chroot.sh
           # Exercise both package states with isolated fixtures; never ship the fixture.
