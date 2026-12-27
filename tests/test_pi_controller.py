@@ -5,6 +5,7 @@ import os
 import tempfile
 import threading
 import sys
+import subprocess
 import types
 import unittest
 from pathlib import Path
@@ -621,6 +622,66 @@ class ControllerTests(unittest.TestCase):
         self.assertIn('platform/enroll_pi.py', stage)
         self.assertIn('ConditionPathExists=/var/lib/opticraft/device-credential', service)
         self.assertIn('OPTICRAFT_PLATFORM_WSS_URL', (root / "platform/pi_agent.py").read_text())
+
+
+    def test_pi_os_image_stages_only_complete_armv6_packages(self):
+        root = Path(__file__).resolve().parents[1]
+        helper = root / "os/stage-pi1-artifact.sh"
+        self.assertTrue(helper.is_file())
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            artifact = base / "artifact"
+            (artifact / "bin").mkdir(parents=True)
+            (artifact / "assets").mkdir()
+            (artifact / "resources").mkdir()
+            game = artifact / "bin/OptiCraft"
+            game.write_text("#!/bin/sh\\nexit 0\\n")
+            game.chmod(0o755)
+            (artifact / "assets/terrain.png").write_bytes(b"authorized-test-fixture")
+            (artifact / "resources/example.dat").write_bytes(b"resource-fixture")
+            (artifact / "RUNTIME-STATUS.txt").write_text("READY_FOR_HARDWARE_TEST\\n")
+            destination = base / "ready-repo"
+            result = subprocess.run(
+                ["bash", str(helper), str(artifact), str(destination)],
+                capture_output=True, text=True, check=True
+            )
+            self.assertTrue((destination / "bin/pi1/OptiCraft").is_file())
+            self.assertEqual(
+                (destination / "data/assets/terrain.png").read_bytes(),
+                b"authorized-test-fixture"
+            )
+            self.assertEqual(
+                (destination / "data/resources/example.dat").read_bytes(),
+                b"resource-fixture"
+            )
+            self.assertIn("Staged game binary", result.stdout)
+
+            incomplete = base / "incomplete"
+            (incomplete / "bin").mkdir(parents=True)
+            bad_game = incomplete / "bin/OptiCraft"
+            bad_game.write_text("#!/bin/sh\\nexit 0\\n")
+            bad_game.chmod(0o755)
+            (incomplete / "RUNTIME-STATUS.txt").write_text("INCOMPLETE_MISSING_ASSETS\\n")
+            controller_only = base / "controller-only"
+            result = subprocess.run(
+                ["bash", str(helper), str(incomplete), str(controller_only)],
+                capture_output=True, text=True, check=True
+            )
+            self.assertFalse((controller_only / "bin/pi1/OptiCraft").exists())
+            self.assertIn("controller-only image", result.stdout)
+
+            inconsistent = base / "inconsistent"
+            (inconsistent / "bin").mkdir(parents=True)
+            bad_ready_game = inconsistent / "bin/OptiCraft"
+            bad_ready_game.write_text("#!/bin/sh\\nexit 0\\n")
+            bad_ready_game.chmod(0o755)
+            (inconsistent / "RUNTIME-STATUS.txt").write_text("READY_FOR_HARDWARE_TEST\\n")
+            failed = subprocess.run(
+                ["bash", str(helper), str(inconsistent), str(base / "invalid-repo")],
+                capture_output=True, text=True
+            )
+            self.assertEqual(failed.returncode, 3)
+            self.assertFalse((base / "invalid-repo/bin/pi1/OptiCraft").exists())
 
 
 if __name__ == "__main__":
