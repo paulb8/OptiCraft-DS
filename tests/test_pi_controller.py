@@ -208,6 +208,19 @@ class ControllerTests(unittest.TestCase):
                     headers={**auth_headers,"Content-Type":"application/json"})
                 invalid = conn.getresponse()
                 self.assertEqual(invalid.status, 400)
+                conn.request("POST", "/api/input",
+                    body=json.dumps({"action":"down","key":"w"}),
+                    headers={**auth_headers,"Content-Type":"application/json"})
+                self.assertEqual(conn.getresponse().status, 200)
+                self.assertIn(server.KEYS["w"], server.held)
+
+                conn.request("POST", "/api/logout", headers=auth_headers)
+                logged_out = conn.getresponse()
+                self.assertEqual(logged_out.status, 200)
+                self.assertIn("Max-Age=0", logged_out.getheader("Set-Cookie"))
+                self.assertNotIn(server.KEYS["w"], server.held)
+                conn.request("GET", "/api/status", headers=auth_headers)
+                self.assertEqual(conn.getresponse().status, 401)
                 conn.close()
             finally:
                 httpd.shutdown()
