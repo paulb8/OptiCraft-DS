@@ -112,11 +112,15 @@ _allowed_buttons = {"left", "right", "middle"}
 
 
 def validate_input(payload: dict) -> bool:
+    if not isinstance(payload, dict):
+        return False
     action = payload.get("action")
     if action in ("down", "up"):
-        return payload.get("key") in _allowed_keys
+        key = payload.get("key")
+        return isinstance(key, str) and key in _allowed_keys
     if action in ("buttonDown", "buttonUp"):
-        return payload.get("button") in _allowed_buttons
+        button = payload.get("button")
+        return isinstance(button, str) and button in _allowed_buttons
     if action == "look":
         dx, dy = payload.get("dx"), payload.get("dy")
         return (isinstance(dx, int) and not isinstance(dx, bool)
@@ -165,10 +169,11 @@ async def agent_socket(websocket: WebSocket):
                 await websocket.close(code=1009)
                 break
             message = json.loads(raw)
-            if not isinstance(message, dict) or message.get("type") != "heartbeat":
+            if (not isinstance(message, dict) or message.get("type") != "heartbeat"
+                    or not isinstance(message.get("gameRunning", False), bool)):
                 await websocket.close(code=1008)
                 break
-            if not store.heartbeat(device_id, credential, bool(message.get("gameRunning", False))):
+            if not store.heartbeat(device_id, credential, message.get("gameRunning", False)):
                 await websocket.close(code=4003)
                 break
     except (WebSocketDisconnect, ValueError, TypeError, json.JSONDecodeError, TimeoutError):
