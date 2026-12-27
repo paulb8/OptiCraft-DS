@@ -26,6 +26,7 @@ cp -a "$ROOT/pi-gen/stage-opticraft" "$WORK/pi-gen/stage-opticraft"
 mkdir -p "$WORK/pi-gen/stage-opticraft/files"
 cp "$ROOT/control/control_server.py" "$WORK/pi-gen/stage-opticraft/files/control_server.py"
 cp "$ROOT/control/index.html" "$WORK/pi-gen/stage-opticraft/files/index.html"
+cp "$ROOT/control/connect.html" "$WORK/pi-gen/stage-opticraft/files/connect.html"
 cp "$ROOT/systemd/opticraft-web.service" "$WORK/pi-gen/stage-opticraft/files/opticraft-web.service"
 cp "$ROOT/systemd/opticraft-game.service" "$WORK/pi-gen/stage-opticraft/files/opticraft-game.service"
 
