@@ -5,9 +5,9 @@ from __future__ import annotations
 import argparse
 import os
 import sqlite3
-import stat
 import tempfile
 from pathlib import Path
+from contextlib import closing
 from urllib.parse import quote
 
 
@@ -52,8 +52,8 @@ def clone_database(source: str | Path, destination: str | Path) -> Path:
     os.close(fd)
     temporary_path = Path(temporary_name)
     try:
-        with _readonly_connection(source_path) as source_db:
-            with sqlite3.connect(str(temporary_path), timeout=10) as destination_db:
+        with closing(_readonly_connection(source_path)) as source_db:
+            with closing(sqlite3.connect(str(temporary_path), timeout=10)) as destination_db:
                 source_db.backup(destination_db)
                 check = destination_db.execute("PRAGMA integrity_check").fetchone()
                 if check is None or check[0] != "ok":
@@ -63,8 +63,11 @@ def clone_database(source: str | Path, destination: str | Path) -> Path:
                 ).fetchall()
                 if foreign_key_errors:
                     raise RuntimeError("new database failed SQLite foreign_key_check")
+                destination_db.commit()
         os.chmod(temporary_path, 0o600)
-        os.replace(temporary_path, destination_path)
+        # link() creates the final name without overwriting a destination that appeared after the initial check.
+        os.link(temporary_path, destination_path, follow_symlinks=False)
+        temporary_path.unlink()
         directory_fd = os.open(str(destination_path.parent), os.O_RDONLY)
         try:
             os.fsync(directory_fd)
