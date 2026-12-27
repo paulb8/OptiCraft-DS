@@ -345,6 +345,16 @@ class PlatformStore:
             raise PlatformError("controller session is invalid or expired")
         return row["device_id"]
 
+    def current_controller_session_id(self, account_id: str, device_id: str) -> str | None:
+        with self._connection() as db:
+            row = db.execute(
+                """SELECT id FROM controller_sessions
+                   WHERE account_id=? AND device_id=? AND expires_at>?
+                   ORDER BY created_at DESC LIMIT 1""",
+                (account_id, device_id, self.clock()),
+            ).fetchone()
+        return row["id"] if row else None
+
     def revoke_controller_session(self, account_id: str, session_id: str):
         with self._transaction() as db:
             db.execute(
