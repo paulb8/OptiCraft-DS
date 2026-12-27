@@ -11,6 +11,8 @@ on:
       - "tests/GLES2*.cpp"
       - "tests/PiTerrainStagingTests.cpp"
       - "tests/armv6_qemu_smoke.cpp"
+      - "tests/test_pi_controller.py"
+      - "tests/test_pi_os_manifest.py"
       - "os/**"
       - "platform/PI_FIELD_TEST.md"
       - ".github/workflows/pi1-build.yml"
