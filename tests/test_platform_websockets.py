@@ -12,7 +12,8 @@ os.environ["OPTICRAFT_PLATFORM_DATABASE"] = str(Path(TEMP_DB.name) / "websocket.
 os.environ["OPTICRAFT_PUBLIC_ORIGIN"] = "https://opticraft-ws.test"
 os.environ["OPTICRAFT_ALLOWED_HOSTS"] = "opticraft-ws.test"
 
-from fastapi.testclient import TestClient, WebSocketDisconnect
+from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 from app import app, _rate_buckets, _rate_lock
 
 
