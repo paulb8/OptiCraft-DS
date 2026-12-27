@@ -81,6 +81,22 @@ class ControllerTests(unittest.TestCase):
         self.server.release()
         self.server.ui.events.clear()
 
+    def test_origin_guard_accepts_only_exact_local_origin(self):
+        from types import SimpleNamespace
+        check = lambda origin, host="opticraft.local:8080": self.server.H.origin_allowed(
+            SimpleNamespace(headers={"Origin":origin,"Host":host}))
+        self.assertTrue(check("http://opticraft.local:8080"))
+        self.assertTrue(check("http://OPTICRAFT.LOCAL:8080", "opticraft.local:8080"))
+        self.assertFalse(check("https://opticraft.local:8080"))
+        self.assertFalse(check("http://evil.example"))
+        self.assertFalse(check("http://opticraft.local:8080/extra"))
+        self.assertFalse(check("http://opticraft.local:8080?next=evil"))
+        self.assertFalse(check("http://user@opticraft.local:8080"))
+        self.assertFalse(check("http://opticraft.local:99999"))
+        self.assertFalse(check("null"))
+        self.assertTrue(self.server.H.origin_allowed(
+            SimpleNamespace(headers={"Host":"opticraft.local:8080"})))
+
     def test_key_state_and_release_all_are_consistent(self):
         code = self.server.KEYS["w"]
         self.server.emit_key(code, 1)
