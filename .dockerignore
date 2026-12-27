@@ -2,3 +2,4 @@
 *
 !platform/
 !platform/**
+!Dockerfile
