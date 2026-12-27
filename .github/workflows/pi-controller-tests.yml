@@ -6,6 +6,7 @@ on:
     paths:
       - "os/control/**"
       - "platform/**"
+      - ".dockerignore"
       - "tests/test_platform_*.py"
       - "website/**"
       - "os/systemd/**"
@@ -70,3 +71,8 @@ jobs:
           bash -n os/build-image.sh
           bash -n os/pi-gen/stage-opticraft/00-run.sh
           bash -n os/pi-gen/stage-opticraft/00-run-chroot.sh
+      - name: Validate container deployment
+        run: |
+          cp platform/.env.example platform/.env
+          docker compose -f platform/compose.yaml --env-file platform/.env config --quiet
+          docker build -f platform/Dockerfile -t opticraft-platform:ci .
