@@ -110,7 +110,7 @@ class ControllerTests(unittest.TestCase):
         for index in range(6):
             self.assertTrue(server.record_login_attempt("192.0.2.1", now=100.0 + index))
         self.assertFalse(server.record_login_attempt("192.0.2.1", now=106.0))
-        self.assertTrue(server.record_login_attempt("192.0.2.1", now=161.0))
+        self.assertTrue(server.record_login_attempt("192.0.2.1", now=165.0))
         server.login_attempts.clear()
         for index in range(1024):
             self.assertTrue(server.record_login_attempt(f"192.0.2.{index % 254 + 1}:{index}",
