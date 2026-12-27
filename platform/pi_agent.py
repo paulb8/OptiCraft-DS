@@ -35,7 +35,7 @@ def load_identity() -> tuple[str, str]:
     device_id = DEVICE_ID_FILE.read_text(encoding="ascii").strip()
     credential = CREDENTIAL_FILE.read_text(encoding="ascii").strip()
     try:
-        if str(uuid.UUID(device_id)) != device_id
+        if str(uuid.UUID(device_id)) != device_id:
             raise ValueError("non-canonical UUID")
     except (ValueError, TypeError, AttributeError) as exc:
         raise RuntimeError("OptiCraft device identity is invalid") from exc
