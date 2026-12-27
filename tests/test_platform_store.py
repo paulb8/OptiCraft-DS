@@ -51,6 +51,11 @@ class PlatformStoreTests(unittest.TestCase):
         self.assertNotEqual(stored, "a-long-test-password")
         self.assertEqual(len(stored), 64)
 
+    def test_account_registration_rejects_malformed_email(self):
+        for email in ("", "@", "person@", "person@.example", "person@example.", "has space@example.test"):
+            with self.assertRaises(PlatformError):
+                self.store.create_account(email, "another-long-password")
+
     def test_browser_sessions_expire_and_can_be_revoked(self):
         token = self.store.create_browser_session(self.alice)
         self.assertEqual(self.store.account_for_session(token), self.alice)
