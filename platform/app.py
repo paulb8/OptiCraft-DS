@@ -16,6 +16,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from store import PlatformError, PlatformStore
@@ -288,6 +289,13 @@ async def controller_socket(websocket: WebSocket, session_id: str):
                 pass
 
 
+@app.middleware("http")
+async def require_https(request: Request, call_next):
+    if request.url.path.startswith("/v1/") and request.url.scheme != "https":
+        return JSONResponse({"detail": "HTTPS is required"}, status_code=400)
+    return await call_next(request)
+
+
 @app.get("/healthz")
 def health():
     return {"ok": True}
@@ -434,8 +442,15 @@ async def create_controller_session(device_id: str, request: Request):
 
 
 @app.delete("/v1/sessions/{session_id}")
-def revoke_controller_session(session_id: str, request: Request):
+async def revoke_controller_session(session_id: str, request: Request):
     require_browser_origin(request)
     account_id = current_account(request)
     store.revoke_controller_session(account_id, session_id)
+    async with _agent_lock:
+        active = _active_controllers.pop(session_id, None)
+    if active:
+        try:
+            await active[1].close(code=4003)
+        except Exception:
+            pass
     return {"ok": True}
