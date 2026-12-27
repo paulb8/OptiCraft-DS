@@ -53,6 +53,7 @@ DEVICE_ID=device_id()
 DEVICE_NAME=os.getenv("OPTICRAFT_DEVICE_NAME") or socket.gethostname()
 
 SETTINGS_FILE=Path(os.getenv("OPTICRAFT_SETTINGS_FILE", "/var/lib/opticraft/settings.json"))
+AGENT_CREDENTIAL_FILE=Path(os.getenv("OPTICRAFT_AGENT_CREDENTIAL_FILE", "/var/lib/opticraft/device-credential"))
 SESSION_TTL=43200
 sessions={}
 login_attempts={}
@@ -62,6 +63,9 @@ auth_lock=threading.RLock()
 controller_token=None
 controller_lease_until=0.0
 CONTROLLER_LEASE_SECONDS=5.0
+agent_lock=threading.RLock()
+agent_session_id=None
+agent_last_sequence=0
 
 def claim_controller(token, now=None):
     global controller_token,controller_lease_until
@@ -344,6 +348,80 @@ def running():
         os.kill(pid,0); return True
     except (OSError,ValueError): return False
 
+def apply_agent_input(session_id, sequence, command, peer_ip, credential):
+    """Accept only authenticated loopback-agent input with monotonic sequencing."""
+    global agent_session_id,agent_last_sequence
+    try:
+        if not ipaddress.ip_address(peer_ip).is_loopback:
+            return 403, "agent endpoint is loopback-only"
+    except ValueError:
+        return 403, "agent endpoint is loopback-only"
+    try:
+        if str(uuid.UUID(session_id))!=session_id:
+            return 400, "invalid session ID"
+    except (ValueError,TypeError,AttributeError):
+        return 400, "invalid session ID"
+    try:
+        expected=AGENT_CREDENTIAL_FILE.read_text().strip()
+    except OSError:
+        return 503, "agent is not enrolled"
+    if not expected or not hmac.compare_digest(expected,credential):
+        return 401, "agent authentication failed"
+    if isinstance(sequence,bool) or not isinstance(sequence,int) or sequence<1:
+        return 400, "invalid sequence"
+    if not isinstance(command,dict):
+        return 400, "invalid command"
+    action=command.get("action")
+    token="agent:"+session_id
+    with agent_lock:
+        if agent_session_id!=session_id:
+            if agent_session_id:
+                release_controller("agent:"+agent_session_id)
+            release()
+            agent_session_id=session_id
+            agent_last_sequence=0
+        if sequence<=agent_last_sequence:
+            return 409, "stale input sequence"
+        if not claim_controller(token):
+            return 409, "another controller is active"
+        agent_last_sequence=sequence
+        if action=="heartbeat":
+            physical_keyboard,physical_mouse=physical_devices()
+            if physical_keyboard or physical_mouse:
+                release()
+            else:
+                keepalive()
+            return 200, "ok"
+        if action=="releaseAll":
+            release()
+            release_controller(token)
+            return 200, "ok"
+        physical_keyboard,physical_mouse=physical_devices()
+        name=command.get("key") or command.get("button")
+        if action in ("down","up") and name in KEYS:
+            if physical_keyboard:
+                release()
+                return 409, "physical keyboard connected"
+            emit_key(KEYS[name],int(action=="down"))
+            return 200, "ok"
+        if action in ("buttonDown","buttonUp") and name in BUTTONS:
+            if physical_mouse:
+                release()
+                return 409, "physical mouse connected"
+            emit_key(BUTTONS[name],int(action=="buttonDown"))
+            return 200, "ok"
+        if action=="look":
+            dx,dy=command.get("dx",0),command.get("dy",0)
+            if (physical_mouse or isinstance(dx,bool) or isinstance(dy,bool)
+                    or not isinstance(dx,int) or not isinstance(dy,int)
+                    or not -120<=dx<=120 or not -120<=dy<=120):
+                release()
+                return 409 if physical_mouse else 400, "invalid or unavailable mouse input"
+            emit_look(dx,dy)
+            return 200, "ok"
+        return 400, "unsupported input"
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
     def reply(self,code,obj,ctype="application/json",headers=None):
@@ -412,6 +490,15 @@ class H(BaseHTTPRequestHandler):
         p=urlparse(self.path).path
         if not self.origin_allowed():
             return self.reply(403,{"ok":False,"error":"cross-origin request blocked"})
+        if p=="/internal/agent-input":
+            try:
+                data=request_json(self,1024)
+                status,message=apply_agent_input(
+                    str(data.get("sessionId","")),data.get("sequence"),data.get("input"),
+                    self.client_address[0],self.headers.get("X-OptiCraft-Agent-Token",""))
+                return self.reply(status,{"ok":status==200,"error":message if status!=200 else None})
+            except (ValueError,TypeError,json.JSONDecodeError) as ex:
+                return self.reply(400,{"ok":False,"error":str(ex)})
         if p=="/api/login":
             try:
                 data=request_json(self)
