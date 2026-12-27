@@ -104,6 +104,21 @@ class ControllerTests(unittest.TestCase):
         self.assertTrue(self.server.H.origin_allowed(
             SimpleNamespace(headers={"Host":"opticraft.local:8080"})))
 
+    def test_login_rate_limit_is_bounded_and_expires(self):
+        server = self.server
+        server.login_attempts.clear()
+        for index in range(6):
+            self.assertTrue(server.record_login_attempt("192.0.2.1", now=100.0 + index))
+        self.assertFalse(server.record_login_attempt("192.0.2.1", now=106.0))
+        self.assertTrue(server.record_login_attempt("192.0.2.1", now=161.0))
+        server.login_attempts.clear()
+        for index in range(1024):
+            self.assertTrue(server.record_login_attempt(f"192.0.2.{index % 254 + 1}:{index}",
+                                                        now=200.0))
+        self.assertEqual(len(server.login_attempts), 1024)
+        self.assertTrue(server.record_login_attempt("198.51.100.1", now=201.0))
+        self.assertLessEqual(len(server.login_attempts), 1024)
+
     def test_controller_lease_is_exclusive_and_expires(self):
         server = self.server
         self.assertTrue(server.claim_controller("browser-one", now=100.0))
