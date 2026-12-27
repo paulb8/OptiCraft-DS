@@ -34,7 +34,7 @@ login_attempts={}
 auth_lock=threading.RLock()
 
 def load_settings():
-    defaults={"name":device_name(),"passwordSalt":"","passwordHash":""}
+    defaults={"name":DEVICE_NAME,"passwordSalt":"","passwordHash":""}
     try:
         data=json.loads(SETTINGS_FILE.read_text())
         if isinstance(data,dict):
@@ -111,7 +111,7 @@ def discovery_responder():
             request=json.loads(packet.decode("utf-8"))
             if request.get("magic")!=DISCOVERY_MAGIC: continue
             reply={"magic":DISCOVERY_MAGIC,"nonce":request.get("nonce"),
-                   "deviceId":DEVICE_ID,"name":DEVICE_NAME,
+                   "deviceId":DEVICE_ID,"name":device_name(),
                    "ip":local_ip(),"port":DEVICE_PORT}
             sock.sendto(json.dumps(reply).encode("utf-8"),peer)
         except (ValueError,UnicodeDecodeError,OSError,AttributeError):
