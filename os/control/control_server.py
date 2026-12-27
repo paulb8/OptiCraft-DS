@@ -306,6 +306,7 @@ class H(BaseHTTPRequestHandler):
                 return False
             return (parsed.scheme=="http" and bool(host) and
                     parsed.netloc.casefold()==host.casefold() and
+                    origin.casefold()==("http://"+host).casefold() and
                     not parsed.username and not parsed.password and
                     not parsed.path and not parsed.params and
                     not parsed.query and not parsed.fragment)
