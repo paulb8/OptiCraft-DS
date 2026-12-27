@@ -635,7 +635,7 @@ class ControllerTests(unittest.TestCase):
             (artifact / "assets").mkdir()
             (artifact / "resources").mkdir()
             game = artifact / "bin/OptiCraft"
-            game.write_text("#!/bin/sh\\nexit 0\\n")
+            game.write_bytes(b"fixture-game-binary")
             game.chmod(0o755)
             (artifact / "assets/terrain.png").write_bytes(b"authorized-test-fixture")
             (artifact / "resources/example.dat").write_bytes(b"resource-fixture")
@@ -659,7 +659,7 @@ class ControllerTests(unittest.TestCase):
             incomplete = base / "incomplete"
             (incomplete / "bin").mkdir(parents=True)
             bad_game = incomplete / "bin/OptiCraft"
-            bad_game.write_text("#!/bin/sh\\nexit 0\\n")
+            bad_game.write_bytes(b"fixture-game-binary")
             bad_game.chmod(0o755)
             (incomplete / "RUNTIME-STATUS.txt").write_text("INCOMPLETE_MISSING_ASSETS\\n")
             controller_only = base / "controller-only"
@@ -673,7 +673,7 @@ class ControllerTests(unittest.TestCase):
             inconsistent = base / "inconsistent"
             (inconsistent / "bin").mkdir(parents=True)
             bad_ready_game = inconsistent / "bin/OptiCraft"
-            bad_ready_game.write_text("#!/bin/sh\\nexit 0\\n")
+            bad_ready_game.write_bytes(b"fixture-game-binary")
             bad_ready_game.chmod(0o755)
             (inconsistent / "RUNTIME-STATUS.txt").write_text("READY_FOR_HARDWARE_TEST\\n")
             failed = subprocess.run(
