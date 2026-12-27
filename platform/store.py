@@ -37,7 +37,8 @@ class PlatformStore:
         if self.database != ":memory:":
             database_path = Path(self.database)
             database_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-            os.chmod(database_path.parent, 0o700)
+            if database_path.parent != Path("."):
+                os.chmod(database_path.parent, 0o700)
             if database_path.is_symlink():
                 raise RuntimeError("platform database must not be a symbolic link")
             if database_path.exists():
