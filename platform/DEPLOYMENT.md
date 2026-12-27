@@ -1,6 +1,76 @@
 # Single-server deployment (not yet deployed)
 
 The cloud API, WebSocket gateway, and static dashboard are designed to share one
+HTTPS origin. The simplest supported first deployment uses Docker Compose and
+Caddy. It still requires a Linux server, a domain you control, DNS pointing to
+that server, and inbound ports 80/443.
+
+## Quick deployment with Docker Compose
+
+1. Provision a Linux server with Docker Engine and the Docker Compose plugin.
+   Allow inbound TCP ports 80 and 443 (and UDP 443 for HTTP/3) in its firewall.
+2. Create a DNS A/AAAA record for a domain you control and point it at the
+   server. Do not use the example hostname as a real domain.
+3. Check out this repository on the server and enter its root directory.
+4. Create the platform environment file:
+
+   ```sh
+   cp platform/.env.example platform/.env
+   ```
+
+   Edit `platform/.env` and replace `opticraft.example.com` with your real
+   domain. The value must be only a hostname, with no scheme or path.
+5. Start the platform:
+
+   ```sh
+   docker compose -f platform/compose.yaml --env-file platform/.env up -d --build
+   ```
+
+6. Check that the API is healthy and inspect logs:
+
+   ```sh
+   docker compose -f platform/compose.yaml --env-file platform/.env ps
+   docker compose -f platform/compose.yaml --env-file platform/.env logs -f opticraft-api opticraft-web
+   curl -fsS https://YOUR-DOMAIN/healthz
+   ```
+
+Caddy automatically obtains and renews the TLS certificate. The API container
+has no published host port; Caddy is the only public entry point. The Docker
+network restricts trusted forwarded-protocol headers to the Caddy/API subnet.
+The SQLite database and Caddy certificates live in persistent named volumes.
+Back up the `platform_data` volume regularly and keep backups encrypted.
+
+The deployment is intentionally single-host and single-process: do not scale
+the API container or add Uvicorn workers. The WebSocket registry and rate limits
+are process-local. The included compose stack does not provide email
+verification, password recovery, cross-host failover, or production monitoring;
+do not invite public users until those operational controls are in place.
+
+## Enroll each Pi
+
+1. Open `https://YOUR-DOMAIN/dashboard.html`, create an account, and sign in.
+2. Choose **Add a Raspberry Pi** to create a one-time enrollment code.
+3. On the Pi, run:
+
+   ```sh
+   sudo python3 /opt/opticraft/platform/enroll_pi.py --platform-url https://YOUR-DOMAIN --name "Living Room Pi"
+   ```
+
+4. Enter the code when prompted. The Pi stores its unique credential in
+   `/var/lib/opticraft/device-credential` with mode 0600 and starts
+   `opticraft-agent.service`.
+5. The Pi opens an outbound WSS connection. No router port forwarding is
+   required. The game remains on the Pi's connected display; no video is sent
+   to the phone.
+
+## Manual systemd deployment
+
+The manual single-server systemd/Caddy procedure is retained below for hosts
+where Docker is unavailable. It requires the same public DNS, TLS, and
+single-worker restrictions.
+
+
+The cloud API, WebSocket gateway, and static dashboard are designed to share one
 HTTPS origin. This keeps browser cookies same-site and avoids CORS. A small
 Linux server with a public DNS name can host the first version.
 
