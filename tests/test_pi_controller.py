@@ -79,6 +79,9 @@ class ControllerTests(unittest.TestCase):
         self.server.InputDevice = type(self).original_input_device
         self.server.list_devices = type(self).original_list_devices
         self.server.release()
+        with self.server.auth_lock:
+            self.server.controller_token = None
+            self.server.controller_lease_until = 0.0
         self.server.ui.events.clear()
 
     def test_origin_guard_accepts_only_exact_local_origin(self):
@@ -213,6 +216,16 @@ class ControllerTests(unittest.TestCase):
                 cookie = login.getheader("Set-Cookie").split(";",1)[0]
                 auth_headers = {"Cookie":cookie}
 
+                # A second authenticated browser must not control the same Pi concurrently.
+                conn2 = http.client.HTTPConnection("127.0.0.1", httpd.server_port)
+                conn2.request("POST", "/api/login",
+                    body=json.dumps({"password":"test-password-123"}),
+                    headers={"Content-Type":"application/json"})
+                login2 = conn2.getresponse()
+                self.assertEqual(login2.status, 200)
+                cookie2 = login2.getheader("Set-Cookie").split(";",1)[0]
+                auth_headers2 = {"Cookie":cookie2}
+
                 conn.request("GET", "/device/" + server.DEVICE_ID, headers=auth_headers)
                 personal_page = conn.getresponse()
                 self.assertEqual(personal_page.status, 200)
@@ -229,6 +242,13 @@ class ControllerTests(unittest.TestCase):
                 pressed = conn.getresponse()
                 self.assertEqual(pressed.status, 200)
                 self.assertIn(server.KEYS["w"], server.held)
+
+                conn2.request("POST", "/api/input",
+                    body=json.dumps({"action":"down","key":"a"}),
+                    headers={**auth_headers2,"Content-Type":"application/json"})
+                competing = conn2.getresponse()
+                self.assertEqual(competing.status, 409)
+                self.assertNotIn(server.KEYS["a"], server.held)
 
                 conn.request("POST", "/api/input",
                     body=json.dumps({"action":"heartbeat"}),
@@ -260,9 +280,22 @@ class ControllerTests(unittest.TestCase):
                 self.assertEqual(logged_out.status, 200)
                 self.assertIn("Max-Age=0", logged_out.getheader("Set-Cookie"))
                 self.assertNotIn(server.KEYS["w"], server.held)
+
+                # Once the first controller logs out, the waiting browser can claim the lease.
+                conn2.request("POST", "/api/input",
+                    body=json.dumps({"action":"down","key":"a"}),
+                    headers={**auth_headers2,"Content-Type":"application/json"})
+                takeover = conn2.getresponse()
+                self.assertEqual(takeover.status, 200)
+                self.assertIn(server.KEYS["a"], server.held)
+                conn2.request("POST", "/api/logout", headers=auth_headers2)
+                self.assertEqual(conn2.getresponse().status, 200)
+                self.assertNotIn(server.KEYS["a"], server.held)
+
                 conn.request("GET", "/api/status", headers=auth_headers)
                 self.assertEqual(conn.getresponse().status, 401)
                 conn.close()
+                conn2.close()
             finally:
                 httpd.shutdown()
                 httpd.server_close()
