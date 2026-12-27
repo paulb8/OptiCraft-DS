@@ -4,6 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="${1:-$ROOT/dist/opticraft-pi1-armv6}"
 GAME_BIN="${OPTICRAFT_GAME_BINARY:-$ROOT/bin/pi1/OptiCraft}"
+ASSET_ROOT="${OPTICRAFT_ASSET_ROOT:-$ROOT/data}"
 
 if [[ ! -x "$GAME_BIN" ]]; then
   echo "Missing executable Pi 1 game binary: $GAME_BIN" >&2
@@ -15,7 +16,7 @@ mkdir -p "$OUT/bin" "$OUT/assets" "$OUT/resources"
 install -m 0755 "$GAME_BIN" "$OUT/bin/OptiCraft"
 
 for name in assets resources; do
-  source_dir="$ROOT/data/$name"
+  source_dir="$ASSET_ROOT/$name"
   if [[ -d "$source_dir" ]]; then
     cp -a "$source_dir/." "$OUT/$name/"
   fi
