@@ -120,6 +120,13 @@ async def run_connection(device_id: str, credential: str) -> None:
                     raise RuntimeError("invalid platform message")
                 if message.get("type") == "deviceDisconnected":
                     raise ConnectionError("platform disconnected the device session")
+                if message.get("type") == "controllerDisconnected":
+                    async with state_lock:
+                        if message.get("sessionId") == active_session:
+                            active_session = None
+                            local_sequence = 0
+                            cloud_sequence = 0
+                    continue
                 if message.get("type") != "input":
                     continue
                 session_id = message.get("sessionId")
