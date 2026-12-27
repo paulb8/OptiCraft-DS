@@ -2,9 +2,11 @@ import sqlite3
 import tempfile
 import unittest
 import uuid
+import sys
 from pathlib import Path
 
-from platform_store import PlatformError, PlatformStore
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "platform"))
+from store import PlatformError, PlatformStore
 
 
 class Clock:
