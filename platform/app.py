@@ -285,6 +285,9 @@ async def controller_socket(websocket: WebSocket, session_id: str):
                     "type": "input", "sessionId": session_id,
                     "sequence": 2**63 - 1, "input": {"action": "releaseAll"},
                 })
+                await agent.send_json({
+                    "type": "controllerDisconnected", "sessionId": session_id,
+                })
             except Exception:
                 pass
 
