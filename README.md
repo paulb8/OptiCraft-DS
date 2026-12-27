@@ -125,7 +125,7 @@ are the way they are.
 
 The Raspberry Pi edition includes a local phone controller and a public-site prototype. The game stays on the Pi's connected display; the phone sends controls only and does not receive a gameplay video stream. Each Pi has its own stable device identity, name, password, and local controller session. The website currently connects to a Pi on the same trusted LAN by local address.
 
-The central account service, cloud device registry, one-time Pi enrollment, outbound secure connection, and remote multi-Pi routing are not implemented yet. See [the unified device platform architecture](docs/architecture/unified-device-platform.md) for the intended shared-device and session contract. Do not expose the local HTTP controller port 8080 to the internet.
+The repository now includes an initial cloud account/device API, one-time Pi enrollment utility, outbound WSS agent, and remote controller-routing gateway. These components are **not deployed or publicly reachable yet**; the website still connects to a Pi by local address until a cloud host/domain is configured. See the [cloud platform implementation and deployment guide](platform/README.md) and [unified device platform architecture](docs/architecture/unified-device-platform.md). Do not expose the local HTTP controller port 8080 to the internet.
 
 ## Raspberry Pi 1 build
 
