@@ -2,6 +2,8 @@
 *
 !platform/
 !platform/**
+!website/
+!website/**
 !Dockerfile
 platform/.env
 platform/.env.*
