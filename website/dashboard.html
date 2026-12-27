@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0e13">
+<title>OptiCraft Device Dashboard</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0e13;--panel:#141c26;--panel2:#1a2632;--line:#304052;--text:#f3f6fa;--muted:#9eacbb;--mint:#9de6c4;--warn:#ffcf91;--red:#ff9d9d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#1b2b35 0,transparent 36%),var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{width:min(100% - 32px,900px);margin:auto}header{border-bottom:1px solid #ffffff18;padding:17px 0}.nav{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:850;letter-spacing:.13em;font-size:13px}.brand span{color:var(--mint)}a{color:var(--mint)}button,input{font:inherit}button{cursor:pointer}.btn{border:1px solid var(--line);background:#1b2733;color:var(--text);border-radius:10px;padding:10px 14px;font-weight:700}.btn.primary{background:var(--mint);border-color:var(--mint);color:#102019}.btn.danger{border-color:#714949;color:#ffc1c1}.btn:disabled{opacity:.5;cursor:not-allowed}.panel{background:linear-gradient(145deg,#151f2a,#101720);border:1px solid var(--line);border-radius:17px;padding:22px;margin:22px 0}.panel h1,.panel h2,.panel h3{margin:0 0 7px;letter-spacing:-.03em}.panel h1{font-size:30px}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.stack{display:grid;gap:12px}.field{display:grid;gap:6px}.field label{font-size:12px;color:#b6c4d2}.field input{width:100%;background:#0b1118;border:1px solid #3b4a5c;border-radius:10px;color:white;padding:12px;outline:none}.field input:focus{border-color:var(--mint);box-shadow:0 0 0 3px #9de6c422}.tabs{display:flex;gap:8px;margin:16px 0}.tabs button[aria-pressed=true]{background:#284339;border-color:#6eb995;color:#d9ffec}.message{min-height:22px;color:var(--warn);font-size:13px;margin-top:8px}.device{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:16px 0;border-top:1px solid #ffffff16}.device:first-child{border-top:0}.device h3{font-size:16px;margin:0}.status{font-size:12px;color:var(--muted)}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#8b98a6;margin-right:7px}.dot.on{background:#78d7a8}.code{font:13px ui-monospace,monospace;background:#0a1118;border:1px solid #344558;border-radius:10px;padding:13px;overflow-wrap:anywhere;color:#d6f6e5}.hidden{display:none!important}.notice{border-left:3px solid var(--warn);padding:10px 13px;background:#221d15;color:#e3d2b0;font-size:13px;border-radius:0 8px 8px 0}.controller{display:grid;grid-template-columns:1fr 1fr;gap:15px}.pad{border:1px solid var(--line);background:#0c131b;border-radius:14px;padding:14px;touch-action:none;user-select:none}.pad h3{font-size:13px;color:var(--muted);margin:0 0 10px}.dpad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-width:250px;margin:auto}.key{min-height:54px;border:1px solid #42566a;background:#1a2936;color:#edf5fb;border-radius:12px;font-weight:800;font-size:17px;touch-action:none;user-select:none}.key:active,.key.down{background:#315647;border-color:#85d8b1}.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.look{min-height:150px;display:grid;place-items:center;color:#8496a8;font-size:13px;text-align:center}.footer{color:#7f8d9d;font-size:12px;padding:25px 0 40px}.controller-status{color:var(--mint);font-size:13px}.device-actions{display:flex;gap:7px;flex-wrap:wrap}@media(max-width:620px){.device{align-items:flex-start;flex-direction:column}.device-actions{width:100%}.device-actions button{flex:1}.controller{grid-template-columns:1fr}.panel{padding:17px}.panel h1{font-size:26px}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav"><a class="brand" href="index.html" style="text-decoration:none;color:inherit">OPTICRAFT <span>· DEVICE HUB</span></a><a href="index.html">Home</a></div></header>
+<main class="wrap">
+<section id="auth" class="panel">
+<h1>Your OptiCraft devices</h1>
+<p class="muted">Sign in to register and control your Raspberry Pis. The game stays on the display connected to each Pi; this page sends controller input only.</p>
+<div class="tabs"><button class="btn" id="loginTab" aria-pressed="true" type="button">Sign in</button><button class="btn" id="registerTab" aria-pressed="false" type="button">Create account</button></div>
+<form id="authForm" class="stack">
+<div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" maxlength="254" required></div>
+<div class="field"><label for="password">Password (12–128 characters)</label><input id="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></div>
+<button class="btn primary" id="authSubmit" type="submit">Sign in</button>
+</form>
+<div id="authMessage" class="message" role="status" aria-live="polite"></div>
+</section>
+
+<section id="dashboard" class="hidden">
+<div class="panel">
+<div class="row" style="justify-content:space-between"><div><h1>Device dashboard</h1><p class="muted" style="margin:0">Each Pi has its own identity, name, and controller session.</p></div><button class="btn" id="logout" type="button">Sign out</button></div>
+<div class="row" style="margin-top:18px"><button class="btn primary" id="addDevice" type="button">＋ Add a Raspberry Pi</button><button class="btn" id="refresh" type="button">Refresh</button></div>
+<div id="devices" style="margin-top:15px"><p class="muted">Loading devices…</p></div>
+<div id="dashboardMessage" class="message" role="status" aria-live="polite"></div>
+</div>
+<div id="enrollment" class="panel hidden">
+<h2>Pair a new Pi</h2>
+<p class="muted">This one-time code expires in 10 minutes. Enter it on the Pi itself. The Pi then makes an encrypted outbound connection; you do not need to open a router port.</p>
+<div class="code" id="enrollmentCode"></div>
+<p class="small">On the Pi, run this command and enter the code when prompted:</p>
+<div class="code" id="enrollmentCommand"></div>
+<div class="row" style="margin-top:12px"><button class="btn" id="copyCommand" type="button">Copy command</button><button class="btn" id="hideEnrollment" type="button">Close</button></div>
+</div>
+</section>
+
+<section id="controllerPanel" class="panel hidden">
+<div class="row" style="justify-content:space-between"><div><h2 id="controllerTitle">Controller</h2><div id="controllerStatus" class="controller-status">Connecting…</div></div><button class="btn danger" id="disconnect" type="button">Disconnect</button></div>
+<p class="small">Your Pi renders the game locally. This controller does not receive video or audio.</p>
+<div class="controller">
+<div class="pad"><h3>MOVE</h3><div class="dpad">
+<span></span><button class="key" data-key="w" aria-label="Move forward">▲</button><span></span>
+<button class="key" data-key="a" aria-label="Move left">◀</button><button class="key" data-key="s" aria-label="Move backward">▼</button><button class="key" data-key="d" aria-label="Move right">▶</button>
+</div><div class="actions" style="margin-top:12px"><button class="key" data-key="shift">Sprint</button><button class="key" data-key="ctrl">Sneak</button></div></div>
+<div class="pad"><h3>ACTIONS</h3><div class="actions">
+<button class="key" data-key="space">Jump</button><button class="key" data-key="e">Inventory</button>
+<button class="key" data-button="left">Break / Attack</button><button class="key" data-button="right">Place / Use</button>
+<button class="key" data-key="q">Drop</button><button class="key" data-key="escape">Pause</button>
+</div></div>
+<div class="pad" style="grid-column:1/-1"><h3>LOOK AROUND · DRAG</h3><div id="lookPad" class="look">Drag here to look around</div></div>
+</div>
+</section>
+<div class="notice">Remote control requires the OptiCraft cloud service to be hosted on the same HTTPS origin as this dashboard. The code and Pi agent are in the repository, but the public cloud service is not deployed yet.</div>
+</main>
+<footer class="wrap footer">OptiCraft community project · No game video is transmitted · Keep your Pi credential private.</footer>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const auth=$("auth"),dashboard=$("dashboard"),authForm=$("authForm");
+let authMode="login",socket=null,controllerToken=null,controllerSession=null,sequence=0,heartbeat=null,pressed=new Map();
+function message(id,text){$(id).textContent=text||""}
+async function api(path,options={}){
+ const response=await fetch(path,{...options,credentials:"same-origin",headers:{...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})}});
+ let data={};try{data=await response.json()}catch(_){}
+ if(!response.ok)throw new Error(data.detail||("Request failed ("+response.status+")"));
+ return data;
+}
+function showDashboard(){auth.classList.add("hidden");dashboard.classList.remove("hidden");loadDevices()}
+function showAuth(){dashboard.classList.add("hidden");auth.classList.remove("hidden");$("controllerPanel").classList.add("hidden")}
+async function checkSession(){try{await api("/v1/devices");showDashboard()}catch(_){showAuth()}}
+$("loginTab").addEventListener("click",()=>setAuthMode("login"));
+$("registerTab").addEventListener("click",()=>setAuthMode("register"));
+function setAuthMode(mode){authMode=mode;$("loginTab").setAttribute("aria-pressed",String(mode==="login"));$("registerTab").setAttribute("aria-pressed",String(mode==="register"));$("authSubmit").textContent=mode==="login"?"Sign in":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";message("authMessage","")}
+authForm.addEventListener("submit",async event=>{
+ event.preventDefault();const button=$("authSubmit");button.disabled=true;message("authMessage","");
+ try{await api(authMode==="login"?"/v1/login":"/v1/accounts",{method:"POST",body:JSON.stringify({email:$("email").value,password:$("password").value})});showDashboard()}
+ catch(error){message("authMessage",error.message)}
+ finally{button.disabled=false}
+});
+$("logout").addEventListener("click",async()=>{stopController();try{await api("/v1/logout",{method:"POST"})}catch(_){}showAuth()});
+async function loadDevices(){
+ const target=$("devices");target.textContent="Loading devices…";
+ try{const data=await api("/v1/devices");target.textContent="";
+ if(!data.devices.length){const p=document.createElement("p");p.className="muted";p.textContent="No Pis registered yet. Choose “Add a Raspberry Pi” to pair your first one.";target.append(p);return}
+ data.devices.forEach(device=>target.append(makeDevice(device)));
+ }catch(error){target.textContent="Could not load devices: "+error.message}
+}
+function makeDevice(device){
+ const item=document.createElement("article");item.className="device";
+ const info=document.createElement("div");const title=document.createElement("h3");title.textContent=device.name;const status=document.createElement("div");status.className="status";const dot=document.createElement("span");dot.className="dot"+(device.connected?" on":"");status.append(dot,document.createTextNode(device.connected?"Online":"Offline"));info.append(title,status);
+ const actions=document.createElement("div");actions.className="device-actions";
+ const connect=document.createElement("button");connect.className="btn primary";connect.textContent="Connect";connect.disabled=!device.connected;connect.addEventListener("click",()=>connectDevice(device));
+ const rename=document.createElement("button");rename.className="btn";rename.textContent="Rename";rename.addEventListener("click",async()=>{const name=window.prompt("New Pi name",device.name);if(name===null)return;try{await api("/v1/devices/"+encodeURIComponent(device.id),{method:"PATCH",body:JSON.stringify({name})});loadDevices()}catch(e){message("dashboardMessage",e.message)}});
+ const remove=document.createElement("button");remove.className="btn danger";remove.textContent="Remove";remove.addEventListener("click",async()=>{if(!window.confirm("Remove "+device.name+" from your account? This revokes its cloud credential."))return;try{await api("/v1/devices/"+encodeURIComponent(device.id),{method:"DELETE"});loadDevices()}catch(e){message("dashboardMessage",e.message)}});
+ actions.append(connect,rename,remove);item.append(info,actions);return item;
+}
+$("refresh").addEventListener("click",loadDevices);
+$("addDevice").addEventListener("click",async()=>{
+ try{const result=await api("/v1/enrollments",{method:"POST"});$("enrollmentCode").textContent=result.code;$("enrollmentCommand").textContent="sudo python3 /opt/opticraft/platform/enroll_pi.py --platform-url "+location.origin+" --name \"My Pi\"";$("enrollment").classList.remove("hidden");}
+ catch(error){message("dashboardMessage",error.message)}
+});
+$("hideEnrollment").addEventListener("click",()=>$("enrollment").classList.add("hidden"));
+$("copyCommand").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("enrollmentCommand").textContent);message("dashboardMessage","Command copied. The enrollment code is shown above; enter it only on your Pi.")}catch(_){message("dashboardMessage","Copy is unavailable; select the command text to copy it.")}});
+async function connectDevice(device){
+ stopController();message("dashboardMessage","Creating a secure controller session…");
+ try{
+  const session=await api("/v1/devices/"+encodeURIComponent(device.id)+"/sessions",{method:"POST"});
+  controllerSession=session.sessionId;controllerToken=session.controllerToken;sequence=0;
+  if(location.protocol!=="https:")throw new Error("The cloud controller requires HTTPS.");
+  socket=new WebSocket("wss://"+location.host+"/v1/controller/"+encodeURIComponent(controllerSession));
+  $("controllerTitle").textContent=device.name+" · Controller";$("controllerPanel").classList.remove("hidden");$("controllerPanel").scrollIntoView({behavior:"smooth",block:"start"});
+  $("controllerStatus").textContent="Connecting…";
+  socket.addEventListener("open",()=>{socket.send(JSON.stringify({type:"authenticate",controllerToken}));});
+  socket.addEventListener("message",event=>{let data;try{data=JSON.parse(event.data)}catch(_){return}
+   if(data.type==="connected"){$("controllerStatus").textContent="Connected · Controls ready";controllerToken=null;startHeartbeat()}
+   else if(data.type==="deviceOffline")$("controllerStatus").textContent="Pi is offline.";
+   else if(data.type==="deviceDisconnected"){$("controllerStatus").textContent="Pi disconnected.";releaseAll();stopHeartbeat()}
+  });
+  socket.addEventListener("close",()=>{$("controllerStatus").textContent="Controller disconnected.";releaseAll();stopHeartbeat();});
+  socket.addEventListener("error",()=>{$("controllerStatus").textContent="Connection error. Check that the cloud service and Pi agent are online.";});
+  message("dashboardMessage","");
+ }catch(error){message("dashboardMessage",error.message);stopController()}
+}
+function send(input){if(!socket||socket.readyState!==WebSocket.OPEN)return;sequence++;socket.send(JSON.stringify({type:"input",sequence,input}))}
+function startHeartbeat(){stopHeartbeat();heartbeat=setInterval(()=>send({action:"heartbeat"}),250)}
+function stopHeartbeat(){if(heartbeat!==null){clearInterval(heartbeat);heartbeat=null}}
+function releaseAll(){for(const [key,entry] of pressed){send(entry.release)}pressed.clear();send({action:"releaseAll"})}
+function stopController(){stopHeartbeat();if(socket){try{releaseAll();socket.close()}catch(_){}socket=null}controllerToken=null;controllerSession=null;pressed.clear();$("controllerPanel").classList.add("hidden")}
+$("disconnect").addEventListener("click",stopController);
+document.querySelectorAll("[data-key],[data-button]").forEach(button=>{
+ const isKey=button.hasAttribute("data-key"),name=button.getAttribute(isKey?"data-key":"data-button");
+ const down={action:isKey?"down":"buttonDown",[isKey?"key":"button"]:name};
+ const up={action:isKey?"up":"buttonUp",[isKey?"key":"button"]:name};
+ const key="btn:"+name+":"+isKey;
+ button.addEventListener("pointerdown",event=>{event.preventDefault();button.setPointerCapture(event.pointerId);button.classList.add("down");if(!pressed.has(key)){pressed.set(key,{release:up,button});send(down)}});
+ function finish(event){if(pressed.has(key)){button.classList.remove("down");pressed.delete(key);send(up)}}
+ button.addEventListener("pointerup",finish);button.addEventListener("pointercancel",finish);button.addEventListener("lostpointercapture",finish);
+});
+const look=$("lookPad");let lastPoint=null;
+look.addEventListener("pointerdown",event=>{event.preventDefault();look.setPointerCapture(event.pointerId);lastPoint={x:event.clientX,y:event.clientY}});
+look.addEventListener("pointermove",event=>{if(!lastPoint)return;const dx=Math.round((event.clientX-lastPoint.x)*1.8),dy=Math.round((event.clientY-lastPoint.y)*1.8);lastPoint={x:event.clientX,y:event.clientY};if(dx||dy)send({action:"look",dx:Math.max(-120,Math.min(120,dx)),dy:Math.max(-120,Math.min(120,dy))})});
+function endLook(){lastPoint=null}look.addEventListener("pointerup",endLook);look.addEventListener("pointercancel",endLook);look.addEventListener("lostpointercapture",endLook);
+const keyMap={w:"w",a:"a",s:"s",d:"d"," ":"space",Shift:"shift",Control:"ctrl",e:"e",Escape:"escape",q:"q"};
+window.addEventListener("keydown",event=>{if(!$("controllerPanel").classList.contains("hidden")&&!event.repeat){const key=keyMap[event.key]||(/^[1-9]$/.test(event.key)?event.key:null);if(key){event.preventDefault();const id="kbd:"+key;if(!pressed.has(id)){pressed.set(id,{release:{action:"up",key}});send({action:"down",key})}}}});
+window.addEventListener("keyup",event=>{const key=keyMap[event.key]||(/^[1-9]$/.test(event.key)?event.key:null);const id="kbd:"+key;if(key&&pressed.has(id)){pressed.delete(id);send({action:"up",key})}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&socket){releaseAll()}});
+window.addEventListener("pagehide",()=>{if(socket){releaseAll();socket.close()}});
+checkSession();
+})();
+</script>
+</body>
+</html>
