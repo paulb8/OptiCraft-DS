@@ -1,0 +1,23 @@
+[Unit]
+Description=OptiCraft outbound secure platform agent
+After=network-online.target opticraft-web.service
+Wants=network-online.target
+Requires=opticraft-web.service
+ConditionPathExists=/var/lib/opticraft/device-credential
+ConditionPathExists=/etc/opticraft/platform.env
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/opticraft/platform
+EnvironmentFile=/etc/opticraft/platform.env
+ExecStart=/usr/bin/python3 /opt/opticraft/platform/pi_agent.py
+Restart=always
+RestartSec=5
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadOnlyPaths=/var/lib/opticraft
+[Install]
+WantedBy=multi-user.target
