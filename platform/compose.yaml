@@ -6,7 +6,7 @@ services:
     restart: unless-stopped
     environment:
       OPTICRAFT_PUBLIC_ORIGIN: "https://${OPTICRAFT_DOMAIN:?Set OPTICRAFT_DOMAIN in .env}"
-      OPTICRAFT_ALLOWED_HOSTS: "${OPTICRAFT_DOMAIN:?Set OPTICRAFT_DOMAIN in .env}"
+      OPTICRAFT_ALLOWED_HOSTS: "${OPTICRAFT_DOMAIN:?Set OPTICRAFT_DOMAIN in .env},127.0.0.1"
       OPTICRAFT_PLATFORM_DATABASE: /data/platform.sqlite3
     volumes:
       - platform_data:/data
