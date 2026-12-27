@@ -13,11 +13,13 @@ os.environ["OPTICRAFT_PUBLIC_ORIGIN"] = "https://opticraft.test"
 os.environ["OPTICRAFT_ALLOWED_HOSTS"] = "opticraft.test"
 
 from fastapi.testclient import TestClient
-from app import app, validate_input
+from app import app, validate_input, _rate_buckets, _rate_lock
 
 
 class PlatformApiTests(unittest.TestCase):
     def setUp(self):
+        with _rate_lock:
+            _rate_buckets.clear()
         self.client = TestClient(app, base_url="https://opticraft.test")
         self.origin = {"Origin": "https://opticraft.test"}
 
