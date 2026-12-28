@@ -2,8 +2,8 @@
 
 This directory contains the public-facing OptiCraft landing page and a standalone interactive controller demo at `demo.html`. The GitHub
 Actions workflow `.github/workflows/opticraft-website.yml` publishes this
-folder to GitHub Pages when it is enabled for the repository and this branch
-receives a website change.
+folder to GitHub Pages when it is enabled for the repository and the workflow
+is manually run from the Actions tab.
 
 ## Current connection behavior
 
@@ -29,7 +29,7 @@ The publishing workflow uses GitHub Actions, but the repository owner must first
 
 ## Enable public publishing
 
-In the repository settings, open **Pages** and set **Build and deployment → Source** to **GitHub Actions**. The workflow in `.github/workflows/opticraft-website.yml` will then publish this folder on the next website change (or when manually run from Actions).
+In the repository settings, open **Pages** and set **Build and deployment → Source** to **GitHub Actions**. After enabling it, open **Actions → Publish OptiCraft website → Run workflow**. The deploy workflow is intentionally manual so it does not repeatedly fail while Pages is disabled.
 
 
 ## Standalone controller demo
