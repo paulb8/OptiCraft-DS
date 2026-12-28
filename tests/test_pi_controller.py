@@ -639,9 +639,29 @@ class ControllerTests(unittest.TestCase):
             game = artifact / "bin/OptiCraft"
             game.write_bytes(b"fixture-game-binary")
             game.chmod(0o755)
-            (artifact / "bin/assets/terrain.png").write_bytes(b"authorized-test-fixture")
+            required_assets = (
+                "terrain.png", "font/default.png", "font/alternate.png",
+                "gui/gui.png", "gui/icons.png", "gui/items.png", "gui/background.png",
+                "gui/inventory.png", "gui/crafting.png", "gui/furnace.png",
+                "gui/container.png", "gui/trap.png", "gui/alchemy.png", "gui/enchant.png",
+                "gui/allitems.png", "title/mojang.png", "title/mclogo.png",
+                "title/splashes.txt",
+                *(f"title/bg/panorama{i}.png" for i in range(6)),
+                "terrain/sun.png", "terrain/moon_phases.png",
+                "environment/clouds.png", "environment/rain.png", "environment/snow.png",
+                "misc/tunnel.png", "misc/pumpkinblur.png", "misc/vignette.png",
+                "item/xporb.png", "item/chest.png", "item/largechest.png", "item/arrows.png",
+                "mob/char.png", "armor/power.png", "achievement/bg.png",
+            )
+            for asset in required_assets:
+                target = artifact / "bin/assets" / asset
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(
+                    b"authorized-test-fixture" if asset == "terrain.png" else b"fixture-asset"
+                )
             (artifact / "bin/resources/example.dat").write_bytes(b"resource-fixture")
             (artifact / "RUNTIME-STATUS.txt").write_text("READY_FOR_HARDWARE_TEST\n")
+            (artifact / "MISSING-ASSETS.txt").write_text("")
 
             def write_sums(package):
                 entries = []
