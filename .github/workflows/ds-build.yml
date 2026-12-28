@@ -7,7 +7,7 @@ name: DS build
 
 on:
   push:
-    branches: [main]
+    branches: [main, "audit/**", "feature/**"]
   pull_request:
   workflow_dispatch: {}
 
