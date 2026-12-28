@@ -29,3 +29,9 @@ jobs:
           python-version: "3.x"
       - name: Check website HTML and JavaScript
         run: python3 tests/test_website.py
+      - name: Install browser test runtime
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Test controller interactions in Chromium
+        run: node tests/website_browser_test.mjs
