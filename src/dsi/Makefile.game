@@ -187,7 +187,7 @@ SOURCES_C	+= ../../external/zlib/adler32.c \
 _ALL_CPP	:= $(shell find -L $(SOURCEDIRS) -name "*.cpp")
 SOURCES_CPP	:= $(shell echo "$(_ALL_CPP)" | tr ' ' '\n' \
 		     | grep -Ev '/(RenderAPI|RenderTerrainAPI)_(PC|GL|GLES2|GX_WII|GS_PS2)\.cpp$$' \
-		     | grep -Ev '/GLES2(Mesh|Shader)\\.cpp$$' \
+		     | grep -Ev '/GLES2(Mesh|Shader)\.cpp$' \
 		     | grep -Ev '/(SoundManager)_(PC|WII|PS2)\.cpp$$' \
 		     | grep -Ev '/(StorageBackend|InputBackend|LegacyControlPromptBackend|Resources|Diagnostics|GameSettingsBackend|PlatformUserSettings|Profiler|ClientProfilerBackend|ClientPlatformPolicy|ScreenshotBackend|RenderLightingProfile|TextureResidencyPolicy)_(PC|WII|PS2)\.cpp$$' \
 		     | grep -Ev '/(StatsSyncher|ThreadStatSyncherReceive|ThreadStatSyncherSend|MD5String|J_[A-Za-z0-9_]*)\.cpp$$')
