@@ -21,7 +21,8 @@ class OptiCraftOSIdentityTests(unittest.TestCase):
         )
         self.assertIn('NAME="OptiCraft OS"', stage)
         self.assertIn('PRETTY_NAME="OptiCraft OS - Raspberry Pi Edition"', stage)
-        self.assertIn("ID=opticraft", stage)
+        self.assertIn("ID=debian", stage)
+        self.assertIn("VARIANT_ID=opticraft", stage)
         self.assertIn("/etc/issue", stage)
         self.assertIn("/etc/motd", stage)
 
