@@ -39,10 +39,32 @@ cp "$ROOT/systemd/opticraft-game.service" "$WORK/pi-gen/stage-opticraft/files/op
 # Proprietary game assets are intentionally not downloaded or bundled by this script.
 GAME_BIN="${OPTICRAFT_GAME_BINARY:-$ROOT/../bin/pi1/OptiCraft}"
 if [[ -x "$GAME_BIN" ]]; then
-  TERRAIN_ASSET="$ROOT/../data/assets/terrain.png"
-  if [[ ! -s "$TERRAIN_ASSET" ]]; then
-    echo "Refusing to build a game-enabled image: required asset is missing: $TERRAIN_ASSET" >&2
-    echo "Supply authorized OptiCraft game assets, or unset OPTICRAFT_GAME_BINARY for a controller-only image." >&2
+  REQUIRED_RUNTIME_ASSETS=(
+    "terrain.png"
+    "font/default.png" "font/alternate.png"
+    "gui/gui.png" "gui/icons.png" "gui/items.png" "gui/background.png"
+    "gui/inventory.png" "gui/crafting.png" "gui/furnace.png"
+    "gui/container.png" "gui/trap.png" "gui/alchemy.png" "gui/enchant.png"
+    "gui/allitems.png"
+    "title/mojang.png" "title/mclogo.png" "title/splashes.txt"
+    "title/bg/panorama0.png" "title/bg/panorama1.png" "title/bg/panorama2.png"
+    "title/bg/panorama3.png" "title/bg/panorama4.png" "title/bg/panorama5.png"
+    "terrain/sun.png" "terrain/moon_phases.png"
+    "environment/clouds.png" "environment/rain.png" "environment/snow.png"
+    "misc/tunnel.png" "misc/pumpkinblur.png" "misc/vignette.png"
+    "item/xporb.png" "item/chest.png" "item/largechest.png" "item/arrows.png"
+    "mob/char.png" "armor/power.png" "achievement/bg.png"
+  )
+  missing_assets=()
+  for relative_path in "${REQUIRED_RUNTIME_ASSETS[@]}"; do
+    if [[ ! -s "$ROOT/../data/assets/$relative_path" ]]; then
+      missing_assets+=("$relative_path")
+    fi
+  done
+  if [[ "${#missing_assets[@]}" -gt 0 ]]; then
+    printf 'Refusing to build a game-enabled image: %s required assets are missing.\\n' "${#missing_assets[@]}" >&2
+    printf ' - %s\\n' "${missing_assets[@]}" >&2
+    echo "Supply the complete authorized OptiCraft asset set, or unset OPTICRAFT_GAME_BINARY for a controller-only custom OS." >&2
     exit 3
   fi
   cp "$GAME_BIN" "$WORK/pi-gen/stage-opticraft/files/OptiCraft"
