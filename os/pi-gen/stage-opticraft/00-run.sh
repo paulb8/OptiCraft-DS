@@ -20,8 +20,10 @@ printf 'uinput\n' > "${ROOTFS_DIR}/etc/modules-load.d/opticraft-uinput.conf"
 cat > "${ROOTFS_DIR}/etc/os-release" <<'EOF'
 NAME="OptiCraft OS"
 PRETTY_NAME="OptiCraft OS - Raspberry Pi Edition"
-ID=opticraft
+ID=debian
 ID_LIKE=debian
+VARIANT="OptiCraft OS"
+VARIANT_ID=opticraft
 VERSION="1.0 (Trixie base)"
 VERSION_ID="1.0"
 VERSION_CODENAME=trixie
