@@ -4,3 +4,7 @@ apt-get install -y --no-install-recommends python3 python3-evdev python3-websock
 systemctl enable avahi-daemon.service
 systemctl enable opticraft-web.service
 systemctl enable opticraft-game.service
+
+# This is an appliance OS, not Raspberry Pi OS with an app shortcut.
+# Use the text/systemd target and let opticraft-game.service own the HDMI display.
+systemctl set-default multi-user.target
