@@ -37,6 +37,18 @@ class OptiCraftOSIdentityTests(unittest.TestCase):
         self.assertIn("systemctl enable opticraft-game.service", chroot)
         self.assertIn("WantedBy=multi-user.target", service)
         self.assertIn("ConditionPathIsExecutable=/opt/opticraft/bin/OptiCraft", service)
+        self.assertIn("ConditionPathExists=/opt/opticraft/bin/assets/terrain.png", service)
+
+    def test_game_service_owns_a_foreground_virtual_terminal(self):
+        service = (ROOT / "os/systemd/opticraft-game.service").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("Conflicts=getty@tty1.service", service)
+        self.assertIn("TTYPath=/dev/tty1", service)
+        self.assertIn("StandardInput=tty-force", service)
+        self.assertIn("TTYReset=yes", service)
+        self.assertIn("TTYVHangup=yes", service)
+        self.assertIn("TTYVTDisallocate=yes", service)
 
 
 if __name__ == "__main__":
