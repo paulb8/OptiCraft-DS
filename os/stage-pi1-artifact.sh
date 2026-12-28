@@ -6,6 +6,24 @@ REPO_ROOT="${2:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 STATUS_FILE="$ARTIFACT_DIR/RUNTIME-STATUS.txt"
 GAME_BINARY="$ARTIFACT_DIR/bin/OptiCraft"
 
+# Keep this gate aligned with REQUIRED_RUNTIME_ASSETS in package-pi1.sh.
+REQUIRED_RUNTIME_ASSETS=(
+  "terrain.png"
+  "font/default.png" "font/alternate.png"
+  "gui/gui.png" "gui/icons.png" "gui/items.png" "gui/background.png"
+  "gui/inventory.png" "gui/crafting.png" "gui/furnace.png"
+  "gui/container.png" "gui/trap.png" "gui/alchemy.png" "gui/enchant.png"
+  "gui/allitems.png"
+  "title/mojang.png" "title/mclogo.png" "title/splashes.txt"
+  "title/bg/panorama0.png" "title/bg/panorama1.png" "title/bg/panorama2.png"
+  "title/bg/panorama3.png" "title/bg/panorama4.png" "title/bg/panorama5.png"
+  "terrain/sun.png" "terrain/moon_phases.png"
+  "environment/clouds.png" "environment/rain.png" "environment/snow.png"
+  "misc/tunnel.png" "misc/pumpkinblur.png" "misc/vignette.png"
+  "item/xporb.png" "item/chest.png" "item/largechest.png" "item/arrows.png"
+  "mob/char.png" "armor/power.png" "achievement/bg.png"
+)
+
 if [[ ! -x "$GAME_BINARY" ]]; then
   echo "ARMv6 artifact is missing executable bin/OptiCraft" >&2
   exit 2
@@ -29,8 +47,19 @@ fi
 status="$(tr -d '\r\n' < "$STATUS_FILE")"
 case "$status" in
   READY_FOR_HARDWARE_TEST)
-    if [[ ! -s "$ARTIFACT_DIR/bin/assets/terrain.png" ]]; then
-      echo "ARMv6 package claims required assets are ready, but terrain.png is missing." >&2
+    missing_assets=()
+    for relative_path in "${REQUIRED_RUNTIME_ASSETS[@]}"; do
+      if [[ ! -s "$ARTIFACT_DIR/bin/assets/$relative_path" ]]; then
+        missing_assets+=("$relative_path")
+      fi
+    done
+    if [[ "${#missing_assets[@]}" -gt 0 ]]; then
+      printf 'ARMv6 artifact falsely claims READY_FOR_HARDWARE_TEST; %s required assets are missing:\n' "${#missing_assets[@]}" >&2
+      printf ' - %s\n' "${missing_assets[@]}" >&2
+      exit 3
+    fi
+    if [[ -s "$ARTIFACT_DIR/MISSING-ASSETS.txt" ]]; then
+      echo "ARMv6 artifact claims READY_FOR_HARDWARE_TEST but MISSING-ASSETS.txt is not empty." >&2
       exit 3
     fi
     mkdir -p "$REPO_ROOT/bin/pi1" "$REPO_ROOT/data/assets" "$REPO_ROOT/data/resources"
@@ -42,7 +71,7 @@ case "$status" in
     echo "Staged game binary and authorized runtime assets."
     ;;
   INCOMPLETE_MISSING_ASSETS)
-    echo "::warning::ARMv6 executable exists, but its package has no required terrain asset. Building a controller-only image."
+    echo "::warning::ARMv6 executable exists, but its package is incomplete. Building a controller-only image."
     ;;
   *)
     echo "Unrecognized ARMv6 runtime status: $status" >&2

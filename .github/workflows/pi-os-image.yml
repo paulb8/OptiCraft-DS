@@ -2,7 +2,9 @@ name: Build OptiCraft Raspberry Pi OS image
 
 on:
   push:
-    branches: [pi-gles2-graphics]
+    branches:
+      - pi-gles2-graphics
+      - "audit/**"
     paths:
       - ".github/workflows/pi-os-image.yml"
       - "os/**"
@@ -59,7 +61,7 @@ jobs:
             gh run download "$run_id" --name opticraft-pi1-armv6 --dir "$artifact_dir"
             bash os/stage-pi1-artifact.sh "$artifact_dir" "$GITHUB_WORKSPACE"
           else
-            echo "No compatible successful ARMv6 build found; building controller-only image."
+            echo "No compatible successful ARMv6 build found; building the custom OptiCraft OS without the game runtime."
           fi
 
       - name: Enable binfmt_misc on the build host
@@ -81,28 +83,52 @@ jobs:
           set -euxo pipefail
           arch-test armhf
 
-      - name: Build 32-bit Raspberry Pi OS base image
+      - name: Build custom OptiCraft Raspberry Pi OS image
         run: |
           chmod +x os/build-image.sh
           ./os/build-image.sh
 
-      - name: Publish image checksums
+      - name: Label image contents and verify image archives
         run: |
-          cd os/.pi-gen-work/pi-gen/deploy
-          sha256sum *.img.xz | sudo tee SHA256SUMS
-          for image in *.img.xz; do xz --test "$image"; done
-
-      - name: Prepare clean image download bundle
-        run: |
+          set -euo pipefail
+          deploy="os/.pi-gen-work/pi-gen/deploy"
           mkdir -p os/image-artifact
-          cp os/.pi-gen-work/pi-gen/deploy/*.img.xz os/image-artifact/
-          cp os/.pi-gen-work/pi-gen/deploy/SHA256SUMS os/image-artifact/
+          required_assets=(
+            "terrain.png"
+            "font/default.png" "font/alternate.png"
+            "gui/gui.png" "gui/icons.png" "gui/items.png" "gui/background.png"
+            "gui/inventory.png" "gui/crafting.png" "gui/furnace.png"
+            "gui/container.png" "gui/trap.png" "gui/alchemy.png" "gui/enchant.png"
+            "gui/allitems.png"
+            "title/mojang.png" "title/mclogo.png" "title/splashes.txt"
+            "title/bg/panorama0.png" "title/bg/panorama1.png" "title/bg/panorama2.png"
+            "title/bg/panorama3.png" "title/bg/panorama4.png" "title/bg/panorama5.png"
+            "terrain/sun.png" "terrain/moon_phases.png"
+            "environment/clouds.png" "environment/rain.png" "environment/snow.png"
+            "misc/tunnel.png" "misc/pumpkinblur.png" "misc/vignette.png"
+            "item/xporb.png" "item/chest.png" "item/largechest.png" "item/arrows.png"
+            "mob/char.png" "armor/power.png" "achievement/bg.png"
+          )
+          runtime_complete=1
+          for asset in "${required_assets[@]}"; do
+            [[ -s "data/assets/$asset" ]] || runtime_complete=0
+          done
+          if [[ -x bin/pi1/OptiCraft && "$runtime_complete" -eq 1 ]]; then
+            printf '%s\\n' "GAME_RUNTIME_STAGED" > os/image-artifact/IMAGE-MODE.txt
+          else
+            printf '%s\\n' "CUSTOM_OS_CONTROLLER_ONLY_GAME_ASSETS_NOT_STAGED" > os/image-artifact/IMAGE-MODE.txt
+          fi
+          cp "$deploy"/*.img.xz os/image-artifact/
+          for image in os/image-artifact/*.img.xz; do
+            xz --test "$image"
+            (cd os/image-artifact && sha256sum "$(basename "$image")") >> os/image-artifact/SHA256SUMS
+          done
           cp os/create-imager-manifest.py os/image-artifact/
 
-      - name: Upload flashable SD-card image
+      - name: Upload flashable OptiCraft OS image
         uses: actions/upload-artifact@v4
         with:
-          name: opticraft-pi-os-controller-base
+          name: opticraft-pi-os-image
           path: os/image-artifact/*
           if-no-files-found: error
           compression-level: 0
