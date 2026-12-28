@@ -2,7 +2,7 @@ name: Publish OptiCraft website
 
 on:
   push:
-    branches: [pi-gles2-graphics]
+    branches: [pi-gles2-graphics, feature/opticraft-os-shell]
     paths:
       - "website/**"
       - ".github/workflows/opticraft-website.yml"
