@@ -18,6 +18,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install shared GLES2 headers used by common sources
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends libgles2-mesa-dev
+
       - name: Single player ROM
         working-directory: src/dsi
         run: make -f Makefile.game -j"$(nproc)" NAME=OptiCraftDS SPECS=$BLOCKSDS/sys/crts/ds_arm9.specs
