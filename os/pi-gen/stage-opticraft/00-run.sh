@@ -16,6 +16,32 @@ install -m 0644 "${STAGE_DIR}/files/opticraft-game.service" "${ROOTFS_DIR}/etc/s
 install -d "${ROOTFS_DIR}/etc/modules-load.d"
 printf 'uinput\n' > "${ROOTFS_DIR}/etc/modules-load.d/opticraft-uinput.conf"
 
+# Give the installed system its own distribution identity and console branding.
+cat > "${ROOTFS_DIR}/etc/os-release" <<'EOF'
+NAME="OptiCraft OS"
+PRETTY_NAME="OptiCraft OS - Raspberry Pi Edition"
+ID=opticraft
+ID_LIKE=debian
+VERSION="1.0 (Trixie base)"
+VERSION_ID="1.0"
+VERSION_CODENAME=trixie
+HOME_URL="https://github.com/paulb8/OptiCraft-DS"
+EOF
+cat > "${ROOTFS_DIR}/etc/issue" <<'EOF'
+\n
+OptiCraft OS - Raspberry Pi Edition
+Dedicated OptiCraft system
+\n
+EOF
+cat > "${ROOTFS_DIR}/etc/motd" <<'EOF'
+OptiCraft OS
+------------
+Dedicated OptiCraft system. No general-purpose desktop is installed.
+Game status: check with: systemctl status opticraft-game
+Local controller: http://opticraft.local:8080/
+EOF
+printf 'opticraft\n' > "${ROOTFS_DIR}/etc/hostname"
+
 # pi-gen Trixie enables VC4 KMS/V3D by default; enforce it for SDL KMSDRM.
 BOOT_CONFIG="${ROOTFS_DIR}/boot/firmware/config.txt"
 if [ ! -f "$BOOT_CONFIG" ]; then
@@ -23,7 +49,7 @@ if [ ! -f "$BOOT_CONFIG" ]; then
     exit 1
 fi
 if ! grep -Eq '^dtoverlay=vc4-kms-v3d([,[:space:]]|$)' "$BOOT_CONFIG"; then
-    printf '\n# OptiCraft requires the VC4 KMS/V3D driver\ndtoverlay=vc4-kms-v3d\n' >> "$BOOT_CONFIG"
+    printf '\n# OptiCraft OS uses the VC4 KMS/V3D display stack\ndtoverlay=vc4-kms-v3d\n' >> "$BOOT_CONFIG"
 fi
 
 # A binary is optional for a controller-only base image. Never install a game
