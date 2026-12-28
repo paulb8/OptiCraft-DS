@@ -93,10 +93,30 @@ jobs:
           set -euo pipefail
           deploy="os/.pi-gen-work/pi-gen/deploy"
           mkdir -p os/image-artifact
-          if [[ -x bin/pi1/OptiCraft && -s data/assets/terrain.png ]]; then
-            printf '%s\n' "GAME_RUNTIME_STAGED" > os/image-artifact/IMAGE-MODE.txt
+          required_assets=(
+            "terrain.png"
+            "font/default.png" "font/alternate.png"
+            "gui/gui.png" "gui/icons.png" "gui/items.png" "gui/background.png"
+            "gui/inventory.png" "gui/crafting.png" "gui/furnace.png"
+            "gui/container.png" "gui/trap.png" "gui/alchemy.png" "gui/enchant.png"
+            "gui/allitems.png"
+            "title/mojang.png" "title/mclogo.png" "title/splashes.txt"
+            "title/bg/panorama0.png" "title/bg/panorama1.png" "title/bg/panorama2.png"
+            "title/bg/panorama3.png" "title/bg/panorama4.png" "title/bg/panorama5.png"
+            "terrain/sun.png" "terrain/moon_phases.png"
+            "environment/clouds.png" "environment/rain.png" "environment/snow.png"
+            "misc/tunnel.png" "misc/pumpkinblur.png" "misc/vignette.png"
+            "item/xporb.png" "item/chest.png" "item/largechest.png" "item/arrows.png"
+            "mob/char.png" "armor/power.png" "achievement/bg.png"
+          )
+          runtime_complete=1
+          for asset in "${required_assets[@]}"; do
+            [[ -s "data/assets/$asset" ]] || runtime_complete=0
+          done
+          if [[ -x bin/pi1/OptiCraft && "$runtime_complete" -eq 1 ]]; then
+            printf '%s\\n' "GAME_RUNTIME_STAGED" > os/image-artifact/IMAGE-MODE.txt
           else
-            printf '%s\n' "CUSTOM_OS_CONTROLLER_ONLY_GAME_ASSETS_NOT_STAGED" > os/image-artifact/IMAGE-MODE.txt
+            printf '%s\\n' "CUSTOM_OS_CONTROLLER_ONLY_GAME_ASSETS_NOT_STAGED" > os/image-artifact/IMAGE-MODE.txt
           fi
           cp "$deploy"/*.img.xz os/image-artifact/
           for image in os/image-artifact/*.img.xz; do
