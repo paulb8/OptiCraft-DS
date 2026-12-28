@@ -48,7 +48,9 @@ body{background:radial-gradient(ellipse at 50% 50%,#252b31 0,#11151a 48%,#07090c
 #portrait p{color:#b3bbc2;font-size:13px;margin:0}
 @media(orientation:portrait){#portrait{display:grid}#stage:before{display:none}}
 @media(max-height:430px) and (orientation:landscape){.brand,.status{top:9px}.joystick{width:min(34vh,150px);height:min(34vh,150px)}#move{left:5vw}#look{right:24vw}.face-buttons{top:12vh;right:4vw}.middle{gap:5px}.midbtn{height:10vh;min-height:30px}#pause{height:8vh;min-height:26px;transform:translateY(-7px)}#activity{bottom:44px}}
-</style>
+/* Explicitly suppress any legacy hotbar markup/styles. */
+ .hotbar,.hotbar-container,#hotbar,[data-hotbar],[data-slot]{display:none!important;visibility:hidden!important}
+ </style>
 </head>
 <body>
 <div id="stage" aria-label="OptiCraft landscape touch controller">
