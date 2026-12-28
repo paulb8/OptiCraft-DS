@@ -103,5 +103,98 @@ class PiKeyboardAndTextureTests(unittest.TestCase):
         self.assertNotIn("cursor / sizeWidth", renderer)
 
 
+class PiArtifactStagingTests(unittest.TestCase):
+    REQUIRED_ASSETS = (
+        "terrain.png",
+        "font/default.png", "font/alternate.png",
+        "gui/gui.png", "gui/icons.png", "gui/items.png", "gui/background.png",
+        "gui/inventory.png", "gui/crafting.png", "gui/furnace.png",
+        "gui/container.png", "gui/trap.png", "gui/alchemy.png", "gui/enchant.png",
+        "gui/allitems.png",
+        "title/mojang.png", "title/mclogo.png", "title/splashes.txt",
+        *(f"title/bg/panorama{i}.png" for i in range(6)),
+        "terrain/sun.png", "terrain/moon_phases.png",
+        "environment/clouds.png", "environment/rain.png", "environment/snow.png",
+        "misc/tunnel.png", "misc/pumpkinblur.png", "misc/vignette.png",
+        "item/xporb.png", "item/chest.png", "item/largechest.png", "item/arrows.png",
+        "mob/char.png", "armor/power.png", "achievement/bg.png",
+    )
+
+    def _make_artifact(self, root, missing=(), status="READY_FOR_HARDWARE_TEST"):
+        import hashlib
+
+        artifact = root / "artifact"
+        assets = artifact / "bin" / "assets"
+        assets.mkdir(parents=True)
+        binary = artifact / "bin" / "OptiCraft"
+        binary.write_text("#!/bin/sh\\nexit 0\\n", encoding="utf-8")
+        binary.chmod(0o755)
+        missing = set(missing)
+        for relative in self.REQUIRED_ASSETS:
+            if relative in missing:
+                continue
+            target = assets / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(b"test-only-placeholder")
+        (artifact / "RUNTIME-STATUS.txt").write_text(status + "\\n", encoding="utf-8")
+        (artifact / "MISSING-ASSETS.txt").write_text(
+            "" if status == "READY_FOR_HARDWARE_TEST" else "missing\\n",
+            encoding="utf-8",
+        )
+        files = sorted(p for p in (artifact / "bin").rglob("*") if p.is_file())
+        checksums = "".join(
+            f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(artifact).as_posix()}\\n"
+            for p in files
+        )
+        (artifact / "SHA256SUMS").write_text(checksums, encoding="utf-8")
+        return artifact
+
+    def test_ready_artifact_stages_only_after_all_required_assets_exist(self):
+        root = Path(__file__).resolve().parents[1]
+        script = root / "os/stage-pi1-artifact.sh"
+        with tempfile.TemporaryDirectory() as temp:
+            temp_root = Path(temp)
+            artifact = self._make_artifact(temp_root)
+            destination = temp_root / "repo"
+            result = subprocess.run(
+                ["bash", str(script), str(artifact), str(destination)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue((destination / "bin/pi1/OptiCraft").is_file())
+            self.assertTrue((destination / "data/assets/terrain.png").is_file())
+
+    def test_ready_label_is_rejected_if_any_required_asset_is_missing(self):
+        root = Path(__file__).resolve().parents[1]
+        script = root / "os/stage-pi1-artifact.sh"
+        with tempfile.TemporaryDirectory() as temp:
+            temp_root = Path(temp)
+            artifact = self._make_artifact(temp_root, missing={"gui/crafting.png"})
+            destination = temp_root / "repo"
+            result = subprocess.run(
+                ["bash", str(script), str(artifact), str(destination)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 3)
+            self.assertIn("gui/crafting.png", result.stderr)
+            self.assertFalse((destination / "bin/pi1/OptiCraft").exists())
+
+    def test_incomplete_artifact_is_not_staged_as_a_game(self):
+        root = Path(__file__).resolve().parents[1]
+        script = root / "os/stage-pi1-artifact.sh"
+        with tempfile.TemporaryDirectory() as temp:
+            temp_root = Path(temp)
+            artifact = self._make_artifact(
+                temp_root, status="INCOMPLETE_MISSING_ASSETS"
+            )
+            destination = temp_root / "repo"
+            result = subprocess.run(
+                ["bash", str(script), str(artifact), str(destination)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertFalse((destination / "bin/pi1/OptiCraft").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
