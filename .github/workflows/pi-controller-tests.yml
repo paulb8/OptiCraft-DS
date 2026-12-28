@@ -2,7 +2,7 @@ name: Raspberry Pi controller tests
 
 on:
   push:
-    branches: [pi-gles2-graphics]
+    branches: [pi-gles2-graphics, 'audit/**', 'feature/**']
     paths:
       - "os/control/**"
       - "platform/**"
