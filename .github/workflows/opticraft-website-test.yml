@@ -1,0 +1,31 @@
+name: Test OptiCraft website
+
+on:
+  push:
+    branches: [feature/opticraft-os-shell, pi-gles2-graphics]
+    paths:
+      - "website/**"
+      - "tests/test_website.py"
+      - ".github/workflows/opticraft-website-test.yml"
+  pull_request:
+    paths:
+      - "website/**"
+      - "tests/test_website.py"
+      - ".github/workflows/opticraft-website-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  website-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Check website HTML and JavaScript
+        run: python3 tests/test_website.py
