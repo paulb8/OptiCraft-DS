@@ -127,7 +127,7 @@ class PiArtifactStagingTests(unittest.TestCase):
         assets = artifact / "bin" / "assets"
         assets.mkdir(parents=True)
         binary = artifact / "bin" / "OptiCraft"
-        binary.write_text("#!/bin/sh\\nexit 0\\n", encoding="utf-8")
+        binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
         binary.chmod(0o755)
         missing = set(missing)
         for relative in self.REQUIRED_ASSETS:
@@ -136,14 +136,14 @@ class PiArtifactStagingTests(unittest.TestCase):
             target = assets / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(b"test-only-placeholder")
-        (artifact / "RUNTIME-STATUS.txt").write_text(status + "\\n", encoding="utf-8")
+        (artifact / "RUNTIME-STATUS.txt").write_text(status + "\n", encoding="utf-8")
         (artifact / "MISSING-ASSETS.txt").write_text(
-            "" if status == "READY_FOR_HARDWARE_TEST" else "missing\\n",
+            "" if status == "READY_FOR_HARDWARE_TEST" else "missing\n",
             encoding="utf-8",
         )
         files = sorted(p for p in (artifact / "bin").rglob("*") if p.is_file())
         checksums = "".join(
-            f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(artifact).as_posix()}\\n"
+            f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(artifact).as_posix()}\n"
             for p in files
         )
         (artifact / "SHA256SUMS").write_text(checksums, encoding="utf-8")
