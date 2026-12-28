@@ -1,4 +1,10 @@
 #!/bin/bash -e
+
+# pi-gen stages must seed their rootfs from the preceding stage before
+# installing custom files. This runs as the first executable stage script.
+if [ ! -d "${ROOTFS_DIR}" ]; then
+    copy_previous
+fi
 install -d "${ROOTFS_DIR}/var/lib/opticraft"
 chmod 0700 "${ROOTFS_DIR}/var/lib/opticraft"
 install -d "${ROOTFS_DIR}/opt/opticraft/control"
