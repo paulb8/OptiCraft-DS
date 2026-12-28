@@ -1,4 +1,4 @@
-name: Build OptiCraft Raspberry Pi OS image
+name: Build OptiCraft OS image
 
 on:
   push:
@@ -128,7 +128,7 @@ jobs:
       - name: Upload flashable OptiCraft OS image
         uses: actions/upload-artifact@v4
         with:
-          name: opticraft-pi-os-image
+          name: opticraft-os-image
           path: os/image-artifact/*
           if-no-files-found: error
           compression-level: 0
