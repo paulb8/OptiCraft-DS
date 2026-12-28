@@ -62,9 +62,9 @@ must remain private unless redistribution rights are confirmed.
 
 ## Build from GitHub Actions
 
-Open **Actions → Build OptiCraft Raspberry Pi OS image → Run workflow** on
+Open **Actions → Build OptiCraft OS image → Run workflow** on
 the intended branch. The workflow produces an artifact named
-`opticraft-pi-os-image`. Check `IMAGE-MODE.txt` before flashing:
+`opticraft-os-image`. Check `IMAGE-MODE.txt` before flashing:
 `GAME_RUNTIME_STAGED` means the executable and enumerated assets were
 included; `CUSTOM_OS_CONTROLLER_ONLY_GAME_ASSETS_NOT_STAGED` means the
 custom OS boots without the game runtime.
@@ -75,7 +75,7 @@ plays audio, or achieves playable performance.
 
 ## Flashing
 
-1. Download and extract the `opticraft-pi-os-image` workflow artifact.
+1. Download and extract the `opticraft-os-image` workflow artifact.
 2. Read `IMAGE-MODE.txt` and `SHA256SUMS`.
 3. Open Raspberry Pi Imager and choose **Choose OS → Use custom**.
 4. Select the `.img.xz` image directly.
