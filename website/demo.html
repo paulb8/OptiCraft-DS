@@ -1,39 +1,90 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0e13">
-<title>OptiCraft · Controller Demo</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080a0d">
+<title>OptiCraft · Landscape Controller</title>
 <style>
-:root{color-scheme:dark;--bg:#0b0e13;--panel:#141d28;--line:#304052;--text:#f3f6fa;--muted:#9eacbb;--mint:#9de6c4;--blue:#8ebcff}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:clamp(12px,3vw,28px);background:radial-gradient(ellipse at 80% 0%,#1b2b35 0,transparent 40%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{max-width:980px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}.brand{font-size:12px;letter-spacing:.16em;font-weight:900}.brand span{color:var(--mint)}.badge{font-size:10px;color:var(--blue);border:1px solid #45617a;border-radius:99px;padding:6px 10px;letter-spacing:.12em}.intro{display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:15px}.intro h1{font-size:clamp(28px,6vw,43px);letter-spacing:-.05em;margin:0}.intro p{color:var(--muted);font-size:13px;margin:5px 0 0}.btn,.key{font:inherit;cursor:pointer;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}.btn{border:1px solid var(--line);background:#1b2937;color:var(--text);padding:10px 13px;border-radius:10px;font-weight:700;font-size:12px}.btn.primary{background:var(--mint);color:#102019;border-color:var(--mint)}.panel{border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#151f2a,#101720);padding:15px;min-width:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.heading{font-size:11px;letter-spacing:.15em;color:#b6c6d6;font-weight:800;margin:0 0 12px}.move{display:grid;grid-template-columns:1fr 105px;gap:12px;align-items:center}.dpad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:260px;margin:auto;aspect-ratio:1}.key{border:1px solid #43586e;background:linear-gradient(145deg,#26394c,#182431);color:#f5f8fc;border-radius:12px;font-weight:800;box-shadow:inset 0 1px #ffffff12,0 4px 12px #0003}.key:active,.key.down{background:#315647;border-color:var(--mint);transform:scale(.98)}.dpad .key{font-size:clamp(22px,4vw,32px)}.blank{visibility:hidden}.actions{display:grid;gap:8px}.actions .key{min-height:62px;font-size:12px}.glyph{display:block;color:var(--mint);font-size:22px}.lookrow{display:grid;grid-template-columns:1fr 80px;gap:10px}.look{min-height:180px;border:1px dashed #536a80;border-radius:13px;background:radial-gradient(circle,#1d2b39,#0e151e);display:grid;place-items:center;position:relative;touch-action:none;color:#91a5ba;user-select:none}.look strong{font-size:38px;font-weight:300;color:#c5d7e8}.look small{position:absolute;bottom:9px;font-size:9px;letter-spacing:.2em}.jump{border-radius:50%;align-self:end;aspect-ratio:1}.jump .glyph{font-size:26px}.bottom{display:grid;grid-template-columns:76px 76px 1fr;gap:8px;margin-top:13px}.utility{display:grid;align-content:center;justify-items:center;gap:4px}.utility .glyph{font-size:21px}.hotpanel{padding:10px}.hotbar{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}.slot{aspect-ratio:1;border-radius:8px;font-size:12px}.slot.selected{border:2px solid var(--mint);background:#29483d}.footgrid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:13px}.feed{height:105px;overflow:auto;display:grid;align-content:start;gap:5px}.event{font-size:11px;color:#b6c4d2;padding:6px 8px;background:#0d141c;border-radius:7px}.event b{color:var(--mint)}.state{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #263545}.state:last-child{border:0}.notice{margin-top:13px;padding:11px 13px;border:1px solid #3a5269;background:#111c27;color:#b9c9d9;border-radius:11px;font-size:11px}.back{color:var(--mint);text-decoration:none;font-size:12px}
-@media(max-width:650px){.intro{display:block}.intro .btn{margin-top:12px}.grid,.footgrid{grid-template-columns:1fr}.bottom{grid-template-columns:58px 58px 1fr}.panel{padding:12px}.look{min-height:155px}.move{grid-template-columns:1fr 88px}.actions .key{min-height:55px}}
-</style></head>
-<body><div class="wrap">
-<header><div class="brand">◈ OPTICRAFT <span>· PI EDITION</span></div><span class="badge">INTERACTIVE TEST BUILD</span></header>
-<section class="intro"><div><h1>Controller preview</h1><p>Try the touch controls. Everything here is simulated in your browser—no Pi needed.</p></div><button class="btn" id="reset" type="button">Reset demo</button></section>
-<main>
-<div class="grid">
-<section class="panel"><h2 class="heading">MOVEMENT</h2><div class="move"><div class="dpad">
-<span class="blank"></span><button class="key" data-key="W" aria-label="Forward">▲</button><span class="blank"></span>
-<button class="key" data-key="A" aria-label="Left">◀</button><button class="key" data-key="S" aria-label="Back">▼</button><button class="key" data-key="D" aria-label="Right">▶</button>
-<span class="blank"></span><span class="blank"></span><span class="blank"></span></div>
-<div class="actions"><button class="key" data-key="ESC"><span class="glyph">Ⅱ</span>PAUSE</button><button class="key" data-key="E"><span class="glyph">▣</span>INVENTORY</button><button class="key" data-key="Q"><span class="glyph">↓</span>DROP</button></div></div></section>
-<section class="panel"><h2 class="heading">LOOK AROUND</h2><div class="lookrow"><div class="look" id="look" role="application" aria-label="Drag to look"><strong>＋</strong><small>DRAG TO AIM</small></div><button class="key jump" data-key="SPACE"><span class="glyph">↑</span>JUMP</button></div></section>
+:root{color-scheme:dark;--bg:#080a0d;--panel:#15191e;--panel2:#20262d;--line:#69727b;--line2:#aeb6be;--white:#f4f6f8;--grey:#aeb5bc;--dark:#11151a}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--white);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+body{background:radial-gradient(ellipse at 50% 50%,#252b31 0,#11151a 48%,#07090c 100%)}
+#stage{position:relative;width:100vw;height:100dvh;min-height:100%;overflow:hidden;isolation:isolate}
+#stage:before{content:"";position:absolute;inset:12px;border:1px solid #ffffff20;border-radius:24px;box-shadow:inset 0 0 50px #0008,0 0 45px #0008;pointer-events:none}
+.brand{position:absolute;top:max(18px,env(safe-area-inset-top));left:max(24px,env(safe-area-inset-left));font-size:clamp(10px,1.35vw,14px);letter-spacing:.22em;font-weight:900;color:#e9edf0;text-shadow:0 2px 8px #000}
+.brand span{color:#9ca5ad;font-weight:600}
+.status{position:absolute;top:max(18px,env(safe-area-inset-top));right:max(24px,env(safe-area-inset-right));font-size:9px;letter-spacing:.18em;color:#858e97}
+.control{position:absolute;display:grid;place-items:center;color:var(--white);border:1px solid #aeb6be;background:linear-gradient(145deg,#3a4149 0%,#20262d 48%,#11161b 100%);box-shadow:inset 0 1px 0 #ffffff48,inset 0 -5px 12px #0008,0 8px 22px #0009;cursor:pointer;touch-action:none;outline:none}
+.control:after{content:"";position:absolute;inset:4px;border:1px solid #ffffff18;border-radius:inherit;pointer-events:none}
+.control:active,.control.down{filter:brightness(1.35);transform:scale(.96);border-color:#fff}
+.joystick{position:absolute;width:clamp(118px,20vh,190px);height:clamp(118px,20vh,190px);border-radius:50%;border:1px solid #8b949d;background:radial-gradient(circle at 48% 40%,#343b43 0,#1a2026 56%,#0b0e12 100%);box-shadow:inset 0 0 0 7px #ffffff08,inset 0 12px 28px #000b,0 10px 25px #0009;touch-action:none}
+.joystick:before{content:"";position:absolute;inset:13%;border-radius:50%;border:1px dashed #ffffff20}
+.stick{position:absolute;left:50%;top:50%;width:48%;height:48%;border-radius:50%;transform:translate(-50%,-50%);border:1px solid #d8dde1;background:radial-gradient(circle at 35% 28%,#7c858e,#3b424a 58%,#171c21 100%);box-shadow:inset 0 2px 5px #ffffff55,inset 0 -7px 12px #0009,0 5px 12px #000b;pointer-events:none}
+.joystick label{position:absolute;left:50%;bottom:-25px;transform:translateX(-50%);font-size:10px;letter-spacing:.2em;color:#aeb6be;font-weight:800;white-space:nowrap}
+#move{left:clamp(28px,7vw,110px);top:50%;transform:translateY(-50%)}
+#look{right:clamp(160px,23vw,330px);top:50%;transform:translateY(-50%)}
+.middle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.8vh,16px);width:clamp(84px,11vw,138px)}
+.midbtn{position:relative;width:100%;height:clamp(38px,7.5vh,62px);border-radius:12px;font-weight:900;letter-spacing:.1em;font-size:clamp(9px,1.2vw,12px)}
+.midbtn .symbol{font-size:clamp(16px,2.2vw,22px);display:block;line-height:1.1;color:#f0f2f4}
+#pause{transform:translateY(-14px);height:clamp(34px,6.4vh,54px)}
+#inventory{height:clamp(42px,7.8vh,66px)}
+#crouch{height:clamp(38px,7vh,58px)}
+.face-buttons{position:absolute;right:clamp(24px,5.5vw,88px);top:clamp(55px,13vh,120px);width:clamp(116px,17vw,205px);height:clamp(116px,19vh,180px)}
+.face{position:absolute;width:clamp(53px,8.5vh,76px);height:clamp(53px,8.5vh,76px);border-radius:50%;font-size:clamp(20px,3vh,29px);font-weight:950}
+.face small{position:absolute;bottom:-18px;font-size:8px;letter-spacing:.12em;color:#c3c9ce;white-space:nowrap}
+#buttonB{left:0;top:0}
+#buttonA{right:0;bottom:0}
+#buttonB{background:linear-gradient(145deg,#555d66,#272e35 60%,#14191e)}
+#buttonA{background:linear-gradient(145deg,#e1e5e8,#858e97 55%,#30373e);color:#11161b;text-shadow:0 1px #fff8}
+#buttonA small{color:#d5d9dd}
+.hotbar{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:5px;opacity:.9}
+.slot{width:clamp(24px,3.4vw,38px);height:clamp(24px,4.4vh,38px);border:1px solid #737d86;border-radius:6px;background:linear-gradient(145deg,#252c33,#101419);color:#dfe3e7;font-size:10px}
+.slot.selected{border:2px solid #fff;background:#626b74;color:#080a0d}
+#activity{position:absolute;left:50%;bottom:clamp(55px,9vh,82px);transform:translateX(-50%);font-size:9px;letter-spacing:.12em;color:#737d86;white-space:nowrap}
+#portrait{display:none;position:absolute;z-index:20;inset:0;background:#090c10;place-items:center;text-align:center;padding:30px}
+#portrait .card{max-width:320px;border:1px solid #626c76;border-radius:18px;padding:25px;background:#171d23;box-shadow:0 15px 45px #000}
+#portrait strong{display:block;font-size:22px;letter-spacing:.08em;margin-bottom:8px}
+#portrait p{color:#b3bbc2;font-size:13px;margin:0}
+@media(orientation:portrait){#portrait{display:grid}#stage:before{display:none}}
+@media(max-height:430px) and (orientation:landscape){.brand,.status{top:9px}.joystick{width:min(34vh,150px);height:min(34vh,150px)}#move{left:5vw}#look{right:24vw}.face-buttons{top:12vh;right:4vw}.middle{gap:5px}.midbtn{height:10vh;min-height:30px}#pause{height:8vh;min-height:26px;transform:translateY(-7px)}.hotbar{bottom:7px}#activity{bottom:44px}}
+</style>
+</head>
+<body>
+<div id="stage" aria-label="OptiCraft landscape touch controller">
+<div class="brand">◈ OPTICRAFT <span> / PI EDITION</span></div><div class="status">LANDSCAPE CONTROLLER · TEST BUILD</div>
+<div class="joystick" id="move" role="application" aria-label="Left joystick to move"><div class="stick"></div><label>MOVE</label></div>
+<div class="joystick" id="look" role="application" aria-label="Right joystick to look around"><div class="stick"></div><label>LOOK</label></div>
+<div class="middle" aria-label="Middle controls">
+<button class="control midbtn" id="pause" data-key="ESC"><span class="symbol">Ⅱ</span>PAUSE</button>
+<button class="control midbtn" id="inventory" data-key="E"><span class="symbol">▤</span>INVENTORY</button>
+<button class="control midbtn" id="crouch" data-key="SHIFT"><span class="symbol">⌄</span>CROUCH</button>
 </div>
-<div class="bottom"><button class="key utility" data-key="SHIFT"><span class="glyph">▣</span>CROUCH</button><button class="key utility" data-key="CTRL"><span class="glyph">»</span>SPRINT</button>
-<section class="panel hotpanel"><h2 class="heading">HOTBAR · SELECT A SLOT</h2><div class="hotbar"><button class="key slot selected" data-slot="1">1</button><button class="key slot" data-slot="2">2</button><button class="key slot" data-slot="3">3</button><button class="key slot" data-slot="4">4</button><button class="key slot" data-slot="5">5</button><button class="key slot" data-slot="6">6</button><button class="key slot" data-slot="7">7</button><button class="key slot" data-slot="8">8</button><button class="key slot" data-slot="9">9</button></div></section></div>
-<div class="footgrid"><section class="panel"><h2 class="heading">INPUT ACTIVITY <span id="count" style="float:right">0 EVENTS</span></h2><div class="feed" id="feed" aria-live="polite"><div class="event">Ready — press any control.</div></div></section>
-<section class="panel"><h2 class="heading">SIMULATED DEVICE</h2><div class="state"><span>Device</span><b>OptiCraft Pi · Demo</b></div><div class="state"><span>Connection</span><b style="color:var(--mint)">Browser simulation</b></div><div class="state"><span>Game</span><b>Not connected</b></div><div class="state"><span>Network input</span><b>Disabled</b></div></section></div>
-</main><div class="notice">DEMO ONLY — inputs animate the controls and appear in the activity log. Nothing is sent to a Raspberry Pi. Live device pairing will be added separately.</div><p><a class="back" href="index.html">← Back to OptiCraft home</a></p>
+<div class="face-buttons" aria-label="Action buttons">
+<button class="control face" id="buttonB" data-action="B"><span>B</span><small>SELECT / USE</small></button>
+<button class="control face" id="buttonA" data-action="A"><span>A</span><small>HIT / ATTACK</small></button>
+</div>
+<div class="hotbar" aria-label="Hotbar selection">
+<button class="slot selected" data-slot="1">1</button><button class="slot" data-slot="2">2</button><button class="slot" data-slot="3">3</button><button class="slot" data-slot="4">4</button><button class="slot" data-slot="5">5</button><button class="slot" data-slot="6">6</button><button class="slot" data-slot="7">7</button><button class="slot" data-slot="8">8</button><button class="slot" data-slot="9">9</button>
+</div>
+<div id="activity" aria-live="polite">READY · TOUCH A CONTROL TO TEST</div>
+<div id="portrait"><div class="card"><strong>ROTATE YOUR PHONE</strong><p>OptiCraft's controller is designed to be used horizontally in landscape mode.</p></div></div>
 </div>
 <script>
 (()=>{'use strict';
-const feed=document.querySelector('#feed'),count=document.querySelector('#count');let n=0,point=null;
-function log(kind,detail){n++;const el=document.createElement('div');el.className='event';const b=document.createElement('b');b.textContent=kind;el.append(b,document.createTextNode(' · '+detail));feed.prepend(el);while(feed.children.length>16)feed.lastElementChild.remove();count.textContent=n+' EVENTS'}
-document.querySelectorAll('[data-key]').forEach(btn=>{let active=false;const start=e=>{e.preventDefault();if(active)return;active=true;btn.classList.add('down');log('CONTROL',btn.dataset.key)};const end=()=>{active=false;btn.classList.remove('down')};btn.addEventListener('pointerdown',start);['pointerup','pointercancel','lostpointercapture'].forEach(t=>btn.addEventListener(t,end));btn.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!active)start(e)});btn.addEventListener('keyup',end)});
-document.querySelectorAll('[data-slot]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-slot]').forEach(x=>x.classList.toggle('selected',x===btn));log('HOTBAR','Slot '+btn.dataset.slot+' selected')}));
-const look=document.querySelector('#look');look.addEventListener('pointerdown',e=>{point={x:e.clientX,y:e.clientY};look.setPointerCapture(e.pointerId);e.preventDefault();log('LOOK','Started')});look.addEventListener('pointermove',e=>{if(!point)return;const dx=Math.round(e.clientX-point.x),dy=Math.round(e.clientY-point.y);point={x:e.clientX,y:e.clientY};if(dx||dy)log('LOOK','Moved '+dx+', '+dy)});['pointerup','pointercancel','lostpointercapture'].forEach(t=>look.addEventListener(t,()=>point=null));
-const keys={ArrowUp:'W',ArrowDown:'S',ArrowLeft:'A',ArrowRight:'D',' ':'SPACE',Escape:'ESC'};window.addEventListener('keydown',e=>{if(e.repeat)return;const k=keys[e.key]||e.key.toUpperCase();const btn=document.querySelector('[data-key="'+k+'"]');if(btn){btn.classList.add('down');log('KEYBOARD',k)}});window.addEventListener('keyup',e=>{const k=keys[e.key]||e.key.toUpperCase();const btn=document.querySelector('[data-key="'+k+'"]');if(btn)btn.classList.remove('down')});window.addEventListener('blur',()=>{document.querySelectorAll('.down').forEach(x=>x.classList.remove('down'));point=null});
-document.querySelector('#reset').addEventListener('click',()=>{document.querySelectorAll('.down').forEach(x=>x.classList.remove('down'));document.querySelectorAll('[data-slot]').forEach((x,i)=>x.classList.toggle('selected',i===0));point=null;log('SYSTEM','Demo reset')});
+const activity=document.querySelector('#activity');let eventCount=0;
+function log(message){eventCount++;activity.textContent=message+' · '+eventCount+' INPUTS'}
+function bindButton(button,down,up){let active=false;const start=e=>{if(e)e.preventDefault();if(active)return;active=true;button.classList.add('down');log(down)};const end=()=>{if(!active)return;active=false;button.classList.remove('down');if(up)log(up)};button.addEventListener('pointerdown',start);['pointerup','pointercancel','lostpointercapture'].forEach(type=>button.addEventListener(type,end));button.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!active)start(e)});button.addEventListener('keyup',end)}
+bindButton(document.querySelector('#pause'),'PAUSE','PAUSE RELEASED');
+bindButton(document.querySelector('#inventory'),'INVENTORY','INVENTORY RELEASED');
+bindButton(document.querySelector('#crouch'),'CROUCH','CROUCH RELEASED');
+bindButton(document.querySelector('#buttonA'),'A · HIT / ATTACK','A RELEASED');
+bindButton(document.querySelector('#buttonB'),'B · SELECT / USE','B RELEASED');
+function bindStick(id,label){const pad=document.getElementById(id),nub=pad.querySelector('.stick');let pointer=null,rect=null;function move(e){if(pointer!==e.pointerId)return;const x=e.clientX-rect.cx,y=e.clientY-rect.cy,limit=rect.r*.52,dist=Math.hypot(x,y)||1,scale=Math.min(1,limit/dist),dx=x*scale,dy=y*scale;nub.style.left='calc(50% + '+dx+'px)';nub.style.top='calc(50% + '+dy+'px)';const nx=Math.round(dx/limit*100),ny=Math.round(-dy/limit*100);log(label+' · '+nx+', '+ny)}function release(){pointer=null;nub.style.left='50%';nub.style.top='50%';log(label+' · CENTERED')}pad.addEventListener('pointerdown',e=>{e.preventDefault();pointer=e.pointerId;pad.setPointerCapture(pointer);const b=pad.getBoundingClientRect();rect={cx:b.left+b.width/2,cy:b.top+b.height/2,r:b.width/2};move(e)});pad.addEventListener('pointermove',move);['pointerup','pointercancel','lostpointercapture'].forEach(t=>pad.addEventListener(t,release))}
+bindStick('move','MOVE');bindStick('look','LOOK');
+document.querySelectorAll('[data-slot]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-slot]').forEach(x=>x.classList.toggle('selected',x===button));log('HOTBAR SLOT '+button.dataset.slot)}));
+const keyMap={ArrowUp:'W',ArrowDown:'S',ArrowLeft:'A',ArrowRight:'D',' ':'SPACE',Escape:'ESC',Shift:'SHIFT',e:'E'};
+const held=new Set();window.addEventListener('keydown',e=>{if(e.repeat)return;const key=keyMap[e.key]||e.key.toUpperCase();if(['W','A','S','D','SPACE','ESC','SHIFT','E'].includes(key)){held.add(key);const el=document.querySelector('[data-key="'+key+'"]');if(el)el.classList.add('down');log('KEYBOARD · '+key)}});window.addEventListener('keyup',e=>{const key=keyMap[e.key]||e.key.toUpperCase();held.delete(key);const el=document.querySelector('[data-key="'+key+'"]');if(el)el.classList.remove('down')});window.addEventListener('blur',()=>{held.clear();document.querySelectorAll('.down').forEach(x=>x.classList.remove('down'))});
 })();
-</script></body></html>
+</script>
+</body></html>
