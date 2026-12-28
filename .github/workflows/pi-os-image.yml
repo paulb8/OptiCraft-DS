@@ -5,6 +5,19 @@ on:
     branches:
       - pi-gles2-graphics
       - "audit/**"
+      - "feature/**"
+    paths:
+      - ".github/workflows/pi-os-image.yml"
+      - "os/**"
+      - "data/**"
+      - "platform/pi_agent.py"
+      - "platform/enroll_pi.py"
+      - "src/**"
+      - "cmake/**"
+  pull_request:
+    branches:
+      - "audit/**"
+      - "feature/**"
     paths:
       - ".github/workflows/pi-os-image.yml"
       - "os/**"
