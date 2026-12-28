@@ -77,7 +77,7 @@ actions. The Pi build selects the SDL/PC input backend, so physical USB
 keyboard and mouse events are delivered directly to the game. The browser
 controller is an additional input method, not a replacement for the keyboard.
 
-## Build the base OS
+## Build the custom OptiCraft OS
 
 On a Debian/Ubuntu Linux build machine with Git and sudo:
 
@@ -105,10 +105,10 @@ the image. Imager 1.x cannot apply the Trixie `cloudinit-rpi` customisation
 format. The controller is then available at
 `http://opticraft.local:8080/` when the Pi joins your network.
 
-The image deliberately omits a full desktop: SDL2 is configured with KMS/DRM
-and the game service starts from `multi-user.target`, creating its GLES2
-window directly on the HDMI display. The image installs the EGL, GLES, DRM
-and GBM runtime libraries needed by that path.
+The image deliberately omits a general-purpose desktop: SDL2 is configured
+with KMS/DRM and the game service starts from `multi-user.target`, creating
+its GLES2 window directly on the HDMI display. The image installs the EGL,
+GLES, DRM and GBM runtime libraries needed by that path.
 
 ## Build from GitHub Actions
 
@@ -132,21 +132,30 @@ present under `data/assets` when the image workflow runs. A successful image
 build verifies the image archive, not boot or GLES rendering on physical Pi 1
 hardware.
 
-## Important: not yet a flash-and-play release
+## Flashing the custom OptiCraft OS
 
-The stage always installs the OS controller and conditional game service.
-The image workflow stages a matching ARMv6 executable when its build artifact
-is available; a local executable at `bin/pi1/OptiCraft` is also supported by
-the build script. It also stages local `data/assets` and
-`data/resources` directories when present. No proprietary assets are fetched
-or included automatically. The game service starts
-`/opt/opticraft/bin/OptiCraft` only when the executable and
-`/opt/opticraft/bin/assets/terrain.png` are present.
+The custom image always installs the OptiCraft OS services and controller.
+When a matching ARMv6 executable and authorized game assets are staged, the
+same image also installs and launches the game. The workflow writes
+`IMAGE-MODE.txt` into its download bundle so you can distinguish a game-runtime
+image from a controller-only OS image before flashing.
+
+To flash it:
+
+1. Download and extract the `opticraft-pi-os-image` artifact from the successful
+   **Build OptiCraft Raspberry Pi OS image** workflow run.
+2. Read `IMAGE-MODE.txt`. Do not mistake a controller-only image for a
+   playable game release.
+3. Open Raspberry Pi Imager and choose **Choose OS → Use custom**.
+4. Select the `.img.xz` file directly; do not select the ZIP or the manifest.
+5. Choose the microSD card, verify the selected card carefully, then write it.
+   Writing erases the selected card.
+6. Boot the Pi from that card. Set the first-boot username, password and Wi-Fi
+   through Raspberry Pi Imager's supported customisation flow when offered.
+
 The SDL KMS/DRM + EGL/GLES path is configured for the image, but it has not
-yet been validated on physical Pi 1 hardware. The service waits for a supplied
-game executable and `assets/terrain.png`, so an image without the game files
-boots to the controller-only system rather than restarting a broken game. The browser controller can inject SDL input when the
-game is running, but it cannot show the game video yet.
+yet been validated on physical Pi 1 hardware. The browser controller injects
+input when the game is running; it does not stream game video.
 
 The repository does not contain the proprietary game asset pack. A release
 image must bundle a compatible ARMv6 executable, user-authorized assets,
