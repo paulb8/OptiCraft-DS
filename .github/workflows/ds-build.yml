@@ -41,6 +41,12 @@ jobs:
               exit 1
             fi
           done
+          for source in ../platform/Profiler_PC.cpp ../platform/Profiler_WII.cpp ../platform/Profiler_PS2.cpp ../platform/RenderAPI_PC.cpp ../platform/RenderAPI_GL.cpp ../platform/RenderAPI_GLES2.cpp ../platform/RenderAPI_GX_WII.cpp ../platform/RenderAPI_GS_PS2.cpp; do
+            if grep -Fxq "$source" /tmp/opticraft-dsi-sources.txt; then
+              echo "Non-DSi platform backend must not be selected for DSi: $source" >&2
+              exit 1
+            fi
+          done
 
       - name: Single player ROM
         working-directory: src/dsi
