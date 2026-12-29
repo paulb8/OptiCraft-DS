@@ -251,7 +251,7 @@ jobs:
           else
             echo "::warning::Game assets are excluded from public CI artifacts unless the repository owner explicitly confirms redistribution permission."
             mkdir -p "$RUNNER_TEMP/opticraft-empty-assets"
-            OPTICRAFT_ASSET_ROOT="$RUNNER_TEMP/opticraft-empty-assets" bash os/package-pi1.sh "$GITHUB_WORKSPACE/dist/opticraft-pi1-armv6"
+            env -u OPTICRAFT_ASSET_PAK OPTICRAFT_ASSET_ROOT="$RUNNER_TEMP/opticraft-empty-assets" bash os/package-pi1.sh "$GITHUB_WORKSPACE/dist/opticraft-pi1-armv6"
           fi
           cat dist/opticraft-pi1-armv6/RUNTIME-STATUS.txt
           cat dist/opticraft-pi1-armv6/README-FIRST.txt >> "$GITHUB_STEP_SUMMARY"
