@@ -68,7 +68,7 @@ done
 
 # The Pi backend decodes Ogg Vorbis and WAV. Nintendo ADPCM-only assets are
 # not playable by this SDL audio backend, so don't mark a silent package ready.
-if ! find "$OUT/bin/resources" -type f \\( -iname '*.ogg' -o -iname '*.wav' \\) -print -quit | grep -q .; then
+if ! find "$OUT/bin/resources" -type f \( -iname '*.ogg' -o -iname '*.wav' \) -print -quit | grep -q .; then
   missing_assets+=("resources: at least one playable .ogg or .wav audio file")
 fi
 
