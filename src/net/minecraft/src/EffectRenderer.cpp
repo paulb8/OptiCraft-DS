@@ -33,8 +33,10 @@ void EffectRenderer::addEffect(EntityFX *entityfx)
 		return;
     int_t i = entityfx->getFXLayer();
     if ((int_t)fxLayers[i].size() >= PLATFORM_MAX_PARTICLES_PER_LAYER)
+    {
         fxLayers[i].erase(fxLayers[i].begin());
-	fxLayers[i].emplace_back(entityfx);
+    }
+    fxLayers[i].emplace_back(entityfx);
 }
 
 void EffectRenderer::updateEffects()
