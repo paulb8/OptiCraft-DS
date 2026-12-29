@@ -27,7 +27,7 @@ jobs:
         working-directory: src/dsi
         run: |
           set -eu
-          make -f Makefile.game sources NAME=OptiCraftDS SPECS=$BLOCKSDS/sys/crts/ds_arm9.specs > /tmp/opticraft-dsi-sources.txt
+          make -f Makefile.game sources NAME=OptiCraftDS SPECS=$BLOCKSDS/sys/crts/dsi_arm9.specs > /tmp/opticraft-dsi-sources.txt
           cat /tmp/opticraft-dsi-sources.txt
           for source in system/DsiBootstrap.cpp system/DsiStackWatch.cpp system/DsiLid.cpp ../platform/Log.cpp ../client/Minecraft.cpp; do
             if ! grep -Fxq "$source" /tmp/opticraft-dsi-sources.txt; then
@@ -38,14 +38,14 @@ jobs:
 
       - name: Single player ROM
         working-directory: src/dsi
-        run: make -f Makefile.game -j"$(nproc)" NAME=OptiCraftDS SPECS=$BLOCKSDS/sys/crts/ds_arm9.specs
+        run: make -f Makefile.game -j"$(nproc)" NAME=OptiCraftDS SPECS=$BLOCKSDS/sys/crts/dsi_arm9.specs
 
       # The two variants share object files, so the second one starts clean.
       - name: Multiplayer ROM
         working-directory: src/dsi
         run: |
           rm -rf build external
-          make -f Makefile.game -j"$(nproc)" NAME=OptiCraftDS-MP MULTIPLAYER=1 SPECS=$BLOCKSDS/sys/crts/ds_arm9.specs
+          make -f Makefile.game -j"$(nproc)" NAME=OptiCraftDS-MP MULTIPLAYER=1 SPECS=$BLOCKSDS/sys/crts/dsi_arm9.specs
 
       - uses: actions/upload-artifact@v4
         with:
