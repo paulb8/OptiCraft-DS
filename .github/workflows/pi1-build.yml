@@ -65,6 +65,12 @@ jobs:
           counts=Counter(item["path"].split("/",1)[0] for item in report["files"])
           print(f"Validated MCPK v{report['version']}: {report['extracted']} extracted files; {report['ignored_irx']} IRX entries skipped.")
           print("Namespaces:", dict(counts))
+          suffixes=Counter(item["path"].rsplit(".",1)[-1].lower() if "." in item["path"].rsplit("/",1)[-1] else "(none)" for item in report["files"])
+          print("File extensions:", dict(suffixes))
+          print("Resource files:")
+          for item in report["files"]:
+              if item["path"].startswith("resources/"):
+                  print("  "+item["path"])
           PY
           echo "OPTICRAFT_ASSET_PAK=$archive" >> "$GITHUB_ENV"
       - name: Validate OptiCraft Pi OS controller and image scripts
