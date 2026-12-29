@@ -16,7 +16,7 @@ class OptiCraftOSIdentityTests(unittest.TestCase):
         self.assertNotIn("stage2", stages)
 
     def test_rootfs_has_opticraft_distribution_identity(self):
-        stage = (ROOT / "os/pi-gen/stage-opticraft/00-run.sh").read_text(
+        stage = (ROOT / "os/pi-gen/stage-opticraft/00-install-opticraft/00-run.sh").read_text(
             encoding="utf-8"
         )
         self.assertIn('NAME="OptiCraft OS"', stage)
@@ -28,7 +28,7 @@ class OptiCraftOSIdentityTests(unittest.TestCase):
 
     def test_appliance_defaults_to_text_target_and_auto_game_service(self):
         chroot = (
-            ROOT / "os/pi-gen/stage-opticraft/00-run-chroot.sh"
+            ROOT / "os/pi-gen/stage-opticraft/00-install-opticraft/00-run-chroot.sh"
         ).read_text(encoding="utf-8")
         service = (ROOT / "os/systemd/opticraft-game.service").read_text(
             encoding="utf-8"
