@@ -69,8 +69,8 @@ jobs:
       - name: Validate image and service scripts
         run: |
           bash -n os/build-image.sh
-          bash -n os/pi-gen/stage-opticraft/00-run.sh
-          bash -n os/pi-gen/stage-opticraft/00-run-chroot.sh
+          bash -n os/pi-gen/stage-opticraft/00-install-opticraft/00-run.sh
+          bash -n os/pi-gen/stage-opticraft/00-install-opticraft/00-run-chroot.sh
       - name: Validate container deployment
         run: |
           cp platform/.env.example platform/.env
