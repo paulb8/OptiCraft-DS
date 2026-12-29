@@ -62,7 +62,7 @@ case "$status" in
       echo "ARMv6 artifact claims READY_FOR_HARDWARE_TEST but MISSING-ASSETS.txt is not empty." >&2
       exit 3
     fi
-    if ! find "$ARTIFACT_DIR/bin/resources" -type f \\( -iname '*.ogg' -o -iname '*.wav' \\) -print -quit | grep -q .; then
+    if ! find "$ARTIFACT_DIR/bin/resources" -type f \( -iname '*.ogg' -o -iname '*.wav' \) -print -quit | grep -q .; then
       echo "ARMv6 artifact claims READY_FOR_HARDWARE_TEST but contains no audio format supported by the Pi SDL backend." >&2
       exit 3
     fi
