@@ -12,6 +12,7 @@ on:
       - "tests/PiTerrainStagingTests.cpp"
       - "tests/armv6_qemu_smoke.cpp"
       - "tests/test_pi_controller.py"
+      - "tests/test_assets_pak.py"
       - "tests/test_pi_os_manifest.py"
       - "os/**"
       - "data/**"
@@ -50,6 +51,7 @@ jobs:
         run: |
           python3 -m py_compile os/control/control_server.py
           timeout 5m python3 -m unittest discover -s tests -p 'test_pi_*.py' -v
+          python3 -m unittest discover -s tests -p 'test_assets_pak.py' -v
           python3 - <<'PY'
           import re
           from pathlib import Path
@@ -62,6 +64,7 @@ jobs:
           node --check /tmp/opticraft-controller.js
           bash -n os/build-image.sh
           bash -n os/package-pi1.sh
+          python3 -m py_compile os/extract-assets-pak.py
           bash -n os/stage-pi1-artifact.sh
           bash -n os/pi-gen/stage-opticraft/00-install-opticraft/00-run.sh
           bash -n os/pi-gen/stage-opticraft/00-install-opticraft/00-run-chroot.sh
