@@ -120,6 +120,10 @@ jobs:
             mkdir -p "$package_test_dir/with-assets/assets/$(dirname "$asset")"
             printf 'fixture-only-asset' > "$package_test_dir/with-assets/assets/$asset"
           done
+          # Make the negative fixture a copy of the valid fixture, then remove
+          # exactly one required texture so the assertion tests one failure.
+          cp -a "$package_test_dir/with-assets/." "$package_test_dir/without-assets/"
+          rm "$package_test_dir/without-assets/assets/font/default.png"
           env -u OPTICRAFT_ASSET_PAK OPTICRAFT_GAME_BINARY="$package_test_dir/OptiCraft" OPTICRAFT_ASSET_ROOT="$package_test_dir/with-assets" bash os/package-pi1.sh "$package_test_dir/ready"
           grep -qx 'READY_FOR_HARDWARE_TEST' "$package_test_dir/ready/RUNTIME-STATUS.txt"
           test -x "$package_test_dir/ready/bin/OptiCraft"
