@@ -35,6 +35,12 @@ jobs:
               exit 1
             fi
           done
+          for source in ../net/minecraft/src/StatsSyncher.cpp ../net/minecraft/src/ThreadStatSyncherReceive.cpp ../net/minecraft/src/ThreadStatSyncherSend.cpp ../net/minecraft/src/MD5String.cpp; do
+            if grep -Fxq "$source" /tmp/opticraft-dsi-sources.txt; then
+              echo "Desktop-only remote-stat source must not be selected for DSi: $source" >&2
+              exit 1
+            fi
+          done
 
       - name: Single player ROM
         working-directory: src/dsi
