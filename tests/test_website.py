@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ("index.html", "demo.html")
+PAGES = ("index.html", "demo.html", "controller.html")
 
 class PageParser(HTMLParser):
     def __init__(self):
@@ -56,9 +56,12 @@ for filename in PAGES:
             js.flush()
             subprocess.run(["node", "--check", js.name], check=True)
     if filename == "demo.html":
-        assert {"W", "A", "S", "D", "SPACE", "E", "Q", "ESC", "SHIFT", "CTRL"} <= parser.keys
-        assert parser.slots == {str(i) for i in range(1, 10)}
+        assert {"W", "A", "S", "D", "SPACE", "E", "Q", "ESC", "SHIFT"} <= parser.keys
+        assert not parser.slots, "Controller demo must not show a hotbar"
         assert {"look", "feed", "count", "reset"} <= parser.ids
+    if filename == "controller.html":
+        assert ".hidden{display:none!important}" in source.replace(" ", "")
+        assert {"lookPad", "controls", "waiting"} <= parser.ids
     if filename == "index.html":
         assert "demo.html" in source, "Homepage must link to the controller demo"
     print(f"PASS {filename}: HTML structure and inline JavaScript syntax")
