@@ -26,8 +26,9 @@ jobs:
       - name: Validate DSi full-game source selection
         working-directory: src/dsi
         run: |
-          set -euo pipefail
-          make -f Makefile.game sources NAME=OptiCraftDS SPECS=$BLOCKSDS/sys/crts/ds_arm9.specs | tee /tmp/opticraft-dsi-sources.txt
+          set -eu
+          make -f Makefile.game sources NAME=OptiCraftDS SPECS=$BLOCKSDS/sys/crts/ds_arm9.specs > /tmp/opticraft-dsi-sources.txt
+          cat /tmp/opticraft-dsi-sources.txt
           for source in system/DsiBootstrap.cpp system/DsiStackWatch.cpp system/DsiLid.cpp ../platform/Log.cpp ../client/Minecraft.cpp; do
             if ! grep -Fxq "$source" /tmp/opticraft-dsi-sources.txt; then
               echo "Required DSi game source was not selected: $source" >&2
