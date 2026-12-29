@@ -8,7 +8,8 @@ WORK="${OPTICRAFT_PI_GEN_WORKDIR:-$ROOT/.pi-gen-work}"
 PI_GEN_REF="${OPTICRAFT_PI_GEN_REF:-ef670ac8d460d683c25cebdfededcdf782d7ae92}"
 mkdir -p "$WORK"
 
-ASSET_ROOT="$ROOT/../data"
+ASSET_ROOT="${OPTICRAFT_ASSET_ROOT:-$ROOT/../data}"
+LOOSE_ASSET_ROOT="$ASSET_ROOT"
 ASSET_TMP=""
 if [[ -n "${OPTICRAFT_ASSET_PAK:-}" ]]; then
   [[ -s "$OPTICRAFT_ASSET_PAK" ]] || { echo "OPTICRAFT_ASSET_PAK is not a readable file: $OPTICRAFT_ASSET_PAK" >&2; exit 2; }
@@ -18,9 +19,9 @@ if [[ -n "${OPTICRAFT_ASSET_PAK:-}" ]]; then
   python3 "$ROOT/extract-assets-pak.py" "$OPTICRAFT_ASSET_PAK" "$ASSET_TMP"
   # Merge explicitly supplied loose files over the archive without discarding other entries.
   for name in assets resources; do
-    if [[ -d "$ROOT/../data/$name" ]]; then
+    if [[ -d "$LOOSE_ASSET_ROOT/$name" ]]; then
       mkdir -p "$ASSET_TMP/$name"
-      cp -a "$ROOT/../data/$name/." "$ASSET_TMP/$name/"
+      cp -a "$LOOSE_ASSET_ROOT/$name/." "$ASSET_TMP/$name/"
     fi
   done
   ASSET_ROOT="$ASSET_TMP"
