@@ -8,6 +8,24 @@ WORK="${OPTICRAFT_PI_GEN_WORKDIR:-$ROOT/.pi-gen-work}"
 PI_GEN_REF="${OPTICRAFT_PI_GEN_REF:-ef670ac8d460d683c25cebdfededcdf782d7ae92}"
 mkdir -p "$WORK"
 
+ASSET_ROOT="$ROOT/../data"
+ASSET_TMP=""
+if [[ -n "${OPTICRAFT_ASSET_PAK:-}" ]]; then
+  [[ -s "$OPTICRAFT_ASSET_PAK" ]] || { echo "OPTICRAFT_ASSET_PAK is not a readable file: $OPTICRAFT_ASSET_PAK" >&2; exit 2; }
+  ASSET_TMP="$WORK/opticraft-assets"
+  rm -rf "$ASSET_TMP"
+  mkdir -p "$ASSET_TMP"
+  python3 "$ROOT/extract-assets-pak.py" "$OPTICRAFT_ASSET_PAK" "$ASSET_TMP"
+  # Merge explicitly supplied loose files over the archive without discarding other entries.
+  for name in assets resources; do
+    if [[ -d "$ROOT/../data/$name" ]]; then
+      mkdir -p "$ASSET_TMP/$name"
+      cp -a "$ROOT/../data/$name/." "$ASSET_TMP/$name/"
+    fi
+  done
+  ASSET_ROOT="$ASSET_TMP"
+fi
+
 if [[ ! -d "$WORK/pi-gen/.git" ]]; then
   git clone --depth 1 https://github.com/RPi-Distro/pi-gen.git "$WORK/pi-gen"
 fi
@@ -57,7 +75,7 @@ if [[ -x "$GAME_BIN" ]]; then
   )
   missing_assets=()
   for relative_path in "${REQUIRED_RUNTIME_ASSETS[@]}"; do
-    if [[ ! -s "$ROOT/../data/assets/$relative_path" ]]; then
+    if [[ ! -s "$ASSET_ROOT/assets/$relative_path" ]]; then
       missing_assets+=("$relative_path")
     fi
   done
@@ -73,7 +91,7 @@ elif [[ -n "${OPTICRAFT_GAME_BINARY:-}" ]]; then
   exit 2
 fi
 
-for asset_dir in "$ROOT/../data/assets" "$ROOT/../data/resources"; do
+for asset_dir in "$ASSET_ROOT/assets" "$ASSET_ROOT/resources"; do
   if [[ -d "$asset_dir" ]]; then
     name="$(basename "$asset_dir")"
     mkdir -p "$WORK/pi-gen/stage-opticraft/files/$name"
