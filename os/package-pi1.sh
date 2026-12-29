@@ -66,6 +66,12 @@ for relative_path in "${REQUIRED_RUNTIME_ASSETS[@]}"; do
   fi
 done
 
+# The Pi backend decodes Ogg Vorbis and WAV. Nintendo ADPCM-only assets are
+# not playable by this SDL audio backend, so don't mark a silent package ready.
+if ! find "$OUT/bin/resources" -type f \\( -iname '*.ogg' -o -iname '*.wav' \\) -print -quit | grep -q .; then
+  missing_assets+=("resources: at least one playable .ogg or .wav audio file")
+fi
+
 if [[ "${#missing_assets[@]}" -eq 0 ]]; then
   runtime_status="READY_FOR_HARDWARE_TEST"
   status_detail="All currently enumerated runtime assets are present. Physical hardware behavior is still unverified."
