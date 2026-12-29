@@ -5,6 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="${1:-$ROOT/dist/opticraft-pi1-armv6}"
 GAME_BIN="${OPTICRAFT_GAME_BINARY:-$ROOT/bin/pi1/OptiCraft}"
 ASSET_ROOT="${OPTICRAFT_ASSET_ROOT:-$ROOT/data}"
+LOOSE_ASSET_ROOT="$ASSET_ROOT"
 ASSET_TMP=""
 if [[ -n "${OPTICRAFT_ASSET_PAK:-}" ]]; then
   [[ -s "$OPTICRAFT_ASSET_PAK" ]] || { echo "OPTICRAFT_ASSET_PAK is not a readable file: $OPTICRAFT_ASSET_PAK" >&2; exit 2; }
@@ -13,9 +14,9 @@ if [[ -n "${OPTICRAFT_ASSET_PAK:-}" ]]; then
   python3 "$ROOT/os/extract-assets-pak.py" "$OPTICRAFT_ASSET_PAK" "$ASSET_TMP"
   # Explicit loose files override archive entries; untouched archive files remain intact.
   for name in assets resources; do
-    if [[ -d "$ROOT/data/$name" ]]; then
+    if [[ -d "$LOOSE_ASSET_ROOT/$name" ]]; then
       mkdir -p "$ASSET_TMP/$name"
-      cp -a "$ROOT/data/$name/." "$ASSET_TMP/$name/"
+      cp -a "$LOOSE_ASSET_ROOT/$name/." "$ASSET_TMP/$name/"
     fi
   done
   ASSET_ROOT="$ASSET_TMP"
