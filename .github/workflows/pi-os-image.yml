@@ -45,6 +45,19 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Download and validate the published MCPK asset archive
+        env:
+          ASSET_URL: https://github.com/paulb8/OptiCraft-DS/releases/download/assets-v1/assets.pak
+          ASSET_SHA256: 781822de3628678caf6058d4fae430fc79c9351a8dc49cf298f86e13116c5f54
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/assets.pak"
+          curl --fail --location --retry 5 --retry-all-errors --output "$archive" "$ASSET_URL"
+          echo "$ASSET_SHA256  $archive" | sha256sum --check --status
+          python3 os/extract-assets-pak.py "$archive" "$RUNNER_TEMP/opticraft-os-asset-validation"
+          echo "OPTICRAFT_ASSET_PAK=$archive" >> "$GITHUB_ENV"
+
+
       - name: Free runner disk space
         run: |
           sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache/CodeQL \
