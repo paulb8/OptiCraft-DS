@@ -5,6 +5,21 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="${1:-$ROOT/dist/opticraft-pi1-armv6}"
 GAME_BIN="${OPTICRAFT_GAME_BINARY:-$ROOT/bin/pi1/OptiCraft}"
 ASSET_ROOT="${OPTICRAFT_ASSET_ROOT:-$ROOT/data}"
+ASSET_TMP=""
+if [[ -n "${OPTICRAFT_ASSET_PAK:-}" ]]; then
+  [[ -s "$OPTICRAFT_ASSET_PAK" ]] || { echo "OPTICRAFT_ASSET_PAK is not a readable file: $OPTICRAFT_ASSET_PAK" >&2; exit 2; }
+  ASSET_TMP="$(mktemp -d)"
+  trap 'rm -rf "$ASSET_TMP"' EXIT
+  python3 "$ROOT/os/extract-assets-pak.py" "$OPTICRAFT_ASSET_PAK" "$ASSET_TMP"
+  # Explicit loose files override archive entries; untouched archive files remain intact.
+  for name in assets resources; do
+    if [[ -d "$ROOT/data/$name" ]]; then
+      mkdir -p "$ASSET_TMP/$name"
+      cp -a "$ROOT/data/$name/." "$ASSET_TMP/$name/"
+    fi
+  done
+  ASSET_ROOT="$ASSET_TMP"
+fi
 
 # Runtime assets referenced by the current Pi game's boot, menu, HUD,
 # inventory, weather, world-rendering and entity paths. Keep this list in
