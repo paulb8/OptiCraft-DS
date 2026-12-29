@@ -94,6 +94,8 @@ jobs:
           printf '%s\\n' '#!/bin/sh' 'exit 0' > "$package_test_dir/OptiCraft"
           chmod 0755 "$package_test_dir/OptiCraft"
           mkdir -p "$package_test_dir/with-assets/assets" "$package_test_dir/with-assets/resources/newsound" "$package_test_dir/without-assets/assets"
+          mkdir -p "$package_test_dir/without-assets/resources/newsound"
+          printf 'fixture-only-audio' > "$package_test_dir/without-assets/resources/newsound/test.ogg"
           printf 'fixture-only-audio' > "$package_test_dir/with-assets/resources/newsound/test.ogg"
           required_assets=(
             terrain.png font/default.png font/alternate.png
