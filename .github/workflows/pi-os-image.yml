@@ -58,30 +58,50 @@ jobs:
             zerofree zip dosfstools e2fsprogs libarchive-tools libcap2-bin grep rsync \
             xz-utils file git curl bc gpg pigz xxd arch-test bmap-tools kmod
 
-      - name: Add matching ARMv6 game build when available
+      - name: Build and require matching ARMv6 game runtime
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE_BRANCH: ${{ github.head_ref || github.ref_name }}
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          run="$(gh run list --workflow pi1-build.yml --branch "$GITHUB_REF_NAME" --status success --limit 1 --json databaseId,headSha --jq '.[0] // empty')"
-          run_id="$(jq -r '.databaseId // empty' <<< "$run")"
-          run_sha="$(jq -r '.headSha // empty' <<< "$run")"
-          if [[ -n "$run_id" && -n "$run_sha" ]] && \
-             { [[ "$run_sha" == "$GITHUB_SHA" ]] || \
-               git diff --quiet "$run_sha" "$GITHUB_SHA" -- CMakeLists.txt cmake src external; }; then
-            artifact_dir="$RUNNER_TEMP/opticraft-pi1-artifact"
-            rm -rf "$artifact_dir"
-            mkdir -p "$artifact_dir"
-            gh run download "$run_id" --name opticraft-pi1-armv6 --dir "$artifact_dir"
-            bash os/stage-pi1-artifact.sh "$artifact_dir" "$GITHUB_WORKSPACE"
-            status="$(tr -d '\r\n' < "$artifact_dir/RUNTIME-STATUS.txt")"
-            if [[ "$status" != "READY_FOR_HARDWARE_TEST" ]]; then
-              echo "::error::The ARMv6 package is not complete; refusing to create a controller-only image as if it were the requested game OS."
-              cat "$artifact_dir/README-FIRST.txt"
-              cat "$artifact_dir/MISSING-ASSETS.txt" 2>/dev/null || true
+          set -euo pipefail
+          run_json=""
+          run_id=""
+          # The Pi build and image build are separate workflows. Wait for the
+          # exact source revision's Pi build instead of racing it or selecting
+          # an older artifact from the same branch.
+          for attempt in $(seq 1 180); do
+            run_json="$(gh run list --workflow pi1-build.yml --branch "$SOURCE_BRANCH" --commit "$SOURCE_SHA" --limit 20 --json databaseId,headSha,status,conclusion,event)"
+            match="$(jq --arg sha "$SOURCE_SHA" '[.[] | select(.headSha == $sha)] | sort_by(.databaseId) | last // empty' <<< "$run_json")"
+            if [[ -n "$match" ]]; then
+              run_id="$(jq -r '.databaseId' <<< "$match")"
+              status="$(jq -r '.status' <<< "$match")"
+              conclusion="$(jq -r '.conclusion // empty' <<< "$match")"
+              if [[ "$status" == "completed" ]]; then
+                if [[ "$conclusion" != "success" ]]; then
+                  echo "::error::The exact-revision Raspberry Pi 1 build did not pass ($conclusion)."
+                  exit 1
+                fi
+                break
+              fi
+            fi
+            if [[ "$attempt" -eq 180 ]]; then
+              echo "::error::Timed out waiting for the exact-revision Raspberry Pi 1 build."
               exit 1
             fi
-          else
-            echo "::error::No compatible successful ARMv6 game build exists for this commit. Refusing to build a controller-only image."
+            sleep 60
+          done
+
+          artifact_dir="$RUNNER_TEMP/opticraft-pi1-artifact"
+          rm -rf "$artifact_dir"
+          mkdir -p "$artifact_dir"
+          gh run download "$run_id" --name opticraft-pi1-armv6 --dir "$artifact_dir"
+          bash os/stage-pi1-artifact.sh "$artifact_dir" "$GITHUB_WORKSPACE"
+          status="$(tr -d '\r\n' < "$artifact_dir/RUNTIME-STATUS.txt")"
+          if [[ "$status" != "READY_FOR_HARDWARE_TEST" ]]; then
+            echo "::error::The ARMv6 runtime is missing required game assets; refusing to create a controller-only image."
+            cat "$artifact_dir/README-FIRST.txt"
+            cat "$artifact_dir/MISSING-ASSETS.txt" 2>/dev/null || true
             exit 1
           fi
 
