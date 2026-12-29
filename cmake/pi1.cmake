@@ -7,7 +7,7 @@
 cmake_minimum_required(VERSION 3.21)
 include(${CMAKE_SOURCE_DIR}/cmake/SourceSelection.cmake)
 
-set(MC_LOG_LEVEL "0" CACHE STRING "Unified diagnostic verbosity: 0=off, 1=info, 2=debug, 3=trace")
+set(MC_LOG_LEVEL "1" CACHE STRING "Unified diagnostic verbosity: 0=off, 1=info, 2=debug, 3=trace")
 set_property(CACHE MC_LOG_LEVEL PROPERTY STRINGS 0 1 2 3)
 option(PI_BOUNDED_WORLD "Bound resident chunks for Raspberry Pi memory limits" ON)
 option(PI_NATIVE_BUILD "Build natively on a Raspberry Pi 1 instead of cross-compiling" OFF)
