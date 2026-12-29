@@ -154,7 +154,7 @@ jobs:
           for asset in "${required_assets[@]}"; do
             [[ -s "data/assets/$asset" ]] || runtime_complete=0
           done
-          if ! find data/resources -type f \\( -iname '*.ogg' -o -iname '*.wav' \\) -print -quit | grep -q .; then
+          if ! find data/resources -type f \( -iname '*.ogg' -o -iname '*.wav' \) -print -quit | grep -q .; then
             runtime_complete=0
           fi
           if [[ -x bin/pi1/OptiCraft && "$runtime_complete" -eq 1 ]]; then
