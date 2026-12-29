@@ -186,11 +186,12 @@ SOURCES_C	+= ../../external/zlib/adler32.c \
 # thread/JSON/MD5 implementation is excluded rather than compiled unreachable.
 _ALL_CPP	:= $(shell find -L $(SOURCEDIRS) -name "*.cpp")
 SOURCES_CPP	:= $(shell echo "$(_ALL_CPP)" | tr ' ' '\n' \
-		     | grep -Ev '/(RenderAPI|RenderTerrainAPI)_(PC|GL|GLES2|GX_WII|GS_PS2)\.cpp$$' \
-		     | grep -Ev '/GLES2(Mesh|Shader)\.cpp$' \
-		     | grep -Ev '/(SoundManager)_(PC|WII|PS2)\.cpp$$' \
-		     | grep -Ev '/(StorageBackend|InputBackend|LegacyControlPromptBackend|Resources|Diagnostics|GameSettingsBackend|PlatformUserSettings|Profiler|ClientProfilerBackend|ClientPlatformPolicy|ScreenshotBackend|RenderLightingProfile|TextureResidencyPolicy)_(PC|WII|PS2)\.cpp$$' \
-		     | grep -Ev '/(StatsSyncher|ThreadStatSyncherReceive|ThreadStatSyncherSend|MD5String|J_[A-Za-z0-9_]*)\.cpp$$')
+		     | grep -Ev '/RenderAPI_PC\.cpp$|/RenderAPI_GL\.cpp$|/RenderAPI_GLES2\.cpp$|/RenderAPI_GX_WII\.cpp$|/RenderAPI_GS_PS2\.cpp$' \
+		     | grep -Ev '/RenderTerrainAPI_PC\.cpp$|/RenderTerrainAPI_GL\.cpp$|/RenderTerrainAPI_GLES2\.cpp$|/RenderTerrainAPI_GX_WII\.cpp$|/RenderTerrainAPI_GS_PS2\.cpp$' \
+		     | grep -Ev '/GLES2Mesh\.cpp$|/GLES2Shader\.cpp$' \
+		     | grep -Ev '/SoundManager_PC\.cpp$|/SoundManager_WII\.cpp$|/SoundManager_PS2\.cpp$' \
+		     | grep -Ev '/StorageBackend_PC\.cpp$|/StorageBackend_WII\.cpp$|/StorageBackend_PS2\.cpp$|/InputBackend_PC\.cpp$|/InputBackend_WII\.cpp$|/InputBackend_PS2\.cpp$|/LegacyControlPromptBackend_PC\.cpp$|/LegacyControlPromptBackend_WII\.cpp$|/LegacyControlPromptBackend_PS2\.cpp$|/Resources_PC\.cpp$|/Resources_WII\.cpp$|/Resources_PS2\.cpp$|/Diagnostics_PC\.cpp$|/Diagnostics_WII\.cpp$|/Diagnostics_PS2\.cpp$|/GameSettingsBackend_PC\.cpp$|/GameSettingsBackend_WII\.cpp$|/GameSettingsBackend_PS2\.cpp$|/PlatformUserSettings_PC\.cpp$|/PlatformUserSettings_WII\.cpp$|/PlatformUserSettings_PS2\.cpp$|/Profiler_PC\.cpp$|/Profiler_WII\.cpp$|/Profiler_PS2\.cpp$|/ClientProfilerBackend_PC\.cpp$|/ClientProfilerBackend_WII\.cpp$|/ClientProfilerBackend_PS2\.cpp$|/ClientPlatformPolicy_PC\.cpp$|/ClientPlatformPolicy_WII\.cpp$|/ClientPlatformPolicy_PS2\.cpp$|/ScreenshotBackend_PC\.cpp$|/ScreenshotBackend_WII\.cpp$|/ScreenshotBackend_PS2\.cpp$|/RenderLightingProfile_PC\.cpp$|/RenderLightingProfile_WII\.cpp$|/RenderLightingProfile_PS2\.cpp$|/TextureResidencyPolicy_PC\.cpp$|/TextureResidencyPolicy_WII\.cpp$|/TextureResidencyPolicy_PS2\.cpp$' \
+		     | grep -Ev '/StatsSyncher\.cpp$|/ThreadStatSyncherReceive\.cpp$|/ThreadStatSyncherSend\.cpp$|/MD5String\.cpp$|/J_[A-Za-z0-9_]*\.cpp$')
 
 # main_dsi.cpp sits directly in src/dsi/ ("." relative to this Makefile,
 # i.e. not under any of SOURCEDIRS above, which deliberately excludes "."
