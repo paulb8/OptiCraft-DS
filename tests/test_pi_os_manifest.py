@@ -120,7 +120,7 @@ class PiArtifactStagingTests(unittest.TestCase):
         "mob/char.png", "armor/power.png", "achievement/bg.png",
     )
 
-    def _make_artifact(self, root, missing=(), status="READY_FOR_HARDWARE_TEST"):
+    def _make_artifact(self, root, missing=(), status="READY_FOR_HARDWARE_TEST", audio=True):
         import hashlib
 
         artifact = root / "artifact"
@@ -136,9 +136,10 @@ class PiArtifactStagingTests(unittest.TestCase):
             target = assets / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(b"test-only-placeholder")
-        resources = artifact / "bin" / "resources" / "newsound"
-        resources.mkdir(parents=True, exist_ok=True)
-        (resources / "test.ogg").write_bytes(b"test-only-audio-placeholder")
+        if audio:
+            resources = artifact / "bin" / "resources" / "newsound"
+            resources.mkdir(parents=True, exist_ok=True)
+            (resources / "test.ogg").write_bytes(b"test-only-audio-placeholder")
         (artifact / "RUNTIME-STATUS.txt").write_text(status + "\n", encoding="utf-8")
         (artifact / "MISSING-ASSETS.txt").write_text(
             "" if status == "READY_FOR_HARDWARE_TEST" else "missing\n",
@@ -187,8 +188,7 @@ class PiArtifactStagingTests(unittest.TestCase):
         script = root / "os/stage-pi1-artifact.sh"
         with tempfile.TemporaryDirectory() as temp:
             temp_root = Path(temp)
-            artifact = self._make_artifact(temp_root)
-            (artifact / "bin" / "resources" / "newsound" / "test.ogg").unlink()
+            artifact = self._make_artifact(temp_root, audio=False)
             destination = temp_root / "repo"
             result = subprocess.run(
                 ["bash", str(script), str(artifact), str(destination)],
