@@ -54,11 +54,35 @@ The custom stage list is intentionally `stage0 stage1 stage-opticraft`.
 It omits upstream `stage2`, which installs the Raspberry Pi desktop.
 Do not add `stage2` back unless the product direction changes.
 
-To include the game, the matching ARMv6 executable and all required runtime
-assets must be staged before image creation. The package builder and image
-stager validate the full required asset list. An incomplete game package
-must never be described as a playable OptiCraft OS release. Proprietary assets
-must remain private unless redistribution rights are confirmed.
+To include the game, build the matching ARMv6 executable and supply the
+original MCPK v1 archive through a private local path. The build now has a
+safe extractor for `assets.pak`; it validates the header, sorted index,
+FNV-1a path hashes, file bounds, alignment, duplicate names, and path traversal
+before writing files. It extracts `assets/*` and `resources/*`, skips
+`irx/*` modules, and writes an asset manifest with SHA-256 hashes.
+
+Example (run on your private Linux build host; do not commit the archive):
+
+```sh
+OPTICRAFT_ASSET_PAK=/private/path/assets.pak \
+OPTICRAFT_GAME_BINARY="$PWD/bin/pi1/OptiCraft" \
+./os/build-image.sh
+```
+
+The package-only validation path is also available:
+
+```sh
+OPTICRAFT_ASSET_PAK=/private/path/assets.pak \
+OPTICRAFT_GAME_BINARY="$PWD/bin/pi1/OptiCraft" \
+./os/package-pi1.sh
+```
+
+Loose files under `OPTICRAFT_ASSET_ROOT` (or `data/` by default) are merged
+over archive entries, so targeted local overrides do not discard other files.
+The package builder still checks the enumerated required runtime assets. An
+incomplete game package must never be described as playable. Keep the archive
+and extracted proprietary assets private unless redistribution rights are
+confirmed.
 
 ## Build from GitHub Actions
 
