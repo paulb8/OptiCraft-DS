@@ -73,8 +73,16 @@ jobs:
             mkdir -p "$artifact_dir"
             gh run download "$run_id" --name opticraft-pi1-armv6 --dir "$artifact_dir"
             bash os/stage-pi1-artifact.sh "$artifact_dir" "$GITHUB_WORKSPACE"
+            status="$(tr -d '\r\n' < "$artifact_dir/RUNTIME-STATUS.txt")"
+            if [[ "$status" != "READY_FOR_HARDWARE_TEST" ]]; then
+              echo "::error::The ARMv6 package is not complete; refusing to create a controller-only image as if it were the requested game OS."
+              cat "$artifact_dir/README-FIRST.txt"
+              cat "$artifact_dir/MISSING-ASSETS.txt" 2>/dev/null || true
+              exit 1
+            fi
           else
-            echo "No compatible successful ARMv6 build found; building the custom OptiCraft OS without the game runtime."
+            echo "::error::No compatible successful ARMv6 game build exists for this commit. Refusing to build a controller-only image."
+            exit 1
           fi
 
       - name: Enable binfmt_misc on the build host
