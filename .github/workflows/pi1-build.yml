@@ -2,7 +2,7 @@ name: Raspberry Pi 1 build check
 
 on:
   push:
-    branches: [pi-gles2-graphics]
+    branches: [pi-gles2-graphics, "audit/**", "feature/**"]
     paths:
       - "CMakeLists.txt"
       - "cmake/**"
