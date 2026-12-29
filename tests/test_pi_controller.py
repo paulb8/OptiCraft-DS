@@ -659,7 +659,7 @@ class ControllerTests(unittest.TestCase):
                 target.write_bytes(
                     b"authorized-test-fixture" if asset == "terrain.png" else b"fixture-asset"
                 )
-            (artifact / "bin/resources/example.dat").write_bytes(b"resource-fixture")
+            (artifact / "bin/resources/example.ogg").write_bytes(b"fixture-ogg-audio")
             (artifact / "RUNTIME-STATUS.txt").write_text("READY_FOR_HARDWARE_TEST\n")
             (artifact / "MISSING-ASSETS.txt").write_text("")
 
@@ -683,8 +683,8 @@ class ControllerTests(unittest.TestCase):
                 b"authorized-test-fixture"
             )
             self.assertEqual(
-                (destination / "data/resources/example.dat").read_bytes(),
-                b"resource-fixture"
+                (destination / "data/resources/example.ogg").read_bytes(),
+                b"fixture-ogg-audio"
             )
             self.assertIn("Staged game binary", result.stdout)
 
