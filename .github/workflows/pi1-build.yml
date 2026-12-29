@@ -18,6 +18,7 @@ on:
       - "data/**"
       - "platform/PI_FIELD_TEST.md"
       - ".github/workflows/pi1-build.yml"
+      - ".github/workflows/pi-os-image.yml"
   pull_request:
     paths:
       - "CMakeLists.txt"
