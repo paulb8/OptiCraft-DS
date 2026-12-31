@@ -259,7 +259,7 @@ jobs:
           bash -n os/stage-pi1-artifact.sh
           if [[ "$OPTICRAFT_ASSET_REDISTRIBUTION_ALLOWED" == "true" ]]; then
             echo "Repository owner explicitly enabled packaging of authorized game assets."
-            bash os/package-pi1.sh "$GITHUB_WORKSPACE/dist/opticraft-pi1-armv6"
+            OPTICRAFT_ASSET_PAK="$OPTICRAFT_ASSET_PAK" bash os/package-pi1.sh "$GITHUB_WORKSPACE/dist/opticraft-pi1-armv6"
           else
             echo "::warning::Game assets are excluded from public CI artifacts unless the repository owner explicitly confirms redistribution permission."
             mkdir -p "$RUNNER_TEMP/opticraft-empty-assets"
