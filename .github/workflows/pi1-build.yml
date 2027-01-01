@@ -179,7 +179,7 @@ jobs:
           sudo dpkg --add-architecture armhf
           sudo apt-get update
           sudo apt-get install -y cmake ninja-build build-essential pkg-config \
-            libegl1-mesa-dev:armhf libgles2-mesa-dev:armhf libsdl2-net-dev:armhf libzip-dev:armhf \
+            libegl1-mesa-dev:armhf libgles2-mesa-dev:armhf libzip-dev:armhf \
             libasound2-dev:armhf libdrm-dev:armhf libgbm-dev:armhf libudev-dev:armhf \
             g++-arm-linux-gnueabihf qemu-user
       - name: Configure Raspberry Pi GLES2 target
