@@ -99,6 +99,9 @@ jobs:
             src/ps2/audio/Ps2AdpcmStreamDecoder.cpp \
             -o /tmp/opticraft-adpcm-tests
           /tmp/opticraft-adpcm-tests
+          g++ -std=c++17 -Wall -Wextra -Werror -Isrc \
+            tests/PcRawPcmTests.cpp -o /tmp/opticraft-pcm-tests
+          /tmp/opticraft-pcm-tests
           # Exercise both package states with isolated fixtures; never ship the fixture.
           package_test_dir="$(mktemp -d)"
           trap 'rm -rf "$package_test_dir"' EXIT
