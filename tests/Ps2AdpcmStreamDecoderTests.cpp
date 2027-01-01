@@ -31,6 +31,28 @@ int main()
     invalid[0] = 'X';
     if (Ps2AdpcmStream::parseHeader(invalid.data(), invalid.size(), header))
         return 2;
+    if (Ps2AdpcmStream::parseHeader(headerBytes.data(), 15, header))
+        return 6;
+
+    invalid = headerBytes;
+    invalid[5] = 3;
+    if (Ps2AdpcmStream::parseHeader(invalid.data(), invalid.size(), header))
+        return 7;
+
+    invalid = headerBytes;
+    writeLe32(invalid.data() + 8, 0);
+    if (Ps2AdpcmStream::parseHeader(invalid.data(), invalid.size(), header))
+        return 8;
+
+    invalid = headerBytes;
+    writeLe32(invalid.data() + 12, 0);
+    if (Ps2AdpcmStream::parseHeader(invalid.data(), invalid.size(), header))
+        return 9;
+
+    invalid = headerBytes;
+    writeLe32(invalid.data() + 8, 1);
+    if (Ps2AdpcmStream::parseHeader(invalid.data(), invalid.size(), header))
+        return 10;
 
     std::array<std::uint8_t, 16> block{};
     std::array<std::int16_t, 28> decoded{};
@@ -43,6 +65,12 @@ int main()
     block[0] = 0x50;
     if (Ps2AdpcmStream::decodeBlock(block.data(), state, decoded.data()))
         return 5;
+    block[0] = 0x0d;
+    if (Ps2AdpcmStream::decodeBlock(block.data(), state, decoded.data()))
+        return 11;
+    if (Ps2AdpcmStream::decodeBlock(nullptr, state, decoded.data()) ||
+        Ps2AdpcmStream::decodeBlock(block.data(), state, nullptr))
+        return 12;
 
     std::puts("APCM decoder tests passed");
     return 0;
