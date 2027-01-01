@@ -62,7 +62,7 @@ case "$status" in
       echo "ARMv6 artifact claims READY_FOR_HARDWARE_TEST but MISSING-ASSETS.txt is not empty." >&2
       exit 3
     fi
-    if ! find "$ARTIFACT_DIR/bin/resources" -type f \( -iname '*.ogg' -o -iname '*.wav' \) -print -quit | grep -q .; then
+    if [[ ! -d "$ARTIFACT_DIR/bin/resources" ]] || ! find "$ARTIFACT_DIR/bin/resources" -type f \( -iname '*.ogg' -o -iname '*.wav' \) -print -quit | grep -q .; then
       if ! python3 - "$ARTIFACT_DIR/bin/resources" <<'PY'
 import pathlib, sys
 root = pathlib.Path(sys.argv[1])
