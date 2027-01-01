@@ -186,6 +186,23 @@ class PiArtifactStagingTests(unittest.TestCase):
             self.assertIn("gui/crafting.png", result.stderr)
             self.assertFalse((destination / "bin/pi1/OptiCraft").exists())
 
+    def test_ready_label_is_rejected_when_legacy_menu_texture_is_missing(self):
+        root = Path(__file__).resolve().parents[1]
+        script = root / "os/stage-pi1-artifact.sh"
+        with tempfile.TemporaryDirectory() as temp:
+            temp_root = Path(temp)
+            artifact = self._make_artifact(
+                temp_root, missing={"legacy/tickbox_hovered.png"}
+            )
+            destination = temp_root / "repo"
+            result = subprocess.run(
+                ["bash", str(script), str(artifact), str(destination)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 3)
+            self.assertIn("legacy/tickbox_hovered.png", result.stderr)
+            self.assertFalse((destination / "bin/pi1/OptiCraft").exists())
+
     def test_ready_label_is_rejected_when_supported_audio_is_missing(self):
         root = Path(__file__).resolve().parents[1]
         script = root / "os/stage-pi1-artifact.sh"
