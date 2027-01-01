@@ -168,7 +168,43 @@ jobs:
             [[ -s "data/assets/$asset" ]] || runtime_complete=0
           done
           if ! find data/resources -type f \( -iname '*.ogg' -o -iname '*.wav' \) -print -quit | grep -q .; then
-            runtime_complete=0
+            if ! python3 - data/resources <<'PY'
+          import pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          found = False
+          for path in root.rglob("*"):
+              if not path.is_file():
+                  continue
+              try:
+                  size = path.stat().st_size
+                  if path.suffix.lower() == ".pcm" and size >= 2 and size % 2 == 0:
+                      found = True
+                      break
+                  if path.suffix.lower() == ".adp":
+                      with path.open("rb") as stream:
+                          header = stream.read(16)
+                      if len(header) != 16 or header[:4] != b"APCM" or header[5] not in (1, 2):
+                          continue
+                      channels = header[5]
+                      pitch = int.from_bytes(header[8:12], "little")
+                      samples = int.from_bytes(header[12:16], "little")
+                      rates = (11025, 12000, 22050, 24000, 32000, 44100, 48000)
+                      valid_pitch = any(
+                          (channels == 2 or rate not in (12000, 24000)) and
+                          abs(pitch - (rate * 4096 // 48000)) <= 1
+                          for rate in rates
+                      )
+                      required = 16 + ((samples + 27) // 28) * 16 * channels
+                      if 0 < samples <= 44100 * 60 * 30 and valid_pitch and required <= size:
+                          found = True
+                          break
+              except OSError:
+                  continue
+          raise SystemExit(0 if found else 1)
+          PY
+            then
+              runtime_complete=0
+            fi
           fi
           if [[ -x bin/pi1/OptiCraft && "$runtime_complete" -eq 1 ]]; then
             printf '%s\\n' "GAME_RUNTIME_STAGED" > os/image-artifact/IMAGE-MODE.txt
