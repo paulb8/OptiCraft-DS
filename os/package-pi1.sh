@@ -66,10 +66,28 @@ for relative_path in "${REQUIRED_RUNTIME_ASSETS[@]}"; do
   fi
 done
 
-# The Pi backend decodes Ogg Vorbis and WAV. Nintendo ADPCM-only assets are
-# not playable by this SDL audio backend, so don't mark a silent package ready.
+# Pi supports Ogg/WAV plus the archive's APCM ADPCM (.adp) sound effects.
+# Do not accept an arbitrary file with an .adp suffix: require the decoder's
+# APCM header and a supported mono/stereo channel count.
 if ! find "$OUT/bin/resources" -type f \( -iname '*.ogg' -o -iname '*.wav' \) -print -quit | grep -q .; then
-  missing_assets+=("resources: at least one playable .ogg or .wav audio file")
+  if ! python3 - "$OUT/bin/resources" <<'PY'
+import pathlib, sys
+root = pathlib.Path(sys.argv[1])
+for path in root.rglob("*"):
+    if not path.is_file() or path.suffix.lower() != ".adp":
+        continue
+    try:
+        with path.open("rb") as stream:
+            header = stream.read(16)
+        if len(header) == 16 and header[:4] == b"APCM" and header[5] in (1, 2):
+            raise SystemExit(0)
+    except OSError:
+        pass
+raise SystemExit(1)
+PY
+  then
+    missing_assets+=("resources: no supported OGG, WAV, or APCM ADP audio file")
+  fi
 fi
 
 if [[ "${#missing_assets[@]}" -eq 0 ]]; then
