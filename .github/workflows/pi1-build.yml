@@ -67,6 +67,10 @@ jobs:
           print("Namespaces:", dict(counts))
           suffixes=Counter(item["path"].rsplit(".",1)[-1].lower() if "." in item["path"].rsplit("/",1)[-1] else "(none)" for item in report["files"])
           print("File extensions:", dict(suffixes))
+          print("Asset files:")
+          for item in report["files"]:
+              if item["path"].startswith("assets/"):
+                  print("  "+item["path"])
           print("Resource files:")
           for item in report["files"]:
               if item["path"].startswith("resources/"):
