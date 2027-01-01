@@ -109,7 +109,7 @@ jobs:
           # Exercise both package states with isolated fixtures; never ship the fixture.
           package_test_dir="$(mktemp -d)"
           trap 'rm -rf "$package_test_dir"' EXIT
-          printf '%s\\n' '#!/bin/sh' 'exit 0' > "$package_test_dir/OptiCraft"
+          printf '%s\n' '#!/bin/sh' 'exit 0' > "$package_test_dir/OptiCraft"
           chmod 0755 "$package_test_dir/OptiCraft"
           mkdir -p "$package_test_dir/with-assets/assets" "$package_test_dir/with-assets/resources/newsound" "$package_test_dir/without-assets/assets"
           mkdir -p "$package_test_dir/without-assets/resources/newsound"
