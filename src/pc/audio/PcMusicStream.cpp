@@ -4,6 +4,7 @@
 #include "platform/audio/VorbisAssetOpen.h"
 #include "platform/Resources.h"
 #include "platform/audio/AudioAssetFormat.h"
+#include "pc/audio/PcRawPcm.h"
 
 #include <algorithm>
 #include <array>
@@ -101,22 +102,10 @@ void decodeRawPcm(const std::string &path)
     while (frame < totalFrames)
     {
         const std::size_t frames = std::min<std::size_t>(kDecodeFrames, totalFrames - frame);
-        for (std::size_t i = 0; i < frames; ++i)
-        {
-            const std::size_t offset = (frame + i) * 2u;
-            const std::uint16_t bits =
-                static_cast<std::uint16_t>(raw[offset]) |
-                (static_cast<std::uint16_t>(raw[offset + 1u]) << 8);
-            const std::int16_t sample = static_cast<std::int16_t>(bits);
-            const float value = static_cast<float>(sample) / 32768.0f;
-            // Duplicate each 22,050 Hz source frame to produce 44,100 Hz
-            // output without changing pitch or playback duration.
-            const std::size_t out = i * 4u;
-            stereo[out] = value;
-            stereo[out + 1u] = value;
-            stereo[out + 2u] = value;
-            stereo[out + 3u] = value;
-        }
+        const std::size_t decodedFrames = PcRawPcm::decodeMonoS16LeTo44100Stereo(
+            raw + frame * 2u, frames * 2u, stereo.data(), stereo.size());
+        if (decodedFrames != frames)
+            break;
         if (!pushStereo(stereo.data(), frames * 4u))
             break;
         frame += frames;
