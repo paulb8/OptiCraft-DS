@@ -63,8 +63,25 @@ case "$status" in
       exit 3
     fi
     if ! find "$ARTIFACT_DIR/bin/resources" -type f \( -iname '*.ogg' -o -iname '*.wav' \) -print -quit | grep -q .; then
-      echo "ARMv6 artifact claims READY_FOR_HARDWARE_TEST but contains no audio format supported by the Pi SDL backend." >&2
-      exit 3
+      if ! python3 - "$ARTIFACT_DIR/bin/resources" <<'PY'
+import pathlib, sys
+root = pathlib.Path(sys.argv[1])
+for path in root.rglob("*"):
+    if not path.is_file() or path.suffix.lower() != ".adp":
+        continue
+    try:
+        with path.open("rb") as stream:
+            header = stream.read(16)
+        if len(header) == 16 and header[:4] == b"APCM" and header[5] in (1, 2):
+            raise SystemExit(0)
+    except OSError:
+        pass
+raise SystemExit(1)
+PY
+      then
+        echo "ARMv6 artifact claims READY_FOR_HARDWARE_TEST but contains no supported OGG, WAV, or APCM ADP audio." >&2
+        exit 3
+      fi
     fi
     mkdir -p "$REPO_ROOT/bin/pi1" "$REPO_ROOT/data/assets" "$REPO_ROOT/data/resources"
     install -m 0755 "$GAME_BINARY" "$REPO_ROOT/bin/pi1/OptiCraft"
