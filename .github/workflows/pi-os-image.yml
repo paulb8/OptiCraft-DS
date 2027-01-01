@@ -222,9 +222,9 @@ jobs:
             runtime_complete=0
           fi
           if [[ -x bin/pi1/OptiCraft && "$runtime_complete" -eq 1 ]]; then
-            printf '%s\\n' "GAME_RUNTIME_STAGED" > os/image-artifact/IMAGE-MODE.txt
+            printf '%s\n' "GAME_RUNTIME_STAGED" > os/image-artifact/IMAGE-MODE.txt
           else
-            printf '%s\\n' "CUSTOM_OS_CONTROLLER_ONLY_GAME_ASSETS_NOT_STAGED" > os/image-artifact/IMAGE-MODE.txt
+            printf '%s\n' "CUSTOM_OS_CONTROLLER_ONLY_GAME_ASSETS_NOT_STAGED" > os/image-artifact/IMAGE-MODE.txt
           fi
           cp "$deploy"/*.img.xz os/image-artifact/
           for image in os/image-artifact/*.img.xz; do
