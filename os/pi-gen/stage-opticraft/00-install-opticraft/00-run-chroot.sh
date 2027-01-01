@@ -5,6 +5,7 @@ systemctl enable avahi-daemon.service
 systemctl enable opticraft-web.service
 systemctl enable opticraft-game.service
 # Enable the outbound agent now; systemd's credential conditions keep it inactive until enrollment.
+systemctl enable opticraft-identity.service
 systemctl enable opticraft-agent.service
 
 # This is an appliance OS, not Raspberry Pi OS with an app shortcut.
