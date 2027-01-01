@@ -55,34 +55,27 @@ set(ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "Build zlib examples" FORCE)
 add_subdirectory(${CMAKE_SOURCE_DIR}/external/SDL2 EXCLUDE_FROM_ALL)
 add_subdirectory(${CMAKE_SOURCE_DIR}/external/zlib EXCLUDE_FROM_ALL)
 
-find_path(SDL2_NET_INCLUDE_DIR SDL_net.h PATH_SUFFIXES SDL2 REQUIRED)
-# Prefer the static SDL_net archive so it resolves against the same bundled
-# static SDL2 instance as the game, rather than loading a second shared SDL2.
-# Debian/Ubuntu multiarch installs target libraries below the
-# architecture-qualified lib directory. Supplying it explicitly also makes
-# CMake's rooted searches reliable when PI_SYSROOT is set.
+# Build SDL_net from pinned source with the same ARMv6 toolchain as the
+# game. Ubuntu's prebuilt armhf archive can carry ARMv7 instructions even
+# when the final game's own sources are compiled with -march=armv6zk.
+include(FetchContent)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build Pi dependencies statically" FORCE)
+set(SDL2NET_SAMPLES OFF CACHE BOOL "Do not build SDL_net samples" FORCE)
+set(SDL2NET_INSTALL OFF CACHE BOOL "Do not install SDL_net during the build" FORCE)
+FetchContent_Declare(SDL2_net
+    GIT_REPOSITORY https://github.com/libsdl-org/SDL_net.git
+    GIT_TAG release-2.2.0
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(SDL2_net)
+set(SDL2_NET_INCLUDE_DIR "${sdl2_net_SOURCE_DIR}")
+
 set(_PI_MULTIARCH_LIBRARY_HINTS
     "/usr/lib/arm-linux-gnueabihf"
     "/lib/arm-linux-gnueabihf"
     "/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}"
     "/lib/${CMAKE_LIBRARY_ARCHITECTURE}"
 )
-set(_PI_SAVED_LIBRARY_SUFFIXES "${CMAKE_FIND_LIBRARY_SUFFIXES}")
-set(CMAKE_FIND_LIBRARY_SUFFIXES .a)
-find_library(SDL2_NET_STATIC_LIBRARY
-    NAMES SDL2_net SDL2_net-2.0
-    HINTS ${_PI_MULTIARCH_LIBRARY_HINTS}
-)
-set(CMAKE_FIND_LIBRARY_SUFFIXES "${_PI_SAVED_LIBRARY_SUFFIXES}")
-if(SDL2_NET_STATIC_LIBRARY)
-    set(SDL2_NET_LIBRARY "${SDL2_NET_STATIC_LIBRARY}")
-else()
-    find_library(SDL2_NET_LIBRARY
-        NAMES SDL2_net SDL2_net-2.0
-        HINTS ${_PI_MULTIARCH_LIBRARY_HINTS}
-        REQUIRED
-    )
-endif()
 
 find_package(Threads REQUIRED)
 # TexturePackCustom uses the libzip API; minizip is a separate API and cannot
@@ -168,7 +161,7 @@ if(PI_GLES2_INCLUDE_DIR)
 endif()
 
 target_link_libraries(OptiCraft PRIVATE
-    ${SDL2_NET_LIBRARY}
+    SDL2_net
     ${PI_LIBZIP_LIBRARY}
     SDL2::SDL2-static
     zlibstatic
