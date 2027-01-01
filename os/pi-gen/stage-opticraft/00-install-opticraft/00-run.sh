@@ -7,12 +7,6 @@ if [ ! -d "${ROOTFS_DIR}" ]; then
 fi
 install -d "${ROOTFS_DIR}/var/lib/opticraft"
 chmod 0700 "${ROOTFS_DIR}/var/lib/opticraft"
-# Enrollment requires a stable per-image device UUID before the user claims it.
-# Generate it at image build time; never derive identity from a hostname or MAC.
-if [ ! -s "${ROOTFS_DIR}/var/lib/opticraft/device-id" ]; then
-    cat /proc/sys/kernel/random/uuid > "${ROOTFS_DIR}/var/lib/opticraft/device-id"
-fi
-chmod 0600 "${ROOTFS_DIR}/var/lib/opticraft/device-id"
 install -d "${ROOTFS_DIR}/opt/opticraft/control"
 install -m 0644 "${STAGE_DIR}/files/control_server.py" "${ROOTFS_DIR}/opt/opticraft/control/control_server.py"
 install -d "${ROOTFS_DIR}/opt/opticraft/platform"
@@ -24,6 +18,7 @@ install -m 0644 "${STAGE_DIR}/files/settings.html" "${ROOTFS_DIR}/opt/opticraft/
 install -m 0644 "${STAGE_DIR}/files/login.html" "${ROOTFS_DIR}/opt/opticraft/control/login.html"
 install -m 0644 "${STAGE_DIR}/files/opticraft-web.service" "${ROOTFS_DIR}/etc/systemd/system/opticraft-web.service"
 install -m 0644 "${STAGE_DIR}/files/opticraft-agent.service" "${ROOTFS_DIR}/etc/systemd/system/opticraft-agent.service"
+install -m 0644 "${STAGE_DIR}/files/opticraft-identity.service" "${ROOTFS_DIR}/etc/systemd/system/opticraft-identity.service"
 install -m 0644 "${STAGE_DIR}/files/opticraft-game.service" "${ROOTFS_DIR}/etc/systemd/system/opticraft-game.service"
 install -d "${ROOTFS_DIR}/etc/modules-load.d"
 printf 'uinput\n' > "${ROOTFS_DIR}/etc/modules-load.d/opticraft-uinput.conf"
