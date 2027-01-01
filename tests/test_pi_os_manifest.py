@@ -118,6 +118,9 @@ class PiArtifactStagingTests(unittest.TestCase):
         "misc/tunnel.png", "misc/pumpkinblur.png", "misc/vignette.png",
         "item/xporb.png", "item/chest.png", "item/largechest.png", "item/arrows.png",
         "mob/char.png", "armor/power.png", "achievement/bg.png",
+        "legacy/title.png", "legacy/panorama.png", "legacy/logo1.png", "legacy/logo2.png",
+        "legacy/scroll_down.png", "legacy/pointer_panel.png", "legacy/tick.png",
+        "legacy/tickbox.png", "legacy/tickbox_hovered.png", "cursor.png",
     )
 
     def _make_artifact(self, root, missing=(), status="READY_FOR_HARDWARE_TEST", audio=True):
