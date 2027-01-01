@@ -95,7 +95,7 @@ void decodeRawPcm(const std::string &path)
         return;
     }
 
-    std::array<float, kDecodeFrames * 2> stereo{};
+    std::array<float, kDecodeFrames * 4> stereo{};
     const std::size_t totalFrames = byteCount / 2u;
     std::size_t frame = 0;
     while (frame < totalFrames)
@@ -109,10 +109,15 @@ void decodeRawPcm(const std::string &path)
                 (static_cast<std::uint16_t>(raw[offset + 1u]) << 8);
             const std::int16_t sample = static_cast<std::int16_t>(bits);
             const float value = static_cast<float>(sample) / 32768.0f;
-            stereo[i * 2u] = value;
-            stereo[i * 2u + 1u] = value;
+            // Duplicate each 22,050 Hz source frame to produce 44,100 Hz
+            // output without changing pitch or playback duration.
+            const std::size_t out = i * 4u;
+            stereo[out] = value;
+            stereo[out + 1u] = value;
+            stereo[out + 2u] = value;
+            stereo[out + 3u] = value;
         }
-        if (!pushStereo(stereo.data(), frames * 2u))
+        if (!pushStereo(stereo.data(), frames * 4u))
             break;
         frame += frames;
     }
