@@ -73,9 +73,24 @@ for path in root.rglob("*"):
         if path.suffix.lower() == ".pcm" and path.stat().st_size >= 2 and path.stat().st_size % 2 == 0:
             raise SystemExit(0)
         if path.suffix.lower() == ".adp":
+            data_size = path.stat().st_size
             with path.open("rb") as stream:
                 header = stream.read(16)
-            if len(header) == 16 and header[:4] == b"APCM" and header[5] in (1, 2):
+            if len(header) != 16 or header[:4] != b"APCM" or header[5] not in (1, 2):
+                continue
+            channels = header[5]
+            pitch = int.from_bytes(header[8:12], "little")
+            samples = int.from_bytes(header[12:16], "little")
+            supported_rates = (11025, 12000, 22050, 24000, 32000, 44100, 48000)
+            valid_pitch = any(
+                (channels == 2 or rate not in (12000, 24000)) and
+                abs(pitch - (rate * 4096 // 48000)) <= 1
+                for rate in supported_rates
+            )
+            blocks = (samples + 27) // 28
+            required_size = 16 + blocks * 16 * channels
+            if (samples > 0 and samples <= 44100 * 60 * 30 and
+                    valid_pitch and required_size <= data_size):
                 raise SystemExit(0)
     except OSError:
         pass
