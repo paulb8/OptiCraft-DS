@@ -66,9 +66,9 @@ for relative_path in "${REQUIRED_RUNTIME_ASSETS[@]}"; do
   fi
 done
 
-# Pi supports Ogg/WAV plus the archive's APCM ADPCM (.adp) sound effects.
-# Do not accept an arbitrary file with an .adp suffix: require the decoder's
-# APCM header and a supported mono/stereo channel count.
+# Pi supports Ogg/WAV, APCM ADPCM (.adp) sound effects, and the archive's
+# headerless 22,050 Hz mono signed-16-bit PCM music tracks. Validate the ADP
+# header and require PCM files to contain complete 16-bit samples.
 if ! find "$OUT/bin/resources" -type f \( -iname '*.ogg' -o -iname '*.wav' \) -print -quit | grep -q .; then
   if ! python3 - "$OUT/bin/resources" <<'PY'
 import pathlib, sys
