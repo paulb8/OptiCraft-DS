@@ -78,6 +78,15 @@ set(_PI_MULTIARCH_LIBRARY_HINTS
 )
 
 find_package(Threads REQUIRED)
+# libzip's configure step uses FindZLIB even though the final target is
+# deliberately relinked to our in-tree ARMv6 zlibstatic. In the cross build,
+# FindZLIB does not reliably discover the multiarch library on its own.
+# Resolve it explicitly so libzip can configure; it is removed from zip's
+# final link interface below and is never shipped as a runtime dependency.
+find_library(PI_ZLIB_DISCOVERY_LIBRARY NAMES z
+    HINTS ${_PI_MULTIARCH_LIBRARY_HINTS} REQUIRED)
+set(ZLIB_LIBRARY "${PI_ZLIB_DISCOVERY_LIBRARY}" CACHE FILEPATH
+    "Temporary zlib discovery path for libzip configuration" FORCE)
 # TexturePackCustom uses libzip. Build it statically with the ARMv6
 # toolchain: Ubuntu's libzip SONAME differs from Raspberry Pi OS Trixie's,
 # and a host-provided shared library would make the image fail at launch.
