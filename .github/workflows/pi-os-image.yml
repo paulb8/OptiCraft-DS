@@ -217,6 +217,9 @@ jobs:
           for unit in opticraft-game.service opticraft-web.service opticraft-agent.service; do
             [[ -s "$rootfs/etc/systemd/system/$unit" ]] || runtime_complete=0
           done
+          if [[ ! -d "$rootfs/opt/opticraft/bin/resources" ]] || ! find "$rootfs/opt/opticraft/bin/resources" -type f -print -quit | grep -q .; then
+            runtime_complete=0
+          fi
           boot_config="$rootfs/boot/firmware/config.txt"
           if [[ ! -s "$boot_config" ]] || ! grep -Eq '^dtoverlay=vc4-kms-v3d([,[:space:]]|$)' "$boot_config"; then
             runtime_complete=0
