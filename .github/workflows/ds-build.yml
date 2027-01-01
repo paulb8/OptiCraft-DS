@@ -47,6 +47,19 @@ jobs:
               exit 1
             fi
           done
+          # Catch nested and Pi-only backends too. This assertion deliberately
+          # checks the resolved list, not just the Makefile's filter expression.
+          if grep -Eq '(^|/)(GLES2Mesh|GLES2Shader|GLES2MatrixStack|RenderAPI_(PC|GL|GLES2|GX_WII|GS_PS2)|RenderTerrainAPI_(PC|GL|GLES2|GX_WII|GS_PS2)|SoundManager_(PC|WII|PS2)|StorageBackend_(PC|WII|PS2|PI)|InputBackend_(PC|WII|PS2|PI)|LegacyControlPromptBackend_(PC|WII|PS2|PI)|Resources_(PC|WII|PS2|PI)|Diagnostics_(PC|WII|PS2|PI)|GameSettingsBackend_(PC|WII|PS2|PI)|PlatformUserSettings_(PC|WII|PS2|PI)|Profiler_(PC|WII|PS2|PI)|ClientProfilerBackend_(PC|WII|PS2|PI)|ClientPlatformPolicy_(PC|WII|PS2|PI)|ScreenshotBackend_(PC|WII|PS2|PI)|RenderLightingProfile_(PC|WII|PS2|PI)|TextureResidencyPolicy_(PC|WII|PS2|PI))\\.cpp$' /tmp/opticraft-dsi-sources.txt; then
+            echo "Foreign platform or GLES2 source leaked into the DSi source list:" >&2
+            grep -E '(^|/)(GLES2Mesh|GLES2Shader|GLES2MatrixStack|RenderAPI_(PC|GL|GLES2|GX_WII|GS_PS2)|RenderTerrainAPI_(PC|GL|GLES2|GX_WII|GS_PS2)|SoundManager_(PC|WII|PS2)|StorageBackend_(PC|WII|PS2|PI)|InputBackend_(PC|WII|PS2|PI)|LegacyControlPromptBackend_(PC|WII|PS2|PI)|Resources_(PC|WII|PS2|PI)|Diagnostics_(PC|WII|PS2|PI)|GameSettingsBackend_(PC|WII|PS2|PI)|PlatformUserSettings_(PC|WII|PS2|PI)|Profiler_(PC|WII|PS2|PI)|ClientProfilerBackend_(PC|WII|PS2|PI)|ClientPlatformPolicy_(PC|WII|PS2|PI)|ScreenshotBackend_(PC|WII|PS2|PI)|RenderLightingProfile_(PC|WII|PS2|PI)|TextureResidencyPolicy_(PC|WII|PS2|PI))\\.cpp$' /tmp/opticraft-dsi-sources.txt >&2
+            exit 1
+          fi
+          for source in ../platform/RenderAPI_DSI.cpp ../platform/RenderTerrainAPI_DSI.cpp ../platform/Resources_DSI.cpp ../platform/InputBackend_DSI.cpp ../platform/GameSettingsBackend_DSI.cpp ../platform/storage/StorageBackend_DSI.cpp; do
+            if ! grep -Fxq "$source" /tmp/opticraft-dsi-sources.txt; then
+              echo "Required DSi backend source was not selected: $source" >&2
+              exit 1
+            fi
+          done
 
       - name: Single player ROM
         working-directory: src/dsi
