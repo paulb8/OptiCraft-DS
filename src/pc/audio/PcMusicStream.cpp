@@ -2,17 +2,24 @@
 
 #include "pc/external/stb_vorbis.h"
 #include "platform/audio/VorbisAssetOpen.h"
+#include "platform/Resources.h"
+#include "platform/audio/AudioAssetFormat.h"
 
 #include <algorithm>
 #include <array>
 #include <condition_variable>
 #include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <limits>
 #include <mutex>
+#include <string>
 #include <thread>
 
 namespace
 {
 constexpr int kOutputSampleRate = 44100;
+constexpr int kRawPcmSampleRate = 22050;
 constexpr int kDecodeFrames = 4096;
 constexpr std::size_t kRingSamples = static_cast<std::size_t>(kOutputSampleRate) * 2u;
 
@@ -38,15 +45,95 @@ bool validateOgg(const std::string &path)
     return info.channels >= 1 && info.channels <= 2 && info.sample_rate == kOutputSampleRate;
 }
 
+bool validateRawPcm(const std::string &path)
+{
+    // The bundled PS2 music assets are headerless signed 16-bit little-endian,
+    // mono PCM at 22,050 Hz. A complete sample must be exactly two bytes.
+    const long bytes = PlatformResources::fileSize(path);
+    return bytes >= 2 && (bytes % 2) == 0 &&
+           static_cast<unsigned long>(bytes) <=
+               static_cast<unsigned long>(std::numeric_limits<std::uint32_t>::max());
+}
+
+bool pushStereo(const float *samples, std::size_t sampleCount)
+{
+    std::size_t source = 0;
+    while (source < sampleCount)
+    {
+        std::unique_lock<std::mutex> lock(s_mutex);
+        s_condition.wait(lock, [] { return s_stop || s_count < kRingSamples; });
+        if (s_stop)
+            return false;
+
+        const std::size_t freeSamples = kRingSamples - s_count;
+        const std::size_t contiguous = std::min(freeSamples, kRingSamples - s_write);
+        const std::size_t copyCount = std::min(contiguous, sampleCount - source);
+        std::copy_n(samples + source, copyCount, s_ring.data() + s_write);
+        s_write = (s_write + copyCount) % kRingSamples;
+        s_count += copyCount;
+        source += copyCount;
+    }
+    return true;
+}
+
+void finishDecoder()
+{
+    std::lock_guard<std::mutex> lock(s_mutex);
+    s_eof = true;
+    if (s_count == 0)
+        s_running = false;
+}
+
+void decodeRawPcm(const std::string &path)
+{
+    unsigned int byteCount = 0;
+    unsigned char *raw = PlatformResources::loadFile(path, &byteCount);
+    if (raw == nullptr || byteCount < 2 || (byteCount % 2u) != 0u)
+    {
+        std::free(raw);
+        finishDecoder();
+        return;
+    }
+
+    std::array<float, kDecodeFrames * 2> stereo{};
+    const std::size_t totalFrames = byteCount / 2u;
+    std::size_t frame = 0;
+    while (frame < totalFrames)
+    {
+        const std::size_t frames = std::min<std::size_t>(kDecodeFrames, totalFrames - frame);
+        for (std::size_t i = 0; i < frames; ++i)
+        {
+            const std::size_t offset = (frame + i) * 2u;
+            const std::uint16_t bits =
+                static_cast<std::uint16_t>(raw[offset]) |
+                (static_cast<std::uint16_t>(raw[offset + 1u]) << 8);
+            const std::int16_t sample = static_cast<std::int16_t>(bits);
+            const float value = static_cast<float>(sample) / 32768.0f;
+            stereo[i * 2u] = value;
+            stereo[i * 2u + 1u] = value;
+        }
+        if (!pushStereo(stereo.data(), frames * 2u))
+            break;
+        frame += frames;
+    }
+
+    std::free(raw);
+    finishDecoder();
+}
+
 void decoderThread(std::string path)
 {
+    if (audioPathHasExtension(path, ".pcm"))
+    {
+        decodeRawPcm(path);
+        return;
+    }
+
     int error = 0;
     stb_vorbis *vorbis = platformOpenVorbis(path, &error);
     if (vorbis == nullptr)
     {
-        std::lock_guard<std::mutex> lock(s_mutex);
-        s_eof = true;
-        s_running = false;
+        finishDecoder();
         return;
     }
 
@@ -72,34 +159,12 @@ void decoderThread(std::string path)
             stereo[static_cast<std::size_t>(frame * 2 + 1)] = right;
         }
 
-        std::size_t source = 0;
-        const std::size_t sampleCount = static_cast<std::size_t>(frames) * 2u;
-        while (source < sampleCount)
-        {
-            std::unique_lock<std::mutex> lock(s_mutex);
-            s_condition.wait(lock, [] { return s_stop || s_count < kRingSamples; });
-            if (s_stop)
-            {
-                stb_vorbis_close(vorbis);
-                s_running = false;
-                return;
-            }
-
-            const std::size_t freeSamples = kRingSamples - s_count;
-            const std::size_t contiguous = std::min(freeSamples, kRingSamples - s_write);
-            const std::size_t copyCount = std::min(contiguous, sampleCount - source);
-            std::copy_n(stereo.data() + source, copyCount, s_ring.data() + s_write);
-            s_write = (s_write + copyCount) % kRingSamples;
-            s_count += copyCount;
-            source += copyCount;
-        }
+        if (!pushStereo(stereo.data(), static_cast<std::size_t>(frames) * 2u))
+            break;
     }
 
     stb_vorbis_close(vorbis);
-    std::lock_guard<std::mutex> lock(s_mutex);
-    s_eof = true;
-    if (s_count == 0)
-        s_running = false;
+    finishDecoder();
 }
 }
 
@@ -107,7 +172,8 @@ namespace PcMusicStream
 {
 bool start(const std::string &path)
 {
-    if (!validateOgg(path))
+    const bool isPcm = audioPathHasExtension(path, ".pcm");
+    if (isPcm ? !validateRawPcm(path) : !validateOgg(path))
         return false;
 
     stop();
