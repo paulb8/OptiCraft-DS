@@ -167,7 +167,343 @@ jobs:
           PY
           env -u OPTICRAFT_ASSET_PAK OPTICRAFT_GAME_BINARY="$package_test_dir/OptiCraft" OPTICRAFT_ASSET_ROOT="$package_test_dir/bad-audio" bash os/package-pi1.sh "$package_test_dir/bad-audio-package"
           grep -qx 'INCOMPLETE_MISSING_ASSETS' "$package_test_dir/bad-audio-package/RUNTIME-STATUS.txt"
-          grep -q '^resources: no supported OGG, WAV, APCM ADP, or 16-bit PCM audio file          python3 - <<'PY'
+          grep -q '^resources: no supported OGG, WAV, APCM ADP, or 16-bit PCM audio file
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class PageCheck(HTMLParser):
+              pass
+          PageCheck().feed(Path("os/control/index.html").read_text(encoding="utf-8"))
+          print("Pi control page HTML parsed")
+          PY
+      - name: Install Linux, SDL and GLES build dependencies
+        run: |
+          # Ubuntu publishes armhf through ports.ubuntu.com rather than
+          # archive/security.ubuntu.com. Keep amd64 on the normal mirrors and
+          # route only armhf package indexes to Ubuntu Ports.
+          sudo tee /etc/apt/sources.list.d/ubuntu.sources >/dev/null <<'EOF'
+          Types: deb
+          URIs: http://archive.ubuntu.com/ubuntu/
+          Suites: noble noble-updates noble-backports
+          Components: main universe restricted multiverse
+          Architectures: amd64
+          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+
+          Types: deb
+          URIs: http://security.ubuntu.com/ubuntu/
+          Suites: noble-security
+          Components: main universe restricted multiverse
+          Architectures: amd64
+          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+          EOF
+          sudo tee /etc/apt/sources.list.d/armhf.sources >/dev/null <<'EOF'
+          Types: deb
+          URIs: http://ports.ubuntu.com/ubuntu-ports/
+          Suites: noble noble-updates noble-backports noble-security
+          Components: main universe restricted multiverse
+          Architectures: armhf
+          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+          EOF
+          sudo dpkg --add-architecture armhf
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build build-essential pkg-config \
+            libegl1-mesa-dev:armhf libgles2-mesa-dev:armhf zlib1g-dev:armhf \
+            libasound2-dev:armhf libdrm-dev:armhf libgbm-dev:armhf libudev-dev:armhf \
+            g++-arm-linux-gnueabihf qemu-user
+      - name: Configure Raspberry Pi GLES2 target
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          cmake -S . -B build/pi1 -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE=cmake/pi1_toolchain.cmake \
+            -DPI_SYSROOT=/ -DPLATFORM=PI -DCMAKE_BUILD_TYPE=Release 2>&1 | tee /tmp/pi1-cmake.log
+          result=${PIPESTATUS[0]}
+          if [ "$result" -ne 0 ]; then
+            error=$(grep -E "CMake Error|Could NOT find|not found|Error:" /tmp/pi1-cmake.log | tail -n 1 | cut -c1-120)
+            if [ -z "$error" ]; then error="Pi CMake configure failed; inspect the Actions log"; fi
+            jq -n --arg state "failure" --arg context "pi1-configure-error" --arg description "$error" \
+              --arg target "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+              '{state:$state,context:$context,description:$description,target_url:$target}' |
+              curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" \
+                -H "Accept: application/vnd.github+json" \
+                "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -d @-
+            exit "$result"
+          fi
+          if ! grep -Rqs '^#define SDL_VIDEO_DRIVER_KMSDRM 1' build/pi1/external/SDL2; then
+            echo "SDL2 did not enable its KMS/DRM video driver; the headless Pi OS game cannot start." >&2
+            grep -E 'KMSDRM|EGL|GBM|DRM' /tmp/pi1-cmake.log | tail -n 30 || true
+            exit 1
+          fi
+          echo "SDL2 KMS/DRM video driver is enabled."
+      - name: Cross-compile key units for ARMv6 hard-float
+        run: |
+          CXX=arm-linux-gnueabihf-g++
+          FLAGS=(
+            -std=c++17 -Wall -Wextra
+            -DPI_PLATFORM=1 -DMC_LINUX
+            -marm -march=armv6zk -mtune=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard
+            -Isrc -Isrc/pc -Isrc/pi
+            -Iexternal/SDL2/include
+            -Ibuild/pi1/external/SDL2/include
+            -Ibuild/pi1/external/SDL2/include/SDL2
+            -Ibuild/pi1/external/SDL2/include-config-release/SDL2
+            -I/usr/include/SDL2
+            -Iexternal/stb -Iexternal/miniaudio
+            -Iexternal/zlib/contrib/minizip
+          )
+          for source in \
+            src/platform/RenderAPI_GLES2.cpp \
+            src/platform/GLES2Mesh.cpp \
+            src/platform/GLES2Shader.cpp \
+            src/platform/GLES2MatrixStack.cpp \
+            src/platform/RenderTerrainStaging.cpp \
+            src/pi/minecraft/WorldRendererPi.cpp \
+            src/pc/lwjgl/GLContext.cpp \
+            src/pc/lwjgl/Display.cpp \
+            src/net/minecraft/src/FontRenderer.cpp \
+            src/net/minecraft/src/ModelRenderer.cpp \
+            src/net/minecraft/src/Tessellator.cpp \
+            src/net/minecraft/src/WorldRenderer.cpp \
+            src/net/minecraft/src/RenderEndPortal.cpp \
+            src/net/minecraft/src/RenderGlobal.cpp \
+            src/net/minecraft/src/World.cpp \
+            src/platform/ScreenshotBackend_PC.cpp; do
+            output="/tmp/armv6-$(basename "$source" .cpp).o"
+            "$CXX" "${FLAGS[@]}" -c "$source" -o "$output"
+          done
+      - name: Build ARMv6 runtime smoke executable
+        run: |
+          arm-linux-gnueabihf-g++ -std=c++17 -O2 \
+            -marm -march=armv6zk -mtune=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard \
+            tests/armv6_qemu_smoke.cpp -o /tmp/armv6-qemu-smoke
+          file /tmp/armv6-qemu-smoke
+      - name: Run ARMv6 executable in QEMU
+        run: qemu-arm -L /usr/arm-linux-gnueabihf /tmp/armv6-qemu-smoke
+      - name: Compile full Raspberry Pi target (ARMv6 hard-float)
+        run: |
+          cmake --build build/pi1 --parallel 2
+          file bin/pi1/OptiCraft
+          readelf -h bin/pi1/OptiCraft | grep -E 'Class:|Machine:'
+          attributes="$(readelf -A bin/pi1/OptiCraft)"
+          printf '%s\n' "$attributes" | grep -E 'Tag_CPU_arch:|Tag_ABI_VFP_args:'
+          # A successful cross-compile is not enough: Ubuntu's generic armhf
+          # archives can contribute ARMv7 instructions through static links.
+          # Pi 1's ARM1176 is ARMv6 and cannot execute an ARMv7 binary.
+          if ! grep -Eq 'Tag_CPU_arch: v6([[:space:]]|$)' <<<"$attributes"; then
+            echo "ERROR: OptiCraft is not tagged for ARMv6; refusing to package a Pi 1 runtime." >&2
+            echo "$attributes" | grep -E 'Tag_CPU_arch:|Tag_CPU_name:|Tag_FP_arch:|Tag_ABI_VFP_args:' >&2 || true
+            exit 1
+          fi
+          if ! grep -Eq 'Tag_ABI_VFP_args: VFP registers' <<<"$attributes"; then
+            echo "ERROR: OptiCraft is not using the Pi 1 hard-float ABI." >&2
+            exit 1
+          fi
+          needed="$(readelf -d bin/pi1/OptiCraft | awk -F'[][]' '/Shared library:/ {print $2}')"
+          printf 'Runtime shared dependencies:\n%s\n' "$needed"
+          if grep -Eq '^(libzip|libSDL2_net)\.so' <<<"$needed"; then
+            echo "ERROR: Pi binary unexpectedly depends on host-provided libzip, SDL_net, or zlib." >&2
+            exit 1
+          fi
+      - name: Stage and package the complete Pi 1 runtime layout
+        env:
+          OPTICRAFT_ASSET_REDISTRIBUTION_ALLOWED: ${{ secrets.OPTICRAFT_ASSET_REDISTRIBUTION_ALLOWED }}
+        run: |
+          cmake --build build/pi1 --target pi1-data
+          bash -n os/package-pi1.sh
+          bash -n os/stage-pi1-artifact.sh
+          if [[ "$OPTICRAFT_ASSET_REDISTRIBUTION_ALLOWED" == "true" ]]; then
+            echo "Repository owner explicitly enabled packaging of authorized game assets."
+            OPTICRAFT_ASSET_PAK="$OPTICRAFT_ASSET_PAK" bash os/package-pi1.sh "$GITHUB_WORKSPACE/dist/opticraft-pi1-armv6"
+          else
+            echo "::warning::Game assets are excluded from public CI artifacts unless the repository owner explicitly confirms redistribution permission."
+            mkdir -p "$RUNNER_TEMP/opticraft-empty-assets"
+            env -u OPTICRAFT_ASSET_PAK OPTICRAFT_ASSET_ROOT="$RUNNER_TEMP/opticraft-empty-assets" bash os/package-pi1.sh "$GITHUB_WORKSPACE/dist/opticraft-pi1-armv6"
+          fi
+          cat dist/opticraft-pi1-armv6/RUNTIME-STATUS.txt
+          cat dist/opticraft-pi1-armv6/README-FIRST.txt >> "$GITHUB_STEP_SUMMARY"
+          if grep -q '^INCOMPLETE_' dist/opticraft-pi1-armv6/RUNTIME-STATUS.txt; then
+            echo "::warning::Pi package is missing required proprietary game assets; it is not ready to launch."
+          fi
+      - name: Upload ARMv6 hard-float runtime package
+        uses: actions/upload-artifact@v4
+        if: always() && hashFiles('dist/opticraft-pi1-armv6/bin/OptiCraft') != ''
+        with:
+          name: opticraft-pi1-armv6
+          path: dist/opticraft-pi1-armv6/
+          if-no-files-found: error
+          retention-days: 14
+
+# Rebuild trigger: publish a fresh ARMv6 artifact from the current branch head.
+ "$package_test_dir/bad-audio-package/MISSING-ASSETS.txt"
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class PageCheck(HTMLParser):
+              pass
+          PageCheck().feed(Path("os/control/index.html").read_text(encoding="utf-8"))
+          print("Pi control page HTML parsed")
+          PY
+      - name: Install Linux, SDL and GLES build dependencies
+        run: |
+          # Ubuntu publishes armhf through ports.ubuntu.com rather than
+          # archive/security.ubuntu.com. Keep amd64 on the normal mirrors and
+          # route only armhf package indexes to Ubuntu Ports.
+          sudo tee /etc/apt/sources.list.d/ubuntu.sources >/dev/null <<'EOF'
+          Types: deb
+          URIs: http://archive.ubuntu.com/ubuntu/
+          Suites: noble noble-updates noble-backports
+          Components: main universe restricted multiverse
+          Architectures: amd64
+          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+
+          Types: deb
+          URIs: http://security.ubuntu.com/ubuntu/
+          Suites: noble-security
+          Components: main universe restricted multiverse
+          Architectures: amd64
+          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+          EOF
+          sudo tee /etc/apt/sources.list.d/armhf.sources >/dev/null <<'EOF'
+          Types: deb
+          URIs: http://ports.ubuntu.com/ubuntu-ports/
+          Suites: noble noble-updates noble-backports noble-security
+          Components: main universe restricted multiverse
+          Architectures: armhf
+          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+          EOF
+          sudo dpkg --add-architecture armhf
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build build-essential pkg-config \
+            libegl1-mesa-dev:armhf libgles2-mesa-dev:armhf zlib1g-dev:armhf \
+            libasound2-dev:armhf libdrm-dev:armhf libgbm-dev:armhf libudev-dev:armhf \
+            g++-arm-linux-gnueabihf qemu-user
+      - name: Configure Raspberry Pi GLES2 target
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          cmake -S . -B build/pi1 -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE=cmake/pi1_toolchain.cmake \
+            -DPI_SYSROOT=/ -DPLATFORM=PI -DCMAKE_BUILD_TYPE=Release 2>&1 | tee /tmp/pi1-cmake.log
+          result=${PIPESTATUS[0]}
+          if [ "$result" -ne 0 ]; then
+            error=$(grep -E "CMake Error|Could NOT find|not found|Error:" /tmp/pi1-cmake.log | tail -n 1 | cut -c1-120)
+            if [ -z "$error" ]; then error="Pi CMake configure failed; inspect the Actions log"; fi
+            jq -n --arg state "failure" --arg context "pi1-configure-error" --arg description "$error" \
+              --arg target "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+              '{state:$state,context:$context,description:$description,target_url:$target}' |
+              curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" \
+                -H "Accept: application/vnd.github+json" \
+                "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -d @-
+            exit "$result"
+          fi
+          if ! grep -Rqs '^#define SDL_VIDEO_DRIVER_KMSDRM 1' build/pi1/external/SDL2; then
+            echo "SDL2 did not enable its KMS/DRM video driver; the headless Pi OS game cannot start." >&2
+            grep -E 'KMSDRM|EGL|GBM|DRM' /tmp/pi1-cmake.log | tail -n 30 || true
+            exit 1
+          fi
+          echo "SDL2 KMS/DRM video driver is enabled."
+      - name: Cross-compile key units for ARMv6 hard-float
+        run: |
+          CXX=arm-linux-gnueabihf-g++
+          FLAGS=(
+            -std=c++17 -Wall -Wextra
+            -DPI_PLATFORM=1 -DMC_LINUX
+            -marm -march=armv6zk -mtune=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard
+            -Isrc -Isrc/pc -Isrc/pi
+            -Iexternal/SDL2/include
+            -Ibuild/pi1/external/SDL2/include
+            -Ibuild/pi1/external/SDL2/include/SDL2
+            -Ibuild/pi1/external/SDL2/include-config-release/SDL2
+            -I/usr/include/SDL2
+            -Iexternal/stb -Iexternal/miniaudio
+            -Iexternal/zlib/contrib/minizip
+          )
+          for source in \
+            src/platform/RenderAPI_GLES2.cpp \
+            src/platform/GLES2Mesh.cpp \
+            src/platform/GLES2Shader.cpp \
+            src/platform/GLES2MatrixStack.cpp \
+            src/platform/RenderTerrainStaging.cpp \
+            src/pi/minecraft/WorldRendererPi.cpp \
+            src/pc/lwjgl/GLContext.cpp \
+            src/pc/lwjgl/Display.cpp \
+            src/net/minecraft/src/FontRenderer.cpp \
+            src/net/minecraft/src/ModelRenderer.cpp \
+            src/net/minecraft/src/Tessellator.cpp \
+            src/net/minecraft/src/WorldRenderer.cpp \
+            src/net/minecraft/src/RenderEndPortal.cpp \
+            src/net/minecraft/src/RenderGlobal.cpp \
+            src/net/minecraft/src/World.cpp \
+            src/platform/ScreenshotBackend_PC.cpp; do
+            output="/tmp/armv6-$(basename "$source" .cpp).o"
+            "$CXX" "${FLAGS[@]}" -c "$source" -o "$output"
+          done
+      - name: Build ARMv6 runtime smoke executable
+        run: |
+          arm-linux-gnueabihf-g++ -std=c++17 -O2 \
+            -marm -march=armv6zk -mtune=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard \
+            tests/armv6_qemu_smoke.cpp -o /tmp/armv6-qemu-smoke
+          file /tmp/armv6-qemu-smoke
+      - name: Run ARMv6 executable in QEMU
+        run: qemu-arm -L /usr/arm-linux-gnueabihf /tmp/armv6-qemu-smoke
+      - name: Compile full Raspberry Pi target (ARMv6 hard-float)
+        run: |
+          cmake --build build/pi1 --parallel 2
+          file bin/pi1/OptiCraft
+          readelf -h bin/pi1/OptiCraft | grep -E 'Class:|Machine:'
+          attributes="$(readelf -A bin/pi1/OptiCraft)"
+          printf '%s\n' "$attributes" | grep -E 'Tag_CPU_arch:|Tag_ABI_VFP_args:'
+          # A successful cross-compile is not enough: Ubuntu's generic armhf
+          # archives can contribute ARMv7 instructions through static links.
+          # Pi 1's ARM1176 is ARMv6 and cannot execute an ARMv7 binary.
+          if ! grep -Eq 'Tag_CPU_arch: v6([[:space:]]|$)' <<<"$attributes"; then
+            echo "ERROR: OptiCraft is not tagged for ARMv6; refusing to package a Pi 1 runtime." >&2
+            echo "$attributes" | grep -E 'Tag_CPU_arch:|Tag_CPU_name:|Tag_FP_arch:|Tag_ABI_VFP_args:' >&2 || true
+            exit 1
+          fi
+          if ! grep -Eq 'Tag_ABI_VFP_args: VFP registers' <<<"$attributes"; then
+            echo "ERROR: OptiCraft is not using the Pi 1 hard-float ABI." >&2
+            exit 1
+          fi
+          needed="$(readelf -d bin/pi1/OptiCraft | awk -F'[][]' '/Shared library:/ {print $2}')"
+          printf 'Runtime shared dependencies:\n%s\n' "$needed"
+          if grep -Eq '^(libzip|libSDL2_net)\.so' <<<"$needed"; then
+            echo "ERROR: Pi binary unexpectedly depends on host-provided libzip, SDL_net, or zlib." >&2
+            exit 1
+          fi
+      - name: Stage and package the complete Pi 1 runtime layout
+        env:
+          OPTICRAFT_ASSET_REDISTRIBUTION_ALLOWED: ${{ secrets.OPTICRAFT_ASSET_REDISTRIBUTION_ALLOWED }}
+        run: |
+          cmake --build build/pi1 --target pi1-data
+          bash -n os/package-pi1.sh
+          bash -n os/stage-pi1-artifact.sh
+          if [[ "$OPTICRAFT_ASSET_REDISTRIBUTION_ALLOWED" == "true" ]]; then
+            echo "Repository owner explicitly enabled packaging of authorized game assets."
+            OPTICRAFT_ASSET_PAK="$OPTICRAFT_ASSET_PAK" bash os/package-pi1.sh "$GITHUB_WORKSPACE/dist/opticraft-pi1-armv6"
+          else
+            echo "::warning::Game assets are excluded from public CI artifacts unless the repository owner explicitly confirms redistribution permission."
+            mkdir -p "$RUNNER_TEMP/opticraft-empty-assets"
+            env -u OPTICRAFT_ASSET_PAK OPTICRAFT_ASSET_ROOT="$RUNNER_TEMP/opticraft-empty-assets" bash os/package-pi1.sh "$GITHUB_WORKSPACE/dist/opticraft-pi1-armv6"
+          fi
+          cat dist/opticraft-pi1-armv6/RUNTIME-STATUS.txt
+          cat dist/opticraft-pi1-armv6/README-FIRST.txt >> "$GITHUB_STEP_SUMMARY"
+          if grep -q '^INCOMPLETE_' dist/opticraft-pi1-armv6/RUNTIME-STATUS.txt; then
+            echo "::warning::Pi package is missing required proprietary game assets; it is not ready to launch."
+          fi
+      - name: Upload ARMv6 hard-float runtime package
+        uses: actions/upload-artifact@v4
+        if: always() && hashFiles('dist/opticraft-pi1-armv6/bin/OptiCraft') != ''
+        with:
+          name: opticraft-pi1-armv6
+          path: dist/opticraft-pi1-armv6/
+          if-no-files-found: error
+          retention-days: 14
+
+# Rebuild trigger: publish a fresh ARMv6 artifact from the current branch head.
+ "$package_test_dir/bad-audio-package/MISSING-ASSETS.txt"
+          python3 - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
           class PageCheck(HTMLParser):
