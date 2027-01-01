@@ -18,11 +18,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install shared GLES2 headers used by common sources
-        run: |
-          apt-get update
-          apt-get install -y --no-install-recommends libgles2-mesa-dev
-
       - name: Validate DSi full-game source selection
         working-directory: src/dsi
         run: |
