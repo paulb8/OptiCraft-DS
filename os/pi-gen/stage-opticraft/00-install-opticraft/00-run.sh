@@ -7,6 +7,12 @@ if [ ! -d "${ROOTFS_DIR}" ]; then
 fi
 install -d "${ROOTFS_DIR}/var/lib/opticraft"
 chmod 0700 "${ROOTFS_DIR}/var/lib/opticraft"
+# Enrollment requires a stable per-image device UUID before the user claims it.
+# Generate it at image build time; never derive identity from a hostname or MAC.
+if [ ! -s "${ROOTFS_DIR}/var/lib/opticraft/device-id" ]; then
+    cat /proc/sys/kernel/random/uuid > "${ROOTFS_DIR}/var/lib/opticraft/device-id"
+fi
+chmod 0600 "${ROOTFS_DIR}/var/lib/opticraft/device-id"
 install -d "${ROOTFS_DIR}/opt/opticraft/control"
 install -m 0644 "${STAGE_DIR}/files/control_server.py" "${ROOTFS_DIR}/opt/opticraft/control/control_server.py"
 install -d "${ROOTFS_DIR}/opt/opticraft/platform"
