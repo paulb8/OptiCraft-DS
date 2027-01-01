@@ -67,19 +67,22 @@ case "$status" in
 import pathlib, sys
 root = pathlib.Path(sys.argv[1])
 for path in root.rglob("*"):
-    if not path.is_file() or path.suffix.lower() != ".adp":
+    if not path.is_file():
         continue
     try:
-        with path.open("rb") as stream:
-            header = stream.read(16)
-        if len(header) == 16 and header[:4] == b"APCM" and header[5] in (1, 2):
+        if path.suffix.lower() == ".pcm" and path.stat().st_size >= 2 and path.stat().st_size % 2 == 0:
             raise SystemExit(0)
+        if path.suffix.lower() == ".adp":
+            with path.open("rb") as stream:
+                header = stream.read(16)
+            if len(header) == 16 and header[:4] == b"APCM" and header[5] in (1, 2):
+                raise SystemExit(0)
     except OSError:
         pass
 raise SystemExit(1)
 PY
       then
-        echo "ARMv6 artifact claims READY_FOR_HARDWARE_TEST but contains no supported OGG, WAV, or APCM ADP audio." >&2
+        echo "ARMv6 artifact claims READY_FOR_HARDWARE_TEST but contains no supported OGG, WAV, APCM ADP, or 16-bit PCM audio." >&2
         exit 3
       fi
     fi
