@@ -94,6 +94,11 @@ jobs:
           bash -n os/stage-pi1-artifact.sh
           bash -n os/pi-gen/stage-opticraft/00-install-opticraft/00-run.sh
           bash -n os/pi-gen/stage-opticraft/00-install-opticraft/00-run-chroot.sh
+          g++ -std=c++17 -Wall -Wextra -Werror -Isrc \
+            tests/Ps2AdpcmStreamDecoderTests.cpp \
+            src/ps2/audio/Ps2AdpcmStreamDecoder.cpp \
+            -o /tmp/opticraft-adpcm-tests
+          /tmp/opticraft-adpcm-tests
           # Exercise both package states with isolated fixtures; never ship the fixture.
           package_test_dir="$(mktemp -d)"
           trap 'rm -rf "$package_test_dir"' EXIT
