@@ -101,6 +101,14 @@ FetchContent_Declare(libzip
     GIT_SHALLOW TRUE
 )
 FetchContent_MakeAvailable(libzip)
+# libzip's FindZLIB result would otherwise link Ubuntu's prebuilt armhf
+# zlib into this ARMv6 executable. Replace that dependency with the same
+# in-tree zlibstatic target used by SDL2 and the rest of the game.
+get_target_property(_PI_LIBZIP_LINK_LIBRARIES zip LINK_LIBRARIES)
+list(REMOVE_ITEM _PI_LIBZIP_LINK_LIBRARIES ZLIB::ZLIB)
+list(APPEND _PI_LIBZIP_LINK_LIBRARIES zlibstatic)
+set_property(TARGET zip PROPERTY LINK_LIBRARIES "${_PI_LIBZIP_LINK_LIBRARIES}")
+target_include_directories(zip PRIVATE "${CMAKE_SOURCE_DIR}/external/zlib")
 find_path(PI_GLES2_INCLUDE_DIR GLES2/gl2.h HINTS /opt/vc/include)
 find_library(PI_EGL_LIBRARY NAMES brcmEGL EGL
     HINTS /opt/vc/lib ${_PI_MULTIARCH_LIBRARY_HINTS} REQUIRED)
