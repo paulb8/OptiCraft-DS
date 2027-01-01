@@ -450,7 +450,8 @@ void SoundManager::addStreaming(const jstring &s, const std::string &file)
 
 void SoundManager::addMusic(const jstring &s, const std::string &file)
 {
-    if (audioPathHasExtension(file, ".ogg") || audioPathHasExtension(file, ".wav"))
+    if (audioPathHasExtension(file, ".ogg") || audioPathHasExtension(file, ".wav") ||
+        audioPathHasExtension(file, ".pcm"))
         soundPoolMusic.addSound(s, file);
 }
 
@@ -469,7 +470,7 @@ bool SoundManager::playMusicFileNow(const std::string &file)
     if (PcMusicStream::active())
         return false;
 
-    if (audioPathHasExtension(file, ".ogg"))
+    if (audioPathHasExtension(file, ".ogg") || audioPathHasExtension(file, ".pcm"))
     {
         if (s_musicChannel >= 0)
             stopChannel(s_musicChannel, AudioBus::Music);
@@ -523,7 +524,8 @@ void SoundManager::playRandomMusicIfReady()
     if (entry == nullptr)
         return;
 
-    if (audioPathHasExtension(entry->soundUrl, ".ogg"))
+    if (audioPathHasExtension(entry->soundUrl, ".ogg") ||
+        audioPathHasExtension(entry->soundUrl, ".pcm"))
     {
         PcMusicStream::start(entry->soundUrl);
         s_musicChannel = -1;
