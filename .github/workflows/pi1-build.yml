@@ -249,7 +249,20 @@ jobs:
           cmake --build build/pi1 --parallel 2
           file bin/pi1/OptiCraft
           readelf -h bin/pi1/OptiCraft | grep -E 'Class:|Machine:'
-          readelf -A bin/pi1/OptiCraft | grep -E 'Tag_CPU_arch:|Tag_ABI_VFP_args:'
+          attributes="$(readelf -A bin/pi1/OptiCraft)"
+          printf '%s\n' "$attributes" | grep -E 'Tag_CPU_arch:|Tag_ABI_VFP_args:'
+          # A successful cross-compile is not enough: Ubuntu's generic armhf
+          # archives can contribute ARMv7 instructions through static links.
+          # Pi 1's ARM1176 is ARMv6 and cannot execute an ARMv7 binary.
+          if ! grep -Eq 'Tag_CPU_arch: v6([[:space:]]|$)' <<<"$attributes"; then
+            echo "ERROR: OptiCraft is not tagged for ARMv6; refusing to package a Pi 1 runtime." >&2
+            echo "$attributes" | grep -E 'Tag_CPU_arch:|Tag_CPU_name:|Tag_FP_arch:|Tag_ABI_VFP_args:' >&2 || true
+            exit 1
+          fi
+          if ! grep -Eq 'Tag_ABI_VFP_args: VFP registers' <<<"$attributes"; then
+            echo "ERROR: OptiCraft is not using the Pi 1 hard-float ABI." >&2
+            exit 1
+          fi
       - name: Stage and package the complete Pi 1 runtime layout
         env:
           OPTICRAFT_ASSET_REDISTRIBUTION_ALLOWED: ${{ secrets.OPTICRAFT_ASSET_REDISTRIBUTION_ALLOWED }}
