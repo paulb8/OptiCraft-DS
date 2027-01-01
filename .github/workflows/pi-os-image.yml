@@ -214,7 +214,7 @@ jobs:
           for asset in "${required_assets[@]}"; do
             [[ -s "$rootfs/opt/opticraft/bin/assets/$asset" ]] || runtime_complete=0
           done
-          for unit in opticraft-game.service opticraft-web.service opticraft-agent.service; do
+          for unit in opticraft-game.service opticraft-web.service opticraft-agent.service opticraft-identity.service; do
             [[ -s "$rootfs/etc/systemd/system/$unit" ]] || runtime_complete=0
           done
           if [[ ! -d "$rootfs/opt/opticraft/bin/resources" ]] || ! find "$rootfs/opt/opticraft/bin/resources" -type f -print -quit | grep -q .; then
