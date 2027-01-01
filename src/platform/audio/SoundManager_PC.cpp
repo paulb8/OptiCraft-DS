@@ -88,6 +88,8 @@ static int               s_musicChannel  = -1; // index into s_channels, or -1
 static int               s_streamingChannel = -1;
 static AudioListenerState s_listener;
 
+static std::vector<float> decodeAdp(const std::string &path);
+
 // Decode an OGG file to float PCM (mono → stereo interleaved, 44100 Hz)
 static std::vector<float> decodeOgg(const std::string &path, float pitch)
 {
