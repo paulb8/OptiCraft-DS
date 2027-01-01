@@ -169,7 +169,7 @@ jobs:
           grep -qx 'INCOMPLETE_MISSING_ASSETS' "$package_test_dir/bad-audio-package/RUNTIME-STATUS.txt"
           grep -qx 'resources: no supported OGG, WAV, APCM ADP, or 16-bit PCM audio file' "$package_test_dir/bad-audio-package/MISSING-ASSETS.txt"
           python3 - <<'PY'
-                    from html.parser import HTMLParser
+          from html.parser import HTMLParser
           from pathlib import Path
           class PageCheck(HTMLParser):
               pass
