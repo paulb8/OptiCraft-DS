@@ -206,6 +206,21 @@ jobs:
               runtime_complete=0
             fi
           fi
+          # Validate the actual pi-gen rootfs, not only the staging inputs.
+          # This catches a missing game binary, asset copy, or systemd unit before
+          # the image is advertised as containing a game runtime.
+          rootfs="$GITHUB_WORKSPACE/os/.pi-gen-work/pi-gen/work/opticraft-os/stage-opticraft/rootfs"
+          [[ -x "$rootfs/opt/opticraft/bin/OptiCraft" ]] || runtime_complete=0
+          for asset in "${required_assets[@]}"; do
+            [[ -s "$rootfs/opt/opticraft/bin/assets/$asset" ]] || runtime_complete=0
+          done
+          for unit in opticraft-game.service opticraft-web.service opticraft-agent.service; do
+            [[ -s "$rootfs/etc/systemd/system/$unit" ]] || runtime_complete=0
+          done
+          boot_config="$rootfs/boot/firmware/config.txt"
+          if [[ ! -s "$boot_config" ]] || ! grep -Eq '^dtoverlay=vc4-kms-v3d([,[:space:]]|$)' "$boot_config"; then
+            runtime_complete=0
+          fi
           if [[ -x bin/pi1/OptiCraft && "$runtime_complete" -eq 1 ]]; then
             printf '%s\\n' "GAME_RUNTIME_STAGED" > os/image-artifact/IMAGE-MODE.txt
           else
