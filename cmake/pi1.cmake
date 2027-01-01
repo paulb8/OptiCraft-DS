@@ -104,7 +104,8 @@ mcbeta_exclude_sources(PI_SOURCES "[/\\]pc[/\\]render[/\\]")
 mcbeta_exclude_sources(PI_SOURCES "[/\\]pc[/\\]minecraft[/\\]RenderList\\.cpp$")
 list(APPEND PI_SOURCES
     "${CMAKE_SOURCE_DIR}/src/pi/minecraft/RenderListPi.cpp"
-    "${CMAKE_SOURCE_DIR}/src/pi/minecraft/WorldRendererPi.cpp"
+    "${CMAKE_SOURCE_DIR}/src/pi/minecraft/WorldRendererPi.cpp",
+    "${CMAKE_SOURCE_DIR}/src/ps2/audio/Ps2AdpcmStreamDecoder.cpp"
 )
 
 file(GLOB_RECURSE PI_HEADERS CONFIGURE_DEPENDS
