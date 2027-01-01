@@ -95,6 +95,10 @@ set(ENABLE_GNUTLS OFF CACHE BOOL "Disable optional crypto backend" FORCE)
 set(ENABLE_MBEDTLS OFF CACHE BOOL "Disable optional crypto backend" FORCE)
 set(ENABLE_OPENSSL OFF CACHE BOOL "Disable optional crypto backend" FORCE)
 set(ENABLE_WINDOWS_CRYPTO OFF CACHE BOOL "Disable Windows crypto backend" FORCE)
+# libzip probes clonefile() with a link-only check. Cross builds can
+# incorrectly enable its macOS-only sys/attr.h path, which is unavailable
+# on Linux/ARMv6. Linux uses FICLONERANGE instead when supported.
+set(HAVE_CLONEFILE OFF CACHE BOOL "clonefile is unavailable on Linux" FORCE)
 set(ENABLE_BZIP2 OFF CACHE BOOL "Disable optional zip compression" FORCE)
 set(ENABLE_LZMA OFF CACHE BOOL "Disable optional zip compression" FORCE)
 set(ENABLE_ZSTD OFF CACHE BOOL "Disable optional zip compression" FORCE)
