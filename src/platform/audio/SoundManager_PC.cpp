@@ -437,7 +437,8 @@ void SoundManager::closeMinecraft()
 
 void SoundManager::addSound(const jstring &s, const std::string &file)
 {
-    if (audioPathHasExtension(file, ".ogg") || audioPathHasExtension(file, ".wav"))
+    if (audioPathHasExtension(file, ".ogg") || audioPathHasExtension(file, ".wav") ||
+        audioPathHasExtension(file, ".adp"))
         soundPoolSounds.addSound(s, file);
 }
 
