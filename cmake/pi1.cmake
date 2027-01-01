@@ -78,11 +78,29 @@ set(_PI_MULTIARCH_LIBRARY_HINTS
 )
 
 find_package(Threads REQUIRED)
-# TexturePackCustom uses the libzip API; minizip is a separate API and cannot
-# satisfy these symbols. Require libzip explicitly for Pi builds.
-find_path(PI_LIBZIP_INCLUDE_DIR zip.h REQUIRED)
-find_library(PI_LIBZIP_LIBRARY NAMES zip
-    HINTS ${_PI_MULTIARCH_LIBRARY_HINTS} REQUIRED)
+# TexturePackCustom uses libzip. Build it statically with the ARMv6
+# toolchain: Ubuntu's libzip SONAME differs from Raspberry Pi OS Trixie's,
+# and a host-provided shared library would make the image fail at launch.
+set(ENABLE_COMMONCRYPTO OFF CACHE BOOL "Disable unsupported crypto backend" FORCE)
+set(ENABLE_GNUTLS OFF CACHE BOOL "Disable optional crypto backend" FORCE)
+set(ENABLE_MBEDTLS OFF CACHE BOOL "Disable optional crypto backend" FORCE)
+set(ENABLE_OPENSSL OFF CACHE BOOL "Disable optional crypto backend" FORCE)
+set(ENABLE_WINDOWS_CRYPTO OFF CACHE BOOL "Disable Windows crypto backend" FORCE)
+set(ENABLE_BZIP2 OFF CACHE BOOL "Disable optional zip compression" FORCE)
+set(ENABLE_LZMA OFF CACHE BOOL "Disable optional zip compression" FORCE)
+set(ENABLE_ZSTD OFF CACHE BOOL "Disable optional zip compression" FORCE)
+set(BUILD_TOOLS OFF CACHE BOOL "Do not build libzip tools" FORCE)
+set(BUILD_REGRESS OFF CACHE BOOL "Do not build libzip tests" FORCE)
+set(BUILD_OSSFUZZ OFF CACHE BOOL "Do not build libzip fuzzers" FORCE)
+set(BUILD_EXAMPLES OFF CACHE BOOL "Do not build libzip examples" FORCE)
+set(BUILD_DOC OFF CACHE BOOL "Do not build libzip documentation" FORCE)
+set(LIBZIP_DO_INSTALL OFF CACHE BOOL "Do not install libzip during the build" FORCE)
+FetchContent_Declare(libzip
+    GIT_REPOSITORY https://github.com/nih-at/libzip.git
+    GIT_TAG v1.11.3
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(libzip)
 find_path(PI_GLES2_INCLUDE_DIR GLES2/gl2.h HINTS /opt/vc/include)
 find_library(PI_EGL_LIBRARY NAMES brcmEGL EGL
     HINTS /opt/vc/lib ${_PI_MULTIARCH_LIBRARY_HINTS} REQUIRED)
@@ -149,7 +167,6 @@ target_include_directories(OptiCraft PRIVATE
     "${CMAKE_SOURCE_DIR}/external/miniaudio"
     "${SDL2_NET_INCLUDE_DIR}"
     "${PI_GLES2_INCLUDE_DIR}"
-    "${PI_LIBZIP_INCLUDE_DIR}"
 )
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9)
@@ -162,7 +179,7 @@ endif()
 
 target_link_libraries(OptiCraft PRIVATE
     SDL2_net
-    ${PI_LIBZIP_LIBRARY}
+    zip
     SDL2::SDL2-static
     zlibstatic
     ${PI_EGL_LIBRARY}
