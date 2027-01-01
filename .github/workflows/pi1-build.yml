@@ -275,6 +275,12 @@ jobs:
             echo "ERROR: OptiCraft is not using the Pi 1 hard-float ABI." >&2
             exit 1
           fi
+          needed="$(readelf -d bin/pi1/OptiCraft | sed -n 's/.*Shared library: \\[(.*)\\].*/\\1/p')"
+          printf 'Runtime shared dependencies:\\n%s\\n' "$needed"
+          if grep -Eq '^(libzip|libSDL2_net)\\.so' <<<"$needed"; then
+            echo "ERROR: Pi binary unexpectedly depends on host-provided libzip or SDL_net." >&2
+            exit 1
+          fi
       - name: Stage and package the complete Pi 1 runtime layout
         env:
           OPTICRAFT_ASSET_REDISTRIBUTION_ALLOWED: ${{ secrets.OPTICRAFT_ASSET_REDISTRIBUTION_ALLOWED }}
