@@ -52,6 +52,7 @@ cp "$ROOT/control/settings.html" "$WORK/pi-gen/stage-opticraft/files/settings.ht
 cp "$ROOT/control/login.html" "$WORK/pi-gen/stage-opticraft/files/login.html"
 cp "$ROOT/systemd/opticraft-web.service" "$WORK/pi-gen/stage-opticraft/files/opticraft-web.service"
 cp "$ROOT/systemd/opticraft-agent.service" "$WORK/pi-gen/stage-opticraft/files/opticraft-agent.service"
+cp "$ROOT/systemd/opticraft-identity.service" "$WORK/pi-gen/stage-opticraft/files/opticraft-identity.service"
 cp "$ROOT/systemd/opticraft-game.service" "$WORK/pi-gen/stage-opticraft/files/opticraft-game.service"
 
 # Include a locally built ARMv6 game binary and user-supplied assets when present.
