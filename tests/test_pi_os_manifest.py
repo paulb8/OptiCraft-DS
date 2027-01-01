@@ -195,7 +195,7 @@ class PiArtifactStagingTests(unittest.TestCase):
                 capture_output=True, text=True,
             )
             self.assertEqual(result.returncode, 3)
-            self.assertIn("no audio format supported", result.stderr)
+            self.assertIn("contains no supported OGG, WAV, APCM ADP, or 16-bit PCM audio", result.stderr)
             self.assertFalse((destination / "bin/pi1/OptiCraft").exists())
 
     def test_incomplete_artifact_is_not_staged_as_a_game(self):
