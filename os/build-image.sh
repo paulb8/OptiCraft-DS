@@ -81,8 +81,8 @@ if [[ -x "$GAME_BIN" ]]; then
     fi
   done
   if [[ "${#missing_assets[@]}" -gt 0 ]]; then
-    printf 'Refusing to build a game-enabled image: %s required assets are missing.\\n' "${#missing_assets[@]}" >&2
-    printf ' - %s\\n' "${missing_assets[@]}" >&2
+    printf 'Refusing to build a game-enabled image: %s required assets are missing.\n' "${#missing_assets[@]}" >&2
+    printf ' - %s\n' "${missing_assets[@]}" >&2
     echo "Supply the complete authorized OptiCraft asset set, or unset OPTICRAFT_GAME_BINARY for a controller-only custom OS." >&2
     exit 3
   fi
