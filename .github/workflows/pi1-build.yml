@@ -275,9 +275,9 @@ jobs:
             echo "ERROR: OptiCraft is not using the Pi 1 hard-float ABI." >&2
             exit 1
           fi
-          needed="$(readelf -d bin/pi1/OptiCraft | sed -n 's/.*Shared library: \\[(.*)\\].*/\\1/p')"
-          printf 'Runtime shared dependencies:\\n%s\\n' "$needed"
-          if grep -Eq '^(libzip|libSDL2_net)\\.so' <<<"$needed"; then
+          needed="$(readelf -d bin/pi1/OptiCraft | awk -F'[][]' '/Shared library:/ {print $2}')"
+          printf 'Runtime shared dependencies:\n%s\n' "$needed"
+          if grep -Eq '^(libzip|libSDL2_net)\.so' <<<"$needed"; then
             echo "ERROR: Pi binary unexpectedly depends on host-provided libzip or SDL_net." >&2
             exit 1
           fi
