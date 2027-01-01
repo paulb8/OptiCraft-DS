@@ -167,8 +167,9 @@ jobs:
           PY
           env -u OPTICRAFT_ASSET_PAK OPTICRAFT_GAME_BINARY="$package_test_dir/OptiCraft" OPTICRAFT_ASSET_ROOT="$package_test_dir/bad-audio" bash os/package-pi1.sh "$package_test_dir/bad-audio-package"
           grep -qx 'INCOMPLETE_MISSING_ASSETS' "$package_test_dir/bad-audio-package/RUNTIME-STATUS.txt"
-          grep -q '^resources: no supported OGG, WAV, APCM ADP, or 16-bit PCM audio file
-          from html.parser import HTMLParser
+          grep -qx 'resources: no supported OGG, WAV, APCM ADP, or 16-bit PCM audio file' "$package_test_dir/bad-audio-package/MISSING-ASSETS.txt"
+          python3 - <<'PY'
+                    from html.parser import HTMLParser
           from pathlib import Path
           class PageCheck(HTMLParser):
               pass
