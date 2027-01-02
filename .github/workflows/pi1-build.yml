@@ -248,6 +248,10 @@ jobs:
             -DPLATFORM=PI -DCMAKE_BUILD_TYPE=Release 2>&1 | tee /tmp/pi1-cmake.log
           result=${PIPESTATUS[0]}
           if [ "$result" -ne 0 ]; then
+            echo "---- CMake compile-check diagnostics ----"
+            if [ -f build/pi1/CMakeFiles/CMakeError.log ]; then
+              tail -n 240 build/pi1/CMakeFiles/CMakeError.log
+            fi
             error=$(grep -E "CMake Error|Could NOT find|not found|Error:" /tmp/pi1-cmake.log | tail -n 1 | cut -c1-120)
             if [ -z "$error" ]; then error="Pi CMake configure failed; inspect the Actions log"; fi
             jq -n --arg state "failure" --arg context "pi1-configure-error" --arg description "$error" \
