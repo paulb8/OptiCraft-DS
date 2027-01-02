@@ -212,11 +212,21 @@ jobs:
               sudo cp -a "/usr/include/$header_dir" "$sysroot/usr/include/"
             fi
           done
-          for header in gbm.h libudev.h xf86drm.h xf86drmMode.h; do
+          for header in gbm.h libudev.h xf86drm.h xf86drmMode.h zlib.h zconf.h; do
             if [ -f "/usr/include/$header" ]; then
               sudo cp -a "/usr/include/$header" "$sysroot/usr/include/"
+            elif [ -f "/usr/include/arm-linux-gnueabihf/$header" ]; then
+              sudo cp -a "/usr/include/arm-linux-gnueabihf/$header" "$sysroot/usr/include/"
+            else
+              echo "Required ARMHF development header is missing: $header" >&2
+              exit 1
             fi
           done
+          # Confirm the target sysroot contains the headers CMake's FindZLIB
+          # module must discover with CMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY.
+          test -s "$sysroot/usr/include/zlib.h"
+          test -s "$sysroot/usr/include/zconf.h"
+          grep -q 'ZLIB_VERSION' "$sysroot/usr/include/zlib.h"
           echo "$toolchain_root/bin" >> "$GITHUB_PATH"
           echo "PI1_TOOLCHAIN_ROOT=$toolchain_root" >> "$GITHUB_ENV"
           echo "PI_SYSROOT=$sysroot" >> "$GITHUB_ENV"
