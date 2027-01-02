@@ -205,8 +205,8 @@ jobs:
           # Overlay only the ARMHF graphics/input development headers required
           # by SDL. Do not copy host runtime libraries or replace the sysroot
           # libc: the toolchain's Raspberry Pi ABI baseline must remain intact.
-          sudo mkdir -p "$sysroot/usr/include/arm-linux-gnueabihf"
-          sudo cp -a /usr/include/arm-linux-gnueabihf/. "$sysroot/usr/include/arm-linux-gnueabihf/"
+          # Keep the toolchain's glibc headers intact; only copy the
+          # independent graphics/input headers listed below.
           for header_dir in EGL GLES GLES2 GLES3 KHR libdrm; do
             if [ -d "/usr/include/$header_dir" ]; then
               sudo cp -a "/usr/include/$header_dir" "$sysroot/usr/include/"
