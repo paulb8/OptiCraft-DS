@@ -222,6 +222,10 @@ jobs:
       - name: Configure Raspberry Pi GLES2 target
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # SDL's KMS/DRM detection uses pkg-config. Restrict it to the
+          # armhf multiarch metadata installed above, not amd64 host packages.
+          PKG_CONFIG_LIBDIR: /usr/lib/arm-linux-gnueabihf/pkgconfig:/usr/share/pkgconfig
+          PKG_CONFIG_SYSROOT_DIR: /
         run: |
           set +e
           cmake -S . -B build/pi1 -G Ninja \
