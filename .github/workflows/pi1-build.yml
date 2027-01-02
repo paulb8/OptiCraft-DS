@@ -279,7 +279,7 @@ jobs:
           done
       - name: Build ARMv6 runtime smoke executable
         run: |
-          arm-linux-gnueabihf-g++ -std=c++17 -O2 \
+          armv6-rpi-linux-gnueabihf-g++ -std=c++17 -O2 \
             -marm -march=armv6zk -mtune=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard \
             tests/armv6_qemu_smoke.cpp -o /tmp/armv6-qemu-smoke
           file /tmp/armv6-qemu-smoke
