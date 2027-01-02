@@ -62,7 +62,10 @@ set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 # replacing it with the toolchain sysroot, which does not contain these CI
 # development packages. The compiler and CMake library discovery remain
 # governed by CMAKE_SYSROOT above.
-set(ENV{PKG_CONFIG_SYSROOT_DIR} "/")
+# Rewrite pkg-config absolute target include/library paths into the ARMv6 sysroot.
+# Using "/" leaves -I/usr/include in SDL try-compile commands, which causes
+# the host x86-64 glibc headers to override the target libc headers.
+set(ENV{PKG_CONFIG_SYSROOT_DIR} "${CMAKE_SYSROOT}")
 set(ENV{PKG_CONFIG_LIBDIR}
     "/usr/lib/arm-linux-gnueabihf/pkgconfig:/usr/share/pkgconfig")
 set(ENV{PKG_CONFIG_PATH} "")
