@@ -202,6 +202,21 @@ jobs:
           test -x "$toolchain_root/bin/armv6-rpi-linux-gnueabihf-g++"
           sysroot="$toolchain_root/armv6-rpi-linux-gnueabihf/sysroot"
           test -d "$sysroot/usr/include"
+          # Overlay only the ARMHF graphics/input development headers required
+          # by SDL. Do not copy host runtime libraries or replace the sysroot
+          # libc: the toolchain's Raspberry Pi ABI baseline must remain intact.
+          sudo mkdir -p "$sysroot/usr/include/arm-linux-gnueabihf"
+          sudo cp -a /usr/include/arm-linux-gnueabihf/. "$sysroot/usr/include/arm-linux-gnueabihf/"
+          for header_dir in EGL GLES GLES2 GLES3 KHR libdrm; do
+            if [ -d "/usr/include/$header_dir" ]; then
+              sudo cp -a "/usr/include/$header_dir" "$sysroot/usr/include/"
+            fi
+          done
+          for header in gbm.h libudev.h xf86drm.h xf86drmMode.h; do
+            if [ -f "/usr/include/$header" ]; then
+              sudo cp -a "/usr/include/$header" "$sysroot/usr/include/"
+            fi
+          done
           echo "$toolchain_root/bin" >> "$GITHUB_PATH"
           echo "PI1_TOOLCHAIN_ROOT=$toolchain_root" >> "$GITHUB_ENV"
           echo "PI_SYSROOT=$sysroot" >> "$GITHUB_ENV"
