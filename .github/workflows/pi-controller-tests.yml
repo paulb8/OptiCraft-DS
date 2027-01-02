@@ -2,7 +2,7 @@ name: Raspberry Pi controller tests
 
 on:
   push:
-    branches: [pi-gles2-graphics]
+    branches: [pi-gles2-graphics, 'audit/**', 'feature/**']
     paths:
       - "os/control/**"
       - "platform/**"
@@ -14,12 +14,14 @@ on:
       - "os/build-image.sh"
       - "os/create-imager-manifest.py"
       - "tests/test_pi_*.py"
+      - "tests/test_assets_pak.py"
       - ".github/workflows/pi-controller-tests.yml"
   pull_request:
     paths:
       - "os/control/**"
       - "platform/**"
       - "tests/test_platform_*.py"
+      - "website/**"
       - "os/systemd/**"
       - "os/pi-gen/**"
       - "os/build-image.sh"
@@ -47,6 +49,7 @@ jobs:
         run: |
           python3 -m py_compile os/control/control_server.py os/create-imager-manifest.py platform/store.py platform/app.py platform/pi_agent.py platform/enroll_pi.py
           python3 -m unittest discover -s tests -p 'test_pi_*.py' -v
+          python3 -m unittest discover -s tests -p 'test_assets_pak.py' -v
           python3 -m unittest discover -s tests -p 'test_platform_*.py' -v
       - name: Validate browser controller JavaScript and HTML
         run: |
@@ -60,6 +63,12 @@ jobs:
           for page_path in pages:
               page = page_path.read_text(encoding="utf-8")
               PageCheck().feed(page)
+              if page_path.name == "controller.html" and page_path.parent.name == "website":
+                  if ".hidden{display:none!important}" not in page.replace(" ", ""):
+                      raise SystemExit("website/controller.html must define the hidden utility class")
+              if page_path.name == "demo.html" and page_path.parent.name == "website":
+                  if "hotbar" in page.lower() or "data-slot" in page:
+                      raise SystemExit("website/demo.html must not display or wire a hotbar")
               for index, script in enumerate(re.findall(r"<script>(.*?)</script>", page, re.S)):
                   target = Path("/tmp") / f"opticraft-{page_path.stem}-{index}.js"
                   target.write_text(script, encoding="utf-8")
@@ -69,8 +78,9 @@ jobs:
       - name: Validate image and service scripts
         run: |
           bash -n os/build-image.sh
-          bash -n os/pi-gen/stage-opticraft/00-run.sh
-          bash -n os/pi-gen/stage-opticraft/00-run-chroot.sh
+          python3 -m py_compile os/extract-assets-pak.py
+          bash -n os/pi-gen/stage-opticraft/00-install-opticraft/00-run.sh
+          bash -n os/pi-gen/stage-opticraft/00-install-opticraft/00-run-chroot.sh
       - name: Validate container deployment
         run: |
           cp platform/.env.example platform/.env

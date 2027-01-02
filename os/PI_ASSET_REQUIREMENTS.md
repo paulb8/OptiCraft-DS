@@ -10,6 +10,15 @@ before copying a game-enabled package into the image build. This second check
 prevents a stale or incorrectly labelled artifact from bypassing the asset
 gate. Keep both lists synchronized when runtime resource references change.
 
+The published MCPK archive was inspected against the Pi package gate. It
+contains all 39 existing required paths and the additional legacy menu
+textures now required by the source: `legacy/title.png`, `legacy/panorama.png`,
+`legacy/logo1.png`, `legacy/logo2.png`, `legacy/scroll_down.png`,
+`legacy/pointer_panel.png`, `legacy/tick.png`, `legacy/tickbox.png`,
+`legacy/tickbox_hovered.png`, and `cursor.png`. These are direct renderer
+inputs, not optional decoration, so they are checked by package creation,
+artifact staging, and image staging.
+
 ## Supplying assets
 
 - Supply assets only from an installation or pack you are authorized to use.

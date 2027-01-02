@@ -2,7 +2,7 @@ name: Raspberry Pi 1 build check
 
 on:
   push:
-    branches: [pi-gles2-graphics]
+    branches: [pi-gles2-graphics, "audit/**", "feature/**"]
     paths:
       - "CMakeLists.txt"
       - "cmake/**"
@@ -12,11 +12,13 @@ on:
       - "tests/PiTerrainStagingTests.cpp"
       - "tests/armv6_qemu_smoke.cpp"
       - "tests/test_pi_controller.py"
+      - "tests/test_assets_pak.py"
       - "tests/test_pi_os_manifest.py"
       - "os/**"
       - "data/**"
       - "platform/PI_FIELD_TEST.md"
       - ".github/workflows/pi1-build.yml"
+      - ".github/workflows/pi-os-image.yml"
   pull_request:
     paths:
       - "CMakeLists.txt"
@@ -46,10 +48,40 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Download and validate the published MCPK asset archive
+        env:
+          ASSET_URL: https://github.com/paulb8/OptiCraft-DS/releases/download/assets-v1/assets.pak
+          ASSET_SHA256: 781822de3628678caf6058d4fae430fc79c9351a8dc49cf298f86e13116c5f54
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/assets.pak"
+          curl --fail --location --retry 5 --retry-all-errors --output "$archive" "$ASSET_URL"
+          echo "$ASSET_SHA256  $archive" | sha256sum --check --status
+          python3 os/extract-assets-pak.py "$archive" "$RUNNER_TEMP/opticraft-asset-validation"
+          python3 - "$RUNNER_TEMP/opticraft-asset-validation/ASSET-MANIFEST.json" <<'PY'
+          import json, sys
+          from collections import Counter
+          report=json.load(open(sys.argv[1], encoding="utf-8"))
+          counts=Counter(item["path"].split("/",1)[0] for item in report["files"])
+          print(f"Validated MCPK v{report['version']}: {report['extracted']} extracted files; {report['ignored_irx']} IRX entries skipped.")
+          print("Namespaces:", dict(counts))
+          suffixes=Counter(item["path"].rsplit(".",1)[-1].lower() if "." in item["path"].rsplit("/",1)[-1] else "(none)" for item in report["files"])
+          print("File extensions:", dict(suffixes))
+          print("Asset files:")
+          for item in report["files"]:
+              if item["path"].startswith("assets/"):
+                  print("  "+item["path"])
+          print("Resource files:")
+          for item in report["files"]:
+              if item["path"].startswith("resources/"):
+                  print("  "+item["path"])
+          PY
+          echo "OPTICRAFT_ASSET_PAK=$archive" >> "$GITHUB_ENV"
       - name: Validate OptiCraft Pi OS controller and image scripts
         run: |
           python3 -m py_compile os/control/control_server.py
           timeout 5m python3 -m unittest discover -s tests -p 'test_pi_*.py' -v
+          python3 -m unittest discover -s tests -p 'test_assets_pak.py' -v
           python3 - <<'PY'
           import re
           from pathlib import Path
@@ -62,15 +94,27 @@ jobs:
           node --check /tmp/opticraft-controller.js
           bash -n os/build-image.sh
           bash -n os/package-pi1.sh
+          python3 -m py_compile os/extract-assets-pak.py
           bash -n os/stage-pi1-artifact.sh
-          bash -n os/pi-gen/stage-opticraft/00-run.sh
-          bash -n os/pi-gen/stage-opticraft/00-run-chroot.sh
+          bash -n os/pi-gen/stage-opticraft/00-install-opticraft/00-run.sh
+          bash -n os/pi-gen/stage-opticraft/00-install-opticraft/00-run-chroot.sh
+          g++ -std=c++17 -Wall -Wextra -Werror -Isrc \
+            tests/Ps2AdpcmStreamDecoderTests.cpp \
+            src/ps2/audio/Ps2AdpcmStreamDecoder.cpp \
+            -o /tmp/opticraft-adpcm-tests
+          /tmp/opticraft-adpcm-tests
+          g++ -std=c++17 -Wall -Wextra -Werror -Isrc \
+            tests/PcRawPcmTests.cpp -o /tmp/opticraft-pcm-tests
+          /tmp/opticraft-pcm-tests
           # Exercise both package states with isolated fixtures; never ship the fixture.
           package_test_dir="$(mktemp -d)"
           trap 'rm -rf "$package_test_dir"' EXIT
-          printf '%s\\n' '#!/bin/sh' 'exit 0' > "$package_test_dir/OptiCraft"
+          printf '%s\n' '#!/bin/sh' 'exit 0' > "$package_test_dir/OptiCraft"
           chmod 0755 "$package_test_dir/OptiCraft"
-          mkdir -p "$package_test_dir/with-assets/assets" "$package_test_dir/without-assets/assets"
+          mkdir -p "$package_test_dir/with-assets/assets" "$package_test_dir/with-assets/resources/newsound" "$package_test_dir/without-assets/assets"
+          mkdir -p "$package_test_dir/without-assets/resources/newsound"
+          printf 'fixture-only-audio' > "$package_test_dir/without-assets/resources/newsound/test.ogg"
+          printf 'fixture-only-audio' > "$package_test_dir/with-assets/resources/newsound/test.ogg"
           required_assets=(
             terrain.png font/default.png font/alternate.png
             gui/gui.png gui/icons.png gui/items.png gui/background.png gui/inventory.png
@@ -82,18 +126,22 @@ jobs:
             environment/clouds.png environment/rain.png environment/snow.png
             misc/tunnel.png misc/pumpkinblur.png misc/vignette.png
             item/xporb.png item/chest.png item/largechest.png item/arrows.png
-            mob/char.png armor/power.png achievement/bg.png
+            mob/char.png armor/power.png achievement/bg.png legacy/title.png legacy/panorama.png legacy/logo1.png legacy/logo2.png legacy/scroll_down.png legacy/pointer_panel.png legacy/tick.png legacy/tickbox.png legacy/tickbox_hovered.png cursor.png
           )
           for asset in "${required_assets[@]}"; do
             mkdir -p "$package_test_dir/with-assets/assets/$(dirname "$asset")"
             printf 'fixture-only-asset' > "$package_test_dir/with-assets/assets/$asset"
           done
-          OPTICRAFT_GAME_BINARY="$package_test_dir/OptiCraft" OPTICRAFT_ASSET_ROOT="$package_test_dir/with-assets" bash os/package-pi1.sh "$package_test_dir/ready"
+          # Make the negative fixture a copy of the valid fixture, then remove
+          # exactly one required texture so the assertion tests one failure.
+          cp -a "$package_test_dir/with-assets/." "$package_test_dir/without-assets/"
+          rm "$package_test_dir/without-assets/assets/font/default.png"
+          env -u OPTICRAFT_ASSET_PAK OPTICRAFT_GAME_BINARY="$package_test_dir/OptiCraft" OPTICRAFT_ASSET_ROOT="$package_test_dir/with-assets" bash os/package-pi1.sh "$package_test_dir/ready"
           grep -qx 'READY_FOR_HARDWARE_TEST' "$package_test_dir/ready/RUNTIME-STATUS.txt"
           test -x "$package_test_dir/ready/bin/OptiCraft"
           test -s "$package_test_dir/ready/bin/assets/terrain.png"
           grep -q 'bin/assets/terrain.png' "$package_test_dir/ready/SHA256SUMS"
-          OPTICRAFT_GAME_BINARY="$package_test_dir/OptiCraft" OPTICRAFT_ASSET_ROOT="$package_test_dir/without-assets" bash os/package-pi1.sh "$package_test_dir/incomplete"
+          env -u OPTICRAFT_ASSET_PAK OPTICRAFT_GAME_BINARY="$package_test_dir/OptiCraft" OPTICRAFT_ASSET_ROOT="$package_test_dir/without-assets" bash os/package-pi1.sh "$package_test_dir/incomplete"
           grep -qx 'INCOMPLETE_MISSING_ASSETS' "$package_test_dir/incomplete/RUNTIME-STATUS.txt"
           grep -qx 'font/default.png' "$package_test_dir/incomplete/MISSING-ASSETS.txt"
           python3 - <<'PY'
@@ -135,19 +183,85 @@ jobs:
           sudo dpkg --add-architecture armhf
           sudo apt-get update
           sudo apt-get install -y cmake ninja-build build-essential pkg-config \
-            libegl1-mesa-dev:armhf libgles2-mesa-dev:armhf libsdl2-net-dev:armhf libzip-dev:armhf \
+            libegl1-mesa-dev:armhf libgles2-mesa-dev:armhf zlib1g-dev:armhf \
             libasound2-dev:armhf libdrm-dev:armhf libgbm-dev:armhf libudev-dev:armhf \
-            g++-arm-linux-gnueabihf qemu-user
+            qemu-user
+      - name: Install ARMv6-specific Raspberry Pi cross toolchain
+        run: |
+          set -euo pipefail
+          toolchain_root="$HOME/opt/x-tools/armv6-rpi-linux-gnueabihf"
+          archive="$RUNNER_TEMP/armv6-toolchain-gcc16.tar.xz"
+          mkdir -p "$HOME/opt"
+          # Pin the real GCC 16 ARMv6 release asset and verify its published digest.
+          curl --fail --location --retry 5 --retry-all-errors \
+            --output "$archive" \
+            https://github.com/tttapa/docker-arm-cross-toolchain/releases/download/1.3.0/x-tools-armv6-rpi-linux-gnueabihf-gcc16.tar.xz
+          echo "3075a8859809fdf6e1cfbdc0da67d2eb717957cc05c71fe60c62c1079eefdfa5  $archive" | sha256sum --check
+          tar -xJ -f "$archive" -C "$HOME/opt"
+          test -x "$toolchain_root/bin/armv6-rpi-linux-gnueabihf-gcc"
+          test -x "$toolchain_root/bin/armv6-rpi-linux-gnueabihf-g++"
+          sysroot="$toolchain_root/armv6-rpi-linux-gnueabihf/sysroot"
+          test -d "$sysroot/usr/include"
+          # Overlay only the ARMHF graphics/input development headers required
+          # by SDL. Do not copy host runtime libraries or replace the sysroot
+          # libc: the toolchain's Raspberry Pi ABI baseline must remain intact.
+          # Keep the toolchain's glibc headers intact; only copy the
+          # independent graphics/input headers listed below.
+          for header_dir in EGL GLES GLES2 GLES3 KHR libdrm; do
+            if [ -d "/usr/include/$header_dir" ]; then
+              sudo cp -a "/usr/include/$header_dir" "$sysroot/usr/include/"
+            fi
+          done
+          for header in gbm.h libudev.h xf86drm.h xf86drmMode.h zlib.h zconf.h; do
+            if [ -f "/usr/include/$header" ]; then
+              sudo cp -a "/usr/include/$header" "$sysroot/usr/include/"
+            elif [ -f "/usr/include/arm-linux-gnueabihf/$header" ]; then
+              sudo cp -a "/usr/include/arm-linux-gnueabihf/$header" "$sysroot/usr/include/"
+            else
+              echo "Required ARMHF development header is missing: $header" >&2
+              exit 1
+            fi
+          done
+          # Confirm the target sysroot contains the headers CMake's FindZLIB
+          # module must discover with CMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY.
+          test -s "$sysroot/usr/include/zlib.h"
+          test -s "$sysroot/usr/include/zconf.h"
+          grep -q 'ZLIB_VERSION' "$sysroot/usr/include/zlib.h"
+          echo "$toolchain_root/bin" >> "$GITHUB_PATH"
+          echo "PI1_TOOLCHAIN_ROOT=$toolchain_root" >> "$GITHUB_ENV"
+          echo "PI_SYSROOT=$sysroot" >> "$GITHUB_ENV"
+          cc="$toolchain_root/bin/armv6-rpi-linux-gnueabihf-gcc"
+          echo "Compiler target: $("$cc" -dumpmachine)"
+          echo "Compiler sysroot: $("$cc" -print-sysroot)"
+          for startup in crt1.o crti.o crtbegin.o; do
+            object="$("$cc" -print-file-name="$startup")"
+            test -f "$object"
+            echo "Checking ARMv6 startup object: $object"
+            readelf -A "$object" | grep -Eq 'Tag_CPU_arch: v6([[:space:]]|$)' || {
+              echo "ERROR: $startup is not built for ARMv6." >&2
+              readelf -A "$object" >&2 || true
+              exit 1
+            }
+          done
+
       - name: Configure Raspberry Pi GLES2 target
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # SDL's KMS/DRM detection uses pkg-config. Restrict it to the
+          # armhf multiarch metadata installed above, not amd64 host packages.
+          PKG_CONFIG_LIBDIR: /usr/lib/arm-linux-gnueabihf/pkgconfig:/usr/share/pkgconfig
+          PKG_CONFIG_SYSROOT_DIR: /
         run: |
           set +e
-          cmake -S . -B build/pi1 -G Ninja \
+          cmake --debug-trycompile -S . -B build/pi1 -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE=cmake/pi1_toolchain.cmake \
-            -DPI_SYSROOT=/ -DPLATFORM=PI -DCMAKE_BUILD_TYPE=Release 2>&1 | tee /tmp/pi1-cmake.log
+            -DPLATFORM=PI -DCMAKE_BUILD_TYPE=Release 2>&1 | tee /tmp/pi1-cmake.log
           result=${PIPESTATUS[0]}
           if [ "$result" -ne 0 ]; then
+            echo "---- CMake compile-check diagnostics ----"
+            find build/pi1/CMakeFiles -type f \( -name "CMakeError.log" -o -name "CMakeOutput.log" -o -name "build.make" -o -name "flags.make" \) -print 2>/dev/null | head -n 80
+            find build/pi1/CMakeFiles/CMakeScratch -type f \( -name "*.c" -o -name "build.ninja" -o -name "link.txt" -o -name "CMakeCache.txt" \) -print 2>/dev/null | head -n 120
+            grep -R -n -E "pthread_attr_init|eglGetDisplay|HAVE_PTHREADS|HAVE_OPENGL_EGL|error:" build/pi1/CMakeFiles 2>/dev/null | head -n 240 || true
             error=$(grep -E "CMake Error|Could NOT find|not found|Error:" /tmp/pi1-cmake.log | tail -n 1 | cut -c1-120)
             if [ -z "$error" ]; then error="Pi CMake configure failed; inspect the Actions log"; fi
             jq -n --arg state "failure" --arg context "pi1-configure-error" --arg description "$error" \
@@ -166,11 +280,11 @@ jobs:
           echo "SDL2 KMS/DRM video driver is enabled."
       - name: Cross-compile key units for ARMv6 hard-float
         run: |
-          CXX=arm-linux-gnueabihf-g++
+          CXX=armv6-rpi-linux-gnueabihf-g++
           FLAGS=(
             -std=c++17 -Wall -Wextra
             -DPI_PLATFORM=1 -DMC_LINUX
-            -marm -march=armv6zk -mtune=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard
+            -marm -march=armv6 -mtune=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard
             -Isrc -Isrc/pc -Isrc/pi
             -Iexternal/SDL2/include
             -Ibuild/pi1/external/SDL2/include
@@ -202,18 +316,37 @@ jobs:
           done
       - name: Build ARMv6 runtime smoke executable
         run: |
-          arm-linux-gnueabihf-g++ -std=c++17 -O2 \
-            -marm -march=armv6zk -mtune=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard \
+          armv6-rpi-linux-gnueabihf-g++ -std=c++17 -O2 \
+            -marm -march=armv6 -mtune=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard \
             tests/armv6_qemu_smoke.cpp -o /tmp/armv6-qemu-smoke
           file /tmp/armv6-qemu-smoke
       - name: Run ARMv6 executable in QEMU
-        run: qemu-arm -L /usr/arm-linux-gnueabihf /tmp/armv6-qemu-smoke
+        run: qemu-arm -L "$PI_SYSROOT" /tmp/armv6-qemu-smoke
       - name: Compile full Raspberry Pi target (ARMv6 hard-float)
         run: |
           cmake --build build/pi1 --parallel 2
           file bin/pi1/OptiCraft
           readelf -h bin/pi1/OptiCraft | grep -E 'Class:|Machine:'
-          readelf -A bin/pi1/OptiCraft | grep -E 'Tag_CPU_arch:|Tag_ABI_VFP_args:'
+          attributes="$(readelf -A bin/pi1/OptiCraft)"
+          printf '%s\n' "$attributes" | grep -E 'Tag_CPU_arch:|Tag_ABI_VFP_args:'
+          # A successful cross-compile is not enough: Ubuntu's generic armhf
+          # archives can contribute ARMv7 instructions through static links.
+          # Pi 1's ARM1176 is ARMv6 and cannot execute an ARMv7 binary.
+          if ! grep -Eq 'Tag_CPU_arch: v6([[:space:]]|$)' <<<"$attributes"; then
+            echo "ERROR: OptiCraft is not tagged for ARMv6; refusing to package a Pi 1 runtime." >&2
+            echo "$attributes" | grep -E 'Tag_CPU_arch:|Tag_CPU_name:|Tag_FP_arch:|Tag_ABI_VFP_args:' >&2 || true
+            exit 1
+          fi
+          if ! grep -Eq 'Tag_ABI_VFP_args: VFP registers' <<<"$attributes"; then
+            echo "ERROR: OptiCraft is not using the Pi 1 hard-float ABI." >&2
+            exit 1
+          fi
+          needed="$(readelf -d bin/pi1/OptiCraft | awk -F'[][]' '/Shared library:/ {print $2}')"
+          printf 'Runtime shared dependencies:\n%s\n' "$needed"
+          if grep -Eq '^(libzip|libSDL2_net|libz)\.so' <<<"$needed"; then
+            echo "ERROR: Pi binary unexpectedly depends on host-provided libzip, SDL_net, or zlib." >&2
+            exit 1
+          fi
       - name: Stage and package the complete Pi 1 runtime layout
         env:
           OPTICRAFT_ASSET_REDISTRIBUTION_ALLOWED: ${{ secrets.OPTICRAFT_ASSET_REDISTRIBUTION_ALLOWED }}
@@ -223,11 +356,11 @@ jobs:
           bash -n os/stage-pi1-artifact.sh
           if [[ "$OPTICRAFT_ASSET_REDISTRIBUTION_ALLOWED" == "true" ]]; then
             echo "Repository owner explicitly enabled packaging of authorized game assets."
-            bash os/package-pi1.sh "$GITHUB_WORKSPACE/dist/opticraft-pi1-armv6"
+            OPTICRAFT_ASSET_PAK="$OPTICRAFT_ASSET_PAK" bash os/package-pi1.sh "$GITHUB_WORKSPACE/dist/opticraft-pi1-armv6"
           else
             echo "::warning::Game assets are excluded from public CI artifacts unless the repository owner explicitly confirms redistribution permission."
             mkdir -p "$RUNNER_TEMP/opticraft-empty-assets"
-            OPTICRAFT_ASSET_ROOT="$RUNNER_TEMP/opticraft-empty-assets" bash os/package-pi1.sh "$GITHUB_WORKSPACE/dist/opticraft-pi1-armv6"
+            env -u OPTICRAFT_ASSET_PAK OPTICRAFT_ASSET_ROOT="$RUNNER_TEMP/opticraft-empty-assets" bash os/package-pi1.sh "$GITHUB_WORKSPACE/dist/opticraft-pi1-armv6"
           fi
           cat dist/opticraft-pi1-armv6/RUNTIME-STATUS.txt
           cat dist/opticraft-pi1-armv6/README-FIRST.txt >> "$GITHUB_STEP_SUMMARY"

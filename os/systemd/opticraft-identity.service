@@ -1,0 +1,15 @@
+[Unit]
+Description=Create the OptiCraft device identity on first boot
+DefaultDependencies=no
+After=local-fs.target
+Before=opticraft-agent.service opticraft-web.service
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+ExecStart=/bin/sh -ec 'if [ ! -s /var/lib/opticraft/device-id ]; then umask 077; cat /proc/sys/kernel/random/uuid > /var/lib/opticraft/device-id.tmp; mv /var/lib/opticraft/device-id.tmp /var/lib/opticraft/device-id; fi; chmod 0600 /var/lib/opticraft/device-id'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

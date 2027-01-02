@@ -7,7 +7,7 @@
 cmake_minimum_required(VERSION 3.21)
 include(${CMAKE_SOURCE_DIR}/cmake/SourceSelection.cmake)
 
-set(MC_LOG_LEVEL "0" CACHE STRING "Unified diagnostic verbosity: 0=off, 1=info, 2=debug, 3=trace")
+set(MC_LOG_LEVEL "1" CACHE STRING "Unified diagnostic verbosity: 0=off, 1=info, 2=debug, 3=trace")
 set_property(CACHE MC_LOG_LEVEL PROPERTY STRINGS 0 1 2 3)
 option(PI_BOUNDED_WORLD "Bound resident chunks for Raspberry Pi memory limits" ON)
 option(PI_NATIVE_BUILD "Build natively on a Raspberry Pi 1 instead of cross-compiling" OFF)
@@ -20,14 +20,14 @@ if(PI_NATIVE_BUILD)
     # final executable.
     add_compile_options(
         -marm
-        -march=armv6zk
+        -march=armv6
         -mtune=arm1176jzf-s
         -mfpu=vfp
         -mfloat-abi=hard
     )
     add_link_options(
         -marm
-        -march=armv6zk
+        -march=armv6
         -mtune=arm1176jzf-s
         -mfpu=vfp
         -mfloat-abi=hard
@@ -55,41 +55,77 @@ set(ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "Build zlib examples" FORCE)
 add_subdirectory(${CMAKE_SOURCE_DIR}/external/SDL2 EXCLUDE_FROM_ALL)
 add_subdirectory(${CMAKE_SOURCE_DIR}/external/zlib EXCLUDE_FROM_ALL)
 
-find_path(SDL2_NET_INCLUDE_DIR SDL_net.h PATH_SUFFIXES SDL2 REQUIRED)
-# Prefer the static SDL_net archive so it resolves against the same bundled
-# static SDL2 instance as the game, rather than loading a second shared SDL2.
-# Debian/Ubuntu multiarch installs target libraries below the
-# architecture-qualified lib directory. Supplying it explicitly also makes
-# CMake's rooted searches reliable when PI_SYSROOT is set.
+# Build SDL_net from pinned source with the same ARMv6 toolchain as the
+# game. Ubuntu's prebuilt armhf archive can carry ARMv7 instructions even
+# when the final game's own sources are compiled with -march=armv6.
+include(FetchContent)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build Pi dependencies statically" FORCE)
+set(SDL2NET_SAMPLES OFF CACHE BOOL "Do not build SDL_net samples" FORCE)
+set(SDL2NET_INSTALL OFF CACHE BOOL "Do not install SDL_net during the build" FORCE)
+FetchContent_Declare(SDL2_net
+    GIT_REPOSITORY https://github.com/libsdl-org/SDL_net.git
+    GIT_TAG release-2.2.0
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(SDL2_net)
+set(SDL2_NET_INCLUDE_DIR "${sdl2_net_SOURCE_DIR}")
+
 set(_PI_MULTIARCH_LIBRARY_HINTS
     "/usr/lib/arm-linux-gnueabihf"
     "/lib/arm-linux-gnueabihf"
     "/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}"
     "/lib/${CMAKE_LIBRARY_ARCHITECTURE}"
 )
-set(_PI_SAVED_LIBRARY_SUFFIXES "${CMAKE_FIND_LIBRARY_SUFFIXES}")
-set(CMAKE_FIND_LIBRARY_SUFFIXES .a)
-find_library(SDL2_NET_STATIC_LIBRARY
-    NAMES SDL2_net SDL2_net-2.0
-    HINTS ${_PI_MULTIARCH_LIBRARY_HINTS}
-)
-set(CMAKE_FIND_LIBRARY_SUFFIXES "${_PI_SAVED_LIBRARY_SUFFIXES}")
-if(SDL2_NET_STATIC_LIBRARY)
-    set(SDL2_NET_LIBRARY "${SDL2_NET_STATIC_LIBRARY}")
-else()
-    find_library(SDL2_NET_LIBRARY
-        NAMES SDL2_net SDL2_net-2.0
-        HINTS ${_PI_MULTIARCH_LIBRARY_HINTS}
-        REQUIRED
-    )
-endif()
 
 find_package(Threads REQUIRED)
-# TexturePackCustom uses the libzip API; minizip is a separate API and cannot
-# satisfy these symbols. Require libzip explicitly for Pi builds.
-find_path(PI_LIBZIP_INCLUDE_DIR zip.h REQUIRED)
-find_library(PI_LIBZIP_LIBRARY NAMES zip
+# libzip's configure step uses FindZLIB even though the final target is
+# deliberately relinked to our in-tree ARMv6 zlibstatic. In the cross build,
+# FindZLIB does not reliably discover the multiarch library on its own.
+# Resolve it explicitly so libzip can configure; it is removed from zip's
+# final link interface below and is never shipped as a runtime dependency.
+find_library(PI_ZLIB_DISCOVERY_LIBRARY NAMES z
     HINTS ${_PI_MULTIARCH_LIBRARY_HINTS} REQUIRED)
+set(ZLIB_LIBRARY "${PI_ZLIB_DISCOVERY_LIBRARY}" CACHE FILEPATH
+    "Temporary zlib discovery path for libzip configuration" FORCE)
+# TexturePackCustom uses libzip. Build it statically with the ARMv6
+# toolchain: Ubuntu's libzip SONAME differs from Raspberry Pi OS Trixie's,
+# and a host-provided shared library would make the image fail at launch.
+set(ENABLE_COMMONCRYPTO OFF CACHE BOOL "Disable unsupported crypto backend" FORCE)
+set(ENABLE_GNUTLS OFF CACHE BOOL "Disable optional crypto backend" FORCE)
+set(ENABLE_MBEDTLS OFF CACHE BOOL "Disable optional crypto backend" FORCE)
+set(ENABLE_OPENSSL OFF CACHE BOOL "Disable optional crypto backend" FORCE)
+set(ENABLE_WINDOWS_CRYPTO OFF CACHE BOOL "Disable Windows crypto backend" FORCE)
+# libzip probes clonefile() with a link-only check. Cross builds can
+# incorrectly enable its macOS-only sys/attr.h path, which is unavailable
+# on Linux/ARMv6. Linux uses FICLONERANGE instead when supported.
+set(HAVE_CLONEFILE OFF CACHE BOOL "clonefile is unavailable on Linux" FORCE)
+# libzip's CMake check can enable its ISO C Annex K memcpy_s path for the
+# cross sysroot even though Raspberry Pi OS libcs do not provide it. Fall
+# back to libzip's compat.h implementation, which delegates to memcpy().
+set(HAVE_MEMCPY_S OFF CACHE BOOL "memcpy_s is unavailable on Raspberry Pi Linux" FORCE)
+set(ENABLE_BZIP2 OFF CACHE BOOL "Disable optional zip compression" FORCE)
+set(ENABLE_LZMA OFF CACHE BOOL "Disable optional zip compression" FORCE)
+set(ENABLE_ZSTD OFF CACHE BOOL "Disable optional zip compression" FORCE)
+set(BUILD_TOOLS OFF CACHE BOOL "Do not build libzip tools" FORCE)
+set(BUILD_REGRESS OFF CACHE BOOL "Do not build libzip tests" FORCE)
+set(BUILD_OSSFUZZ OFF CACHE BOOL "Do not build libzip fuzzers" FORCE)
+set(BUILD_EXAMPLES OFF CACHE BOOL "Do not build libzip examples" FORCE)
+set(BUILD_DOC OFF CACHE BOOL "Do not build libzip documentation" FORCE)
+set(LIBZIP_DO_INSTALL OFF CACHE BOOL "Do not install libzip during the build" FORCE)
+FetchContent_Declare(libzip
+    GIT_REPOSITORY https://github.com/nih-at/libzip.git
+    GIT_TAG v1.11.3
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(libzip)
+# libzip's FindZLIB result would otherwise link Ubuntu's prebuilt armhf
+# zlib into this ARMv6 executable. Replace that dependency with the same
+# in-tree zlibstatic target used by SDL2 and the rest of the game.
+get_target_property(_PI_LIBZIP_LINK_LIBRARIES zip LINK_LIBRARIES)
+list(REMOVE_ITEM _PI_LIBZIP_LINK_LIBRARIES ZLIB::ZLIB)
+list(APPEND _PI_LIBZIP_LINK_LIBRARIES zlibstatic)
+set_property(TARGET zip PROPERTY LINK_LIBRARIES "${_PI_LIBZIP_LINK_LIBRARIES}")
+target_include_directories(zip PRIVATE "${CMAKE_SOURCE_DIR}/external/zlib")
 find_path(PI_GLES2_INCLUDE_DIR GLES2/gl2.h HINTS /opt/vc/include)
 find_library(PI_EGL_LIBRARY NAMES brcmEGL EGL
     HINTS /opt/vc/lib ${_PI_MULTIARCH_LIBRARY_HINTS} REQUIRED)
@@ -105,6 +141,7 @@ mcbeta_exclude_sources(PI_SOURCES "[/\\]pc[/\\]minecraft[/\\]RenderList\\.cpp$")
 list(APPEND PI_SOURCES
     "${CMAKE_SOURCE_DIR}/src/pi/minecraft/RenderListPi.cpp"
     "${CMAKE_SOURCE_DIR}/src/pi/minecraft/WorldRendererPi.cpp"
+    "${CMAKE_SOURCE_DIR}/src/ps2/audio/Ps2AdpcmStreamDecoder.cpp"
 )
 
 file(GLOB_RECURSE PI_HEADERS CONFIGURE_DEPENDS
@@ -155,7 +192,6 @@ target_include_directories(OptiCraft PRIVATE
     "${CMAKE_SOURCE_DIR}/external/miniaudio"
     "${SDL2_NET_INCLUDE_DIR}"
     "${PI_GLES2_INCLUDE_DIR}"
-    "${PI_LIBZIP_INCLUDE_DIR}"
 )
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9)
@@ -167,8 +203,8 @@ if(PI_GLES2_INCLUDE_DIR)
 endif()
 
 target_link_libraries(OptiCraft PRIVATE
-    ${SDL2_NET_LIBRARY}
-    ${PI_LIBZIP_LIBRARY}
+    SDL2_net
+    zip
     SDL2::SDL2-static
     zlibstatic
     ${PI_EGL_LIBRARY}

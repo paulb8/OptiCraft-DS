@@ -53,6 +53,7 @@ void SoundManager::tryToSetLibraryAndCodecs() {}
 #include "net/minecraft/src/SoundPoolEntry.h"
 #include "platform/audio/AudioAssetFormat.h"
 #include "platform/audio/AudioSpatialization.h"
+#include "ps2/audio/Ps2AdpcmStreamDecoder.h"
 
 // ─── Internal audio mixer ────────────────────────────────────────────────────
 
@@ -86,6 +87,8 @@ static float             s_musicVolume   = 1.0f;
 static int               s_musicChannel  = -1; // index into s_channels, or -1
 static int               s_streamingChannel = -1;
 static AudioListenerState s_listener;
+
+static std::vector<float> decodeAdp(const std::string &path);
 
 // Decode an OGG file to float PCM (mono → stereo interleaved, 44100 Hz)
 static std::vector<float> decodeOgg(const std::string &path, float pitch)
@@ -153,7 +156,100 @@ static std::vector<float> loadSound(const std::string &path, float pitch = 1.0f)
         return decodeOgg(path, pitch);
     if (path.size() >= 4 && path.substr(path.size() - 4) == ".wav")
         return decodeWav(path);
+    if (audioPathHasExtension(path, ".adp"))
+        return decodeAdp(path);
     return {};
+}
+
+// The bundled asset archive stores sound effects as APCM ADPCM (.adp).
+// Decode the same validated stream format used by the PS2 backend, then
+// resample to the PC/Pi mixer rate and expand mono to stereo.
+static std::vector<float> decodeAdp(const std::string &path)
+{
+    unsigned int byteCount = 0;
+    unsigned char *raw = PlatformResources::loadFile(path, &byteCount);
+    if (raw == nullptr)
+        return {};
+
+    Ps2AdpcmStream::Header header{};
+    if (!Ps2AdpcmStream::parseHeader(raw, byteCount, header) ||
+        header.samplesPerChannel == 0 ||
+        header.samplesPerChannel > 44100u * 60u * 30u)
+    {
+        std::free(raw);
+        return {};
+    }
+
+    const std::size_t frames = header.samplesPerChannel;
+    const std::size_t blocks = (frames + Ps2AdpcmStream::kSamplesPerBlock - 1u) /
+                               Ps2AdpcmStream::kSamplesPerBlock;
+    const std::size_t channelBytes = blocks * Ps2AdpcmStream::kBlockBytes;
+    const std::size_t required = Ps2AdpcmStream::kHeaderBytes +
+                                 channelBytes * static_cast<std::size_t>(header.channels);
+    if (required > byteCount)
+    {
+        std::free(raw);
+        return {};
+    }
+
+    std::vector<std::int16_t> left(frames);
+    std::vector<std::int16_t> right;
+    if (header.channels == 2)
+        right.resize(frames);
+    Ps2AdpcmStream::ChannelState leftState{}, rightState{};
+    std::int16_t decodedLeft[Ps2AdpcmStream::kSamplesPerBlock]{};
+    std::int16_t decodedRight[Ps2AdpcmStream::kSamplesPerBlock]{};
+
+    for (std::size_t block = 0; block < blocks; ++block)
+    {
+        const std::size_t frameOffset = block * Ps2AdpcmStream::kSamplesPerBlock;
+        const std::size_t frameCount = std::min<std::size_t>(
+            Ps2AdpcmStream::kSamplesPerBlock, frames - frameOffset);
+        const unsigned char *leftBlock = raw + Ps2AdpcmStream::kHeaderBytes +
+                                         block * Ps2AdpcmStream::kBlockBytes;
+        if (!Ps2AdpcmStream::decodeBlock(leftBlock, leftState, decodedLeft))
+        {
+            std::free(raw);
+            return {};
+        }
+        const unsigned char *rightBlock = raw + Ps2AdpcmStream::kHeaderBytes +
+                                          channelBytes + block * Ps2AdpcmStream::kBlockBytes;
+        if (header.channels == 2 &&
+            !Ps2AdpcmStream::decodeBlock(rightBlock, rightState, decodedRight))
+        {
+            std::free(raw);
+            return {};
+        }
+        std::copy_n(decodedLeft, frameCount, left.data() + frameOffset);
+        if (header.channels == 2)
+            std::copy_n(decodedRight, frameCount, right.data() + frameOffset);
+    }
+    std::free(raw);
+
+    const std::size_t outputFrames = static_cast<std::size_t>(
+        (static_cast<std::uint64_t>(frames) * SAMPLE_RATE + header.sampleRate / 2) /
+        header.sampleRate);
+    std::vector<float> output(outputFrames * 2u);
+    for (std::size_t frame = 0; frame < outputFrames; ++frame)
+    {
+        const double sourcePosition = static_cast<double>(frame) *
+                                      static_cast<double>(header.sampleRate) /
+                                      static_cast<double>(SAMPLE_RATE);
+        const std::size_t first = std::min<std::size_t>(
+            static_cast<std::size_t>(sourcePosition), frames - 1u);
+        const std::size_t second = std::min(first + 1u, frames - 1u);
+        const float fraction = static_cast<float>(sourcePosition - first);
+        const float l0 = left[first] / 32768.0f;
+        const float l1 = left[second] / 32768.0f;
+        const float leftSample = l0 + (l1 - l0) * fraction;
+        const float rightSample = header.channels == 2
+            ? (right[first] / 32768.0f) +
+              (right[second] / 32768.0f - right[first] / 32768.0f) * fraction
+            : leftSample;
+        output[frame * 2u] = leftSample;
+        output[frame * 2u + 1u] = rightSample;
+    }
+    return output;
 }
 
 // Play decoded PCM on the next free channel; returns channel index or -1
@@ -341,7 +437,8 @@ void SoundManager::closeMinecraft()
 
 void SoundManager::addSound(const jstring &s, const std::string &file)
 {
-    if (audioPathHasExtension(file, ".ogg") || audioPathHasExtension(file, ".wav"))
+    if (audioPathHasExtension(file, ".ogg") || audioPathHasExtension(file, ".wav") ||
+        audioPathHasExtension(file, ".adp"))
         soundPoolSounds.addSound(s, file);
 }
 
@@ -353,7 +450,8 @@ void SoundManager::addStreaming(const jstring &s, const std::string &file)
 
 void SoundManager::addMusic(const jstring &s, const std::string &file)
 {
-    if (audioPathHasExtension(file, ".ogg") || audioPathHasExtension(file, ".wav"))
+    if (audioPathHasExtension(file, ".ogg") || audioPathHasExtension(file, ".wav") ||
+        audioPathHasExtension(file, ".pcm"))
         soundPoolMusic.addSound(s, file);
 }
 
@@ -372,7 +470,7 @@ bool SoundManager::playMusicFileNow(const std::string &file)
     if (PcMusicStream::active())
         return false;
 
-    if (audioPathHasExtension(file, ".ogg"))
+    if (audioPathHasExtension(file, ".ogg") || audioPathHasExtension(file, ".pcm"))
     {
         if (s_musicChannel >= 0)
             stopChannel(s_musicChannel, AudioBus::Music);
@@ -426,7 +524,8 @@ void SoundManager::playRandomMusicIfReady()
     if (entry == nullptr)
         return;
 
-    if (audioPathHasExtension(entry->soundUrl, ".ogg"))
+    if (audioPathHasExtension(entry->soundUrl, ".ogg") ||
+        audioPathHasExtension(entry->soundUrl, ".pcm"))
     {
         PcMusicStream::start(entry->soundUrl);
         s_musicChannel = -1;

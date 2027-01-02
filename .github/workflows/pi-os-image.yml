@@ -1,10 +1,23 @@
-name: Build OptiCraft Raspberry Pi OS image
+name: Build OptiCraft OS image
 
 on:
   push:
     branches:
       - pi-gles2-graphics
       - "audit/**"
+      - "feature/**"
+    paths:
+      - ".github/workflows/pi-os-image.yml"
+      - "os/**"
+      - "data/**"
+      - "platform/pi_agent.py"
+      - "platform/enroll_pi.py"
+      - "src/**"
+      - "cmake/**"
+  pull_request:
+    branches:
+      - "audit/**"
+      - "feature/**"
     paths:
       - ".github/workflows/pi-os-image.yml"
       - "os/**"
@@ -32,6 +45,19 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Download and validate the published MCPK asset archive
+        env:
+          ASSET_URL: https://github.com/paulb8/OptiCraft-DS/releases/download/assets-v1/assets.pak
+          ASSET_SHA256: 781822de3628678caf6058d4fae430fc79c9351a8dc49cf298f86e13116c5f54
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/assets.pak"
+          curl --fail --location --retry 5 --retry-all-errors --output "$archive" "$ASSET_URL"
+          echo "$ASSET_SHA256  $archive" | sha256sum --check --status
+          python3 os/extract-assets-pak.py "$archive" "$RUNNER_TEMP/opticraft-os-asset-validation"
+          echo "OPTICRAFT_ASSET_PAK=$archive" >> "$GITHUB_ENV"
+
+
       - name: Free runner disk space
         run: |
           sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache/CodeQL \
@@ -45,23 +71,51 @@ jobs:
             zerofree zip dosfstools e2fsprogs libarchive-tools libcap2-bin grep rsync \
             xz-utils file git curl bc gpg pigz xxd arch-test bmap-tools kmod
 
-      - name: Add matching ARMv6 game build when available
+      - name: Build and require matching ARMv6 game runtime
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE_BRANCH: ${{ github.head_ref || github.ref_name }}
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          run="$(gh run list --workflow pi1-build.yml --branch "$GITHUB_REF_NAME" --status success --limit 1 --json databaseId,headSha --jq '.[0] // empty')"
-          run_id="$(jq -r '.databaseId // empty' <<< "$run")"
-          run_sha="$(jq -r '.headSha // empty' <<< "$run")"
-          if [[ -n "$run_id" && -n "$run_sha" ]] && \
-             { [[ "$run_sha" == "$GITHUB_SHA" ]] || \
-               git diff --quiet "$run_sha" "$GITHUB_SHA" -- CMakeLists.txt cmake src external; }; then
-            artifact_dir="$RUNNER_TEMP/opticraft-pi1-artifact"
-            rm -rf "$artifact_dir"
-            mkdir -p "$artifact_dir"
-            gh run download "$run_id" --name opticraft-pi1-armv6 --dir "$artifact_dir"
-            bash os/stage-pi1-artifact.sh "$artifact_dir" "$GITHUB_WORKSPACE"
-          else
-            echo "No compatible successful ARMv6 build found; building the custom OptiCraft OS without the game runtime."
+          set -euo pipefail
+          run_json=""
+          run_id=""
+          # The Pi build and image build are separate workflows. Wait for the
+          # exact source revision's Pi build instead of racing it or selecting
+          # an older artifact from the same branch.
+          for attempt in $(seq 1 180); do
+            run_json="$(gh run list --workflow pi1-build.yml --branch "$SOURCE_BRANCH" --commit "$SOURCE_SHA" --limit 20 --json databaseId,headSha,status,conclusion,event)"
+            match="$(jq --arg sha "$SOURCE_SHA" '[.[] | select(.headSha == $sha)] | sort_by(.databaseId) | last // empty' <<< "$run_json")"
+            if [[ -n "$match" ]]; then
+              run_id="$(jq -r '.databaseId' <<< "$match")"
+              status="$(jq -r '.status' <<< "$match")"
+              conclusion="$(jq -r '.conclusion // empty' <<< "$match")"
+              if [[ "$status" == "completed" ]]; then
+                if [[ "$conclusion" != "success" ]]; then
+                  echo "::error::The exact-revision Raspberry Pi 1 build did not pass ($conclusion)."
+                  exit 1
+                fi
+                break
+              fi
+            fi
+            if [[ "$attempt" -eq 180 ]]; then
+              echo "::error::Timed out waiting for the exact-revision Raspberry Pi 1 build."
+              exit 1
+            fi
+            sleep 60
+          done
+
+          artifact_dir="$RUNNER_TEMP/opticraft-pi1-artifact"
+          rm -rf "$artifact_dir"
+          mkdir -p "$artifact_dir"
+          gh run download "$run_id" --name opticraft-pi1-armv6 --dir "$artifact_dir"
+          bash os/stage-pi1-artifact.sh "$artifact_dir" "$GITHUB_WORKSPACE"
+          status="$(tr -d '\r\n' < "$artifact_dir/RUNTIME-STATUS.txt")"
+          if [[ "$status" != "READY_FOR_HARDWARE_TEST" ]]; then
+            echo "::error::The ARMv6 runtime is missing required game assets; refusing to create a controller-only image."
+            cat "$artifact_dir/README-FIRST.txt"
+            cat "$artifact_dir/MISSING-ASSETS.txt" 2>/dev/null || true
+            exit 1
           fi
 
       - name: Enable binfmt_misc on the build host
@@ -107,16 +161,73 @@ jobs:
             "environment/clouds.png" "environment/rain.png" "environment/snow.png"
             "misc/tunnel.png" "misc/pumpkinblur.png" "misc/vignette.png"
             "item/xporb.png" "item/chest.png" "item/largechest.png" "item/arrows.png"
-            "mob/char.png" "armor/power.png" "achievement/bg.png"
+            "mob/char.png" "armor/power.png" "achievement/bg.png" "legacy/title.png" "legacy/panorama.png" "legacy/logo1.png" "legacy/logo2.png" "legacy/scroll_down.png" "legacy/pointer_panel.png" "legacy/tick.png" "legacy/tickbox.png" "legacy/tickbox_hovered.png" "cursor.png"
           )
           runtime_complete=1
           for asset in "${required_assets[@]}"; do
             [[ -s "data/assets/$asset" ]] || runtime_complete=0
           done
+          if ! find data/resources -type f \( -iname '*.ogg' -o -iname '*.wav' \) -print -quit | grep -q .; then
+            if ! python3 - data/resources <<'PY'
+          import pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          found = False
+          for path in root.rglob("*"):
+              if not path.is_file():
+                  continue
+              try:
+                  size = path.stat().st_size
+                  if path.suffix.lower() == ".pcm" and size >= 2 and size % 2 == 0:
+                      found = True
+                      break
+                  if path.suffix.lower() == ".adp":
+                      with path.open("rb") as stream:
+                          header = stream.read(16)
+                      if len(header) != 16 or header[:4] != b"APCM" or header[5] not in (1, 2):
+                          continue
+                      channels = header[5]
+                      pitch = int.from_bytes(header[8:12], "little")
+                      samples = int.from_bytes(header[12:16], "little")
+                      rates = (11025, 12000, 22050, 24000, 32000, 44100, 48000)
+                      valid_pitch = any(
+                          (channels == 2 or rate not in (12000, 24000)) and
+                          abs(pitch - (rate * 4096 // 48000)) <= 1
+                          for rate in rates
+                      )
+                      required = 16 + ((samples + 27) // 28) * 16 * channels
+                      if 0 < samples <= 44100 * 60 * 30 and valid_pitch and required <= size:
+                          found = True
+                          break
+              except OSError:
+                  continue
+          raise SystemExit(0 if found else 1)
+          PY
+            then
+              runtime_complete=0
+            fi
+          fi
+          # Validate the actual pi-gen rootfs, not only the staging inputs.
+          # This catches a missing game binary, asset copy, or systemd unit before
+          # the image is advertised as containing a game runtime.
+          rootfs="$GITHUB_WORKSPACE/os/.pi-gen-work/pi-gen/work/opticraft-os/stage-opticraft/rootfs"
+          [[ -x "$rootfs/opt/opticraft/bin/OptiCraft" ]] || runtime_complete=0
+          for asset in "${required_assets[@]}"; do
+            [[ -s "$rootfs/opt/opticraft/bin/assets/$asset" ]] || runtime_complete=0
+          done
+          for unit in opticraft-game.service opticraft-web.service opticraft-agent.service opticraft-identity.service; do
+            [[ -s "$rootfs/etc/systemd/system/$unit" ]] || runtime_complete=0
+          done
+          if [[ ! -d "$rootfs/opt/opticraft/bin/resources" ]] || ! find "$rootfs/opt/opticraft/bin/resources" -type f -print -quit | grep -q .; then
+            runtime_complete=0
+          fi
+          boot_config="$rootfs/boot/firmware/config.txt"
+          if [[ ! -s "$boot_config" ]] || ! grep -Eq '^dtoverlay=vc4-kms-v3d([,[:space:]]|$)' "$boot_config"; then
+            runtime_complete=0
+          fi
           if [[ -x bin/pi1/OptiCraft && "$runtime_complete" -eq 1 ]]; then
-            printf '%s\\n' "GAME_RUNTIME_STAGED" > os/image-artifact/IMAGE-MODE.txt
+            printf '%s\n' "GAME_RUNTIME_STAGED" > os/image-artifact/IMAGE-MODE.txt
           else
-            printf '%s\\n' "CUSTOM_OS_CONTROLLER_ONLY_GAME_ASSETS_NOT_STAGED" > os/image-artifact/IMAGE-MODE.txt
+            printf '%s\n' "CUSTOM_OS_CONTROLLER_ONLY_GAME_ASSETS_NOT_STAGED" > os/image-artifact/IMAGE-MODE.txt
           fi
           cp "$deploy"/*.img.xz os/image-artifact/
           for image in os/image-artifact/*.img.xz; do
@@ -128,7 +239,7 @@ jobs:
       - name: Upload flashable OptiCraft OS image
         uses: actions/upload-artifact@v4
         with:
-          name: opticraft-pi-os-image
+          name: opticraft-os-image
           path: os/image-artifact/*
           if-no-files-found: error
           compression-level: 0

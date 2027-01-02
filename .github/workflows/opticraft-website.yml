@@ -1,11 +1,8 @@
 name: Publish OptiCraft website
 
 on:
-  push:
-    branches: [pi-gles2-graphics]
-    paths:
-      - "website/**"
-      - ".github/workflows/opticraft-website.yml"
+  # GitHub Pages must first be enabled once in repository Settings > Pages.
+  # Keep deployment manual until that repository-level setup is complete.
   workflow_dispatch:
 
 permissions:
@@ -28,6 +25,7 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:

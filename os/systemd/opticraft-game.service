@@ -1,7 +1,8 @@
 [Unit]
 Description=OptiCraft game
-After=opticraft-web.service
+After=opticraft-web.service systemd-user-sessions.service
 Wants=opticraft-web.service
+Conflicts=getty@tty1.service
 ConditionPathIsExecutable=/opt/opticraft/bin/OptiCraft
 ConditionPathExists=/opt/opticraft/bin/assets/terrain.png
 
@@ -10,6 +11,13 @@ Type=simple
 User=root
 WorkingDirectory=/opt/opticraft/bin
 Environment=SDL_VIDEODRIVER=kmsdrm
+# SDL KMSDRM needs a real foreground VT; reserve tty1 for the game instead
+# of starting without a controlling terminal or racing the login prompt.
+TTYPath=/dev/tty1
+StandardInput=tty-force
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
 ExecStartPre=/bin/mkdir -p /run/opticraft
 ExecStart=/bin/sh -c 'echo $$ > /run/opticraft/game.pid; exec /opt/opticraft/bin/OptiCraft'
 ExecStopPost=/bin/rm -f /run/opticraft/game.pid

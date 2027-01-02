@@ -118,9 +118,12 @@ class PiArtifactStagingTests(unittest.TestCase):
         "misc/tunnel.png", "misc/pumpkinblur.png", "misc/vignette.png",
         "item/xporb.png", "item/chest.png", "item/largechest.png", "item/arrows.png",
         "mob/char.png", "armor/power.png", "achievement/bg.png",
+        "legacy/title.png", "legacy/panorama.png", "legacy/logo1.png", "legacy/logo2.png",
+        "legacy/scroll_down.png", "legacy/pointer_panel.png", "legacy/tick.png",
+        "legacy/tickbox.png", "legacy/tickbox_hovered.png", "cursor.png",
     )
 
-    def _make_artifact(self, root, missing=(), status="READY_FOR_HARDWARE_TEST"):
+    def _make_artifact(self, root, missing=(), status="READY_FOR_HARDWARE_TEST", audio=True):
         import hashlib
 
         artifact = root / "artifact"
@@ -136,6 +139,10 @@ class PiArtifactStagingTests(unittest.TestCase):
             target = assets / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(b"test-only-placeholder")
+        if audio:
+            resources = artifact / "bin" / "resources" / "newsound"
+            resources.mkdir(parents=True, exist_ok=True)
+            (resources / "test.ogg").write_bytes(b"test-only-audio-placeholder")
         (artifact / "RUNTIME-STATUS.txt").write_text(status + "\n", encoding="utf-8")
         (artifact / "MISSING-ASSETS.txt").write_text(
             "" if status == "READY_FOR_HARDWARE_TEST" else "missing\n",
@@ -177,6 +184,38 @@ class PiArtifactStagingTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 3)
             self.assertIn("gui/crafting.png", result.stderr)
+            self.assertFalse((destination / "bin/pi1/OptiCraft").exists())
+
+    def test_ready_label_is_rejected_when_legacy_menu_texture_is_missing(self):
+        root = Path(__file__).resolve().parents[1]
+        script = root / "os/stage-pi1-artifact.sh"
+        with tempfile.TemporaryDirectory() as temp:
+            temp_root = Path(temp)
+            artifact = self._make_artifact(
+                temp_root, missing={"legacy/tickbox_hovered.png"}
+            )
+            destination = temp_root / "repo"
+            result = subprocess.run(
+                ["bash", str(script), str(artifact), str(destination)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 3)
+            self.assertIn("legacy/tickbox_hovered.png", result.stderr)
+            self.assertFalse((destination / "bin/pi1/OptiCraft").exists())
+
+    def test_ready_label_is_rejected_when_supported_audio_is_missing(self):
+        root = Path(__file__).resolve().parents[1]
+        script = root / "os/stage-pi1-artifact.sh"
+        with tempfile.TemporaryDirectory() as temp:
+            temp_root = Path(temp)
+            artifact = self._make_artifact(temp_root, audio=False)
+            destination = temp_root / "repo"
+            result = subprocess.run(
+                ["bash", str(script), str(artifact), str(destination)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 3)
+            self.assertIn("contains no supported OGG, WAV, APCM ADP, or 16-bit PCM audio", result.stderr)
             self.assertFalse((destination / "bin/pi1/OptiCraft").exists())
 
     def test_incomplete_artifact_is_not_staged_as_a_game(self):

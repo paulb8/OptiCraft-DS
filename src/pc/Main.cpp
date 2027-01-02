@@ -12,6 +12,7 @@
 #include "net/minecraft/src/Tessellator.h"
 
 #include "external/SDLException.h"
+#include "platform/Log.h"
 
 #include "lwjgl/GLContext.h"
 #if PLATFORM_PC
@@ -103,8 +104,13 @@ std::string loadUsername()
 
 int main(int argc, char *argv[])
 {
-	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_TIMER | SDL_INIT_AUDIO) < 0)
+	// Video and event input are required to run the game. Audio is optional:
+	// a headless HDMI setup or a Pi with no ALSA output device must still reach
+	// the main menu instead of aborting before Minecraft::start().
+	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_TIMER) < 0)
 		throw SDLException();
+	if (SDL_InitSubSystem(SDL_INIT_AUDIO) < 0)
+		MC_LOG_WARN("audio", "SDL audio unavailable; continuing without sound: %s", SDL_GetError());
 	#if PLATFORM_PC
 	pcRenderBackendSetRequested(loadRenderBackendPreference());
 	lwjgl::GLContext::setRequestedSamples(loadOptiFineAaLevel());

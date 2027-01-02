@@ -334,7 +334,7 @@ class ControllerTests(unittest.TestCase):
     def test_image_allows_controller_to_write_private_state(self):
         root = Path(__file__).resolve().parents[1]
         service = (root / "os/systemd/opticraft-web.service").read_text()
-        stage = (root / "os/pi-gen/stage-opticraft/00-run.sh").read_text()
+        stage = (root / "os/pi-gen/stage-opticraft/00-install-opticraft/00-run.sh").read_text()
         self.assertIn("ReadWritePaths=/run /var/lib/opticraft", service)
         self.assertIn('install -d "${ROOTFS_DIR}/var/lib/opticraft"', stage)
         self.assertIn('chmod 0700 "${ROOTFS_DIR}/var/lib/opticraft"', stage)
@@ -480,7 +480,7 @@ class ControllerTests(unittest.TestCase):
 
     def test_pi_image_enforces_vc4_kms_boot_overlay(self):
         root = Path(__file__).resolve().parents[1]
-        stage = (root / "os/pi-gen/stage-opticraft/00-run.sh").read_text()
+        stage = (root / "os/pi-gen/stage-opticraft/00-install-opticraft/00-run.sh").read_text()
         self.assertIn("boot/firmware/config.txt", stage)
         self.assertIn("dtoverlay=vc4-kms-v3d", stage)
     def test_pi_image_enables_imager_first_boot_customisation(self):
@@ -493,7 +493,7 @@ class ControllerTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         service = (root / "os/systemd/opticraft-game.service").read_text()
         cmake = (root / "cmake/pi1.cmake").read_text()
-        stage = (root / "os/pi-gen/stage-opticraft/00-run-chroot.sh").read_text()
+        stage = (root / "os/pi-gen/stage-opticraft/00-install-opticraft/00-run-chroot.sh").read_text()
         self.assertIn("WantedBy=multi-user.target", service)
         self.assertIn("Environment=SDL_VIDEODRIVER=kmsdrm", service)
         self.assertIn("ConditionPathExists=/opt/opticraft/bin/assets/terrain.png", service)
@@ -613,8 +613,8 @@ class ControllerTests(unittest.TestCase):
     def test_pi_image_installs_outbound_agent_and_enrollment_tool(self):
         root = Path(__file__).resolve().parents[1]
         build = (root / "os/build-image.sh").read_text()
-        stage = (root / "os/pi-gen/stage-opticraft/00-run.sh").read_text()
-        chroot = (root / "os/pi-gen/stage-opticraft/00-run-chroot.sh").read_text()
+        stage = (root / "os/pi-gen/stage-opticraft/00-install-opticraft/00-run.sh").read_text()
+        chroot = (root / "os/pi-gen/stage-opticraft/00-install-opticraft/00-run-chroot.sh").read_text()
         service = (root / "os/systemd/opticraft-agent.service").read_text()
         self.assertIn('python3-websockets', chroot)
         self.assertIn('files/pi_agent.py', build)
@@ -652,6 +652,10 @@ class ControllerTests(unittest.TestCase):
                 "misc/tunnel.png", "misc/pumpkinblur.png", "misc/vignette.png",
                 "item/xporb.png", "item/chest.png", "item/largechest.png", "item/arrows.png",
                 "mob/char.png", "armor/power.png", "achievement/bg.png",
+                "legacy/title.png", "legacy/panorama.png", "legacy/logo1.png",
+                "legacy/logo2.png", "legacy/scroll_down.png", "legacy/pointer_panel.png",
+                "legacy/tick.png", "legacy/tickbox.png", "legacy/tickbox_hovered.png",
+                "cursor.png",
             )
             for asset in required_assets:
                 target = artifact / "bin/assets" / asset
@@ -659,7 +663,7 @@ class ControllerTests(unittest.TestCase):
                 target.write_bytes(
                     b"authorized-test-fixture" if asset == "terrain.png" else b"fixture-asset"
                 )
-            (artifact / "bin/resources/example.dat").write_bytes(b"resource-fixture")
+            (artifact / "bin/resources/example.ogg").write_bytes(b"fixture-ogg-audio")
             (artifact / "RUNTIME-STATUS.txt").write_text("READY_FOR_HARDWARE_TEST\n")
             (artifact / "MISSING-ASSETS.txt").write_text("")
 
@@ -683,8 +687,8 @@ class ControllerTests(unittest.TestCase):
                 b"authorized-test-fixture"
             )
             self.assertEqual(
-                (destination / "data/resources/example.dat").read_bytes(),
-                b"resource-fixture"
+                (destination / "data/resources/example.ogg").read_bytes(),
+                b"fixture-ogg-audio"
             )
             self.assertIn("Staged game binary", result.stdout)
 

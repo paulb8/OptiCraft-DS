@@ -1,4 +1,4 @@
-IMG_NAME="opticraft-pi-os"
+IMG_NAME="opticraft-os"
 TARGET_HOSTNAME="opticraft"
 RELEASE="trixie"
 LOCALE_DEFAULT="en_US.UTF-8"
@@ -9,4 +9,7 @@ ARCH="armhf"
 DEPLOY_COMPRESSION="xz"
 ENABLE_SSH=1
 ENABLE_CLOUD_INIT="1"
-STAGE_LIST="stage0 stage1 stage2 stage-opticraft"
+
+# Deliberately omit pi-gen stage2: it installs the Raspberry Pi desktop.
+# OptiCraft OS is a dedicated appliance image with no Raspberry Pi desktop.
+STAGE_LIST="stage0 stage1 stage-opticraft"

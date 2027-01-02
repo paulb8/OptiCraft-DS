@@ -1,8 +1,8 @@
 [Unit]
 Description=OptiCraft outbound secure platform agent
-After=network-online.target opticraft-web.service
+After=network-online.target opticraft-web.service opticraft-identity.service
 Wants=network-online.target
-Requires=opticraft-web.service
+Requires=opticraft-web.service opticraft-identity.service
 ConditionPathExists=/var/lib/opticraft/device-credential
 ConditionPathExists=/etc/opticraft/platform.env
 [Service]
