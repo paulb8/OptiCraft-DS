@@ -37,7 +37,7 @@ if(NOT EXISTS "${CMAKE_SYSROOT}/usr/include")
     message(FATAL_ERROR "ARMv6 Raspberry Pi sysroot is missing: ${CMAKE_SYSROOT}")
 endif()
 
-set(_PI1_CPU_FLAGS "-marm -march=armv6zk -mtune=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard")
+set(_PI1_CPU_FLAGS "-marm -march=armv6 -mtune=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard")
 set(CMAKE_C_FLAGS_INIT "${_PI1_CPU_FLAGS}")
 set(CMAKE_CXX_FLAGS_INIT "${_PI1_CPU_FLAGS}")
 set(CMAKE_ASM_FLAGS_INIT "${_PI1_CPU_FLAGS}")
