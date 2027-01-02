@@ -20,14 +20,14 @@ if(PI_NATIVE_BUILD)
     # final executable.
     add_compile_options(
         -marm
-        -march=armv6zk
+        -march=armv6
         -mtune=arm1176jzf-s
         -mfpu=vfp
         -mfloat-abi=hard
     )
     add_link_options(
         -marm
-        -march=armv6zk
+        -march=armv6
         -mtune=arm1176jzf-s
         -mfpu=vfp
         -mfloat-abi=hard
@@ -57,7 +57,7 @@ add_subdirectory(${CMAKE_SOURCE_DIR}/external/zlib EXCLUDE_FROM_ALL)
 
 # Build SDL_net from pinned source with the same ARMv6 toolchain as the
 # game. Ubuntu's prebuilt armhf archive can carry ARMv7 instructions even
-# when the final game's own sources are compiled with -march=armv6zk.
+# when the final game's own sources are compiled with -march=armv6.
 include(FetchContent)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build Pi dependencies statically" FORCE)
 set(SDL2NET_SAMPLES OFF CACHE BOOL "Do not build SDL_net samples" FORCE)
