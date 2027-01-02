@@ -190,10 +190,14 @@ jobs:
         run: |
           set -euo pipefail
           toolchain_root="$HOME/opt/x-tools/armv6-rpi-linux-gnueabihf"
+          archive="$RUNNER_TEMP/armv6-toolchain-gcc16.tar.xz"
           mkdir -p "$HOME/opt"
+          # Pin the real GCC 16 ARMv6 release asset and verify its published digest.
           curl --fail --location --retry 5 --retry-all-errors \
-            https://github.com/tttapa/docker-arm-cross-toolchain/releases/latest/download/x-tools-armv6-rpi-linux-gnueabihf.tar.xz \
-            | tar -xJ -C "$HOME/opt"
+            --output "$archive" \
+            https://github.com/tttapa/docker-arm-cross-toolchain/releases/download/1.3.0/x-tools-armv6-rpi-linux-gnueabihf-gcc16.tar.xz
+          echo "3075a8859809fdf6e1cfbdc0da67d2eb717957cc05c71fe60c62c1079eefdfa5  $archive" | sha256sum --check
+          tar -xJ -f "$archive" -C "$HOME/opt"
           test -x "$toolchain_root/bin/armv6-rpi-linux-gnueabihf-gcc"
           test -x "$toolchain_root/bin/armv6-rpi-linux-gnueabihf-g++"
           sysroot="$toolchain_root/armv6-rpi-linux-gnueabihf/sysroot"
@@ -247,7 +251,7 @@ jobs:
           FLAGS=(
             -std=c++17 -Wall -Wextra
             -DPI_PLATFORM=1 -DMC_LINUX
-            -marm -march=armv6zk -mtune=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard
+            -marm -march=armv6 -mtune=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard
             -Isrc -Isrc/pc -Isrc/pi
             -Iexternal/SDL2/include
             -Ibuild/pi1/external/SDL2/include
@@ -280,7 +284,7 @@ jobs:
       - name: Build ARMv6 runtime smoke executable
         run: |
           armv6-rpi-linux-gnueabihf-g++ -std=c++17 -O2 \
-            -marm -march=armv6zk -mtune=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard \
+            -marm -march=armv6 -mtune=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard \
             tests/armv6_qemu_smoke.cpp -o /tmp/armv6-qemu-smoke
           file /tmp/armv6-qemu-smoke
       - name: Run ARMv6 executable in QEMU
