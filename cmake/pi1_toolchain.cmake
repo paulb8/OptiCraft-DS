@@ -52,7 +52,12 @@ set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY BOTH)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE BOTH)
 set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE BOTH)
 
-set(ENV{PKG_CONFIG_SYSROOT_DIR} "${CMAKE_SYSROOT}")
+# SDL's KMS/DRM checks need the ARMHF development .pc files installed
+# by CI. Keep pkg-config rooted at the target multiarch metadata rather than
+# replacing it with the toolchain sysroot, which does not contain these CI
+# development packages. The compiler and CMake library discovery remain
+# governed by CMAKE_SYSROOT above.
+set(ENV{PKG_CONFIG_SYSROOT_DIR} "/")
 set(ENV{PKG_CONFIG_LIBDIR}
-    "${CMAKE_SYSROOT}/usr/lib/arm-linux-gnueabihf/pkgconfig:${CMAKE_SYSROOT}/usr/lib/pkgconfig:${CMAKE_SYSROOT}/usr/share/pkgconfig")
+    "/usr/lib/arm-linux-gnueabihf/pkgconfig:/usr/share/pkgconfig")
 set(ENV{PKG_CONFIG_PATH} "")
