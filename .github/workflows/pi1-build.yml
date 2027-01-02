@@ -243,15 +243,15 @@ jobs:
           PKG_CONFIG_SYSROOT_DIR: /
         run: |
           set +e
-          cmake -S . -B build/pi1 -G Ninja \
+          cmake --debug-trycompile -S . -B build/pi1 -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE=cmake/pi1_toolchain.cmake \
             -DPLATFORM=PI -DCMAKE_BUILD_TYPE=Release 2>&1 | tee /tmp/pi1-cmake.log
           result=${PIPESTATUS[0]}
           if [ "$result" -ne 0 ]; then
             echo "---- CMake compile-check diagnostics ----"
-            if [ -f build/pi1/CMakeFiles/CMakeError.log ]; then
-              tail -n 240 build/pi1/CMakeFiles/CMakeError.log
-            fi
+            find build/pi1/CMakeFiles -type f \( -name "CMakeError.log" -o -name "CMakeOutput.log" -o -name "build.make" -o -name "flags.make" \) -print 2>/dev/null | head -n 80
+            find build/pi1/CMakeFiles/CMakeScratch -type f \( -name "*.c" -o -name "build.ninja" -o -name "link.txt" -o -name "CMakeCache.txt" \) -print 2>/dev/null | head -n 120
+            grep -R -n -E "pthread_attr_init|eglGetDisplay|HAVE_PTHREADS|HAVE_OPENGL_EGL|error:" build/pi1/CMakeFiles 2>/dev/null | head -n 240 || true
             error=$(grep -E "CMake Error|Could NOT find|not found|Error:" /tmp/pi1-cmake.log | tail -n 1 | cut -c1-120)
             if [ -z "$error" ]; then error="Pi CMake configure failed; inspect the Actions log"; fi
             jq -n --arg state "failure" --arg context "pi1-configure-error" --arg description "$error" \
