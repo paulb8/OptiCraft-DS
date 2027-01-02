@@ -222,7 +222,7 @@ jobs:
           set +e
           cmake -S . -B build/pi1 -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE=cmake/pi1_toolchain.cmake \
-            -DPI_SYSROOT=/ -DPLATFORM=PI -DCMAKE_BUILD_TYPE=Release 2>&1 | tee /tmp/pi1-cmake.log
+            -DPLATFORM=PI -DCMAKE_BUILD_TYPE=Release 2>&1 | tee /tmp/pi1-cmake.log
           result=${PIPESTATUS[0]}
           if [ "$result" -ne 0 ]; then
             error=$(grep -E "CMake Error|Could NOT find|not found|Error:" /tmp/pi1-cmake.log | tail -n 1 | cut -c1-120)
