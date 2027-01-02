@@ -185,7 +185,36 @@ jobs:
           sudo apt-get install -y cmake ninja-build build-essential pkg-config \
             libegl1-mesa-dev:armhf libgles2-mesa-dev:armhf zlib1g-dev:armhf \
             libasound2-dev:armhf libdrm-dev:armhf libgbm-dev:armhf libudev-dev:armhf \
-            g++-arm-linux-gnueabihf qemu-user
+            qemu-user
+      - name: Install ARMv6-specific Raspberry Pi cross toolchain
+        run: |
+          set -euo pipefail
+          toolchain_root="$HOME/opt/x-tools/armv6-rpi-linux-gnueabihf"
+          mkdir -p "$HOME/opt"
+          curl --fail --location --retry 5 --retry-all-errors \
+            https://github.com/tttapa/docker-arm-cross-toolchain/releases/latest/download/x-tools-armv6-rpi-linux-gnueabihf.tar.xz \
+            | tar -xJ -C "$HOME/opt"
+          test -x "$toolchain_root/bin/armv6-rpi-linux-gnueabihf-gcc"
+          test -x "$toolchain_root/bin/armv6-rpi-linux-gnueabihf-g++"
+          sysroot="$toolchain_root/armv6-rpi-linux-gnueabihf/sysroot"
+          test -d "$sysroot/usr/include"
+          echo "$toolchain_root/bin" >> "$GITHUB_PATH"
+          echo "PI1_TOOLCHAIN_ROOT=$toolchain_root" >> "$GITHUB_ENV"
+          echo "PI_SYSROOT=$sysroot" >> "$GITHUB_ENV"
+          cc="$toolchain_root/bin/armv6-rpi-linux-gnueabihf-gcc"
+          echo "Compiler target: $("$cc" -dumpmachine)"
+          echo "Compiler sysroot: $("$cc" -print-sysroot)"
+          for startup in crt1.o crti.o crtbegin.o; do
+            object="$("$cc" -print-file-name="$startup")"
+            test -f "$object"
+            echo "Checking ARMv6 startup object: $object"
+            readelf -A "$object" | grep -Eq 'Tag_CPU_arch: v6([[:space:]]|$)' || {
+              echo "ERROR: $startup is not built for ARMv6." >&2
+              readelf -A "$object" >&2 || true
+              exit 1
+            }
+          done
+
       - name: Configure Raspberry Pi GLES2 target
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -214,7 +243,7 @@ jobs:
           echo "SDL2 KMS/DRM video driver is enabled."
       - name: Cross-compile key units for ARMv6 hard-float
         run: |
-          CXX=arm-linux-gnueabihf-g++
+          CXX=armv6-rpi-linux-gnueabihf-g++
           FLAGS=(
             -std=c++17 -Wall -Wextra
             -DPI_PLATFORM=1 -DMC_LINUX
@@ -255,7 +284,7 @@ jobs:
             tests/armv6_qemu_smoke.cpp -o /tmp/armv6-qemu-smoke
           file /tmp/armv6-qemu-smoke
       - name: Run ARMv6 executable in QEMU
-        run: qemu-arm -L /usr/arm-linux-gnueabihf /tmp/armv6-qemu-smoke
+        run: qemu-arm -L "$PI_SYSROOT" /tmp/armv6-qemu-smoke
       - name: Compile full Raspberry Pi target (ARMv6 hard-float)
         run: |
           cmake --build build/pi1 --parallel 2
