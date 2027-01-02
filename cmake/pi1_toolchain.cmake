@@ -46,11 +46,16 @@ set(CMAKE_EXE_LINKER_FLAGS_INIT "${_PI1_CPU_FLAGS}")
 set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 set(CMAKE_FIND_ROOT_PATH "${CMAKE_SYSROOT}")
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
-# Search the ARMv6 sysroot first, but permit explicit CI-provided target
-# development headers/linker stubs under /usr for EGL/GLES/DRM discovery.
+# Never allow CMake's cross-compile probes to add the build host's
+# /usr/include to compiler command lines. That silently mixes x86-64 glibc
+# headers into ARMv6 checks (notably pthread.h and EGL/egl.h). The workflow
+# stages the required ARMHF graphics headers into the target sysroot, where
+# the compiler finds them through --sysroot without an explicit host path.
+# Libraries remain BOTH because Ubuntu's ARMHF development libraries are
+# installed in the runner multiarch directory and are selected via pkg-config.
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY BOTH)
-set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE BOTH)
-set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE BOTH)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 
 # SDL's KMS/DRM checks need the ARMHF development .pc files installed
 # by CI. Keep pkg-config rooted at the target multiarch metadata rather than
