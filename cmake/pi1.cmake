@@ -99,6 +99,10 @@ set(ENABLE_WINDOWS_CRYPTO OFF CACHE BOOL "Disable Windows crypto backend" FORCE)
 # incorrectly enable its macOS-only sys/attr.h path, which is unavailable
 # on Linux/ARMv6. Linux uses FICLONERANGE instead when supported.
 set(HAVE_CLONEFILE OFF CACHE BOOL "clonefile is unavailable on Linux" FORCE)
+# libzip's CMake check can enable its ISO C Annex K memcpy_s path for the
+# cross sysroot even though Raspberry Pi OS libcs do not provide it. Fall
+# back to libzip's compat.h implementation, which delegates to memcpy().
+set(HAVE_MEMCPY_S OFF CACHE BOOL "memcpy_s is unavailable on Raspberry Pi Linux" FORCE)
 set(ENABLE_BZIP2 OFF CACHE BOOL "Disable optional zip compression" FORCE)
 set(ENABLE_LZMA OFF CACHE BOOL "Disable optional zip compression" FORCE)
 set(ENABLE_ZSTD OFF CACHE BOOL "Disable optional zip compression" FORCE)
